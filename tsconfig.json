@@ -1,7 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "packages/*/src",
@@ -9,6 +10,7 @@
     "apps/*/src",
     "apps/*/*.ts",
     "scripts/**/*.ts",
+    "scripts/**/*.mts",
     "e2e",
     "site-e2e",
     "audit-e2e",

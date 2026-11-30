@@ -15,7 +15,7 @@
   "type": "module",
   "packageManager": "pnpm@11.16.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "build": "pnpm build:packages && pnpm build:site",
@@ -25,12 +25,12 @@
     "dev:site": "pnpm build:packages && node scripts/dev-marketing-site.mjs",
     "preview": "pnpm --filter @panefold/demo run preview",
     "preview:site": "pnpm --filter @panefold/site run preview",
-    "typecheck": "pnpm build:packages && tsc --noEmit -p tsconfig.json",
+    "typecheck": "pnpm build:packages && tsrs --noEmit -p tsconfig.json",
     "test": "pnpm build:packages && vitest run",
     "test:watch": "pnpm build:packages && vitest",
     "test:e2e": "playwright test",
     "test:site:e2e": "playwright test --config playwright.site.config.ts",
-    "lint": "oxlint . --deny-warnings && pnpm architecture:check",
+    "lint": "pnpm build:packages && pnpm lint:source",
     "security:check": "node scripts/security-check.mjs",
     "publication:check": "node scripts/check-workspace-publication.mjs",
     "performance:smoke": "node scripts/performance-smoke.mjs",
@@ -48,7 +48,8 @@
     "architecture:check": "depcruise packages --config .dependency-cruiser.cjs",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "check": "pnpm format:check && pnpm lint && pnpm security:check && pnpm publication:check && pnpm requirements:check && pnpm conformance:data:check && pnpm build:packages && pnpm protocol:coverage:check && pnpm docs:claims:check && pnpm conformance:check && pnpm performance:smoke && tsc --noEmit -p tsconfig.json && vitest run && pnpm build:site"
+    "check": "pnpm format:check && pnpm build:packages && tsrs --noEmit -p tsconfig.json && pnpm lint:source && pnpm security:check && pnpm publication:check && pnpm requirements:check && pnpm conformance:data:check && pnpm protocol:coverage:check && pnpm docs:claims:check && pnpm conformance:check && pnpm performance:smoke && vitest run && pnpm build:site",
+    "lint:source": "oxlint . --type-aware --deny-warnings && pnpm architecture:check"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.12.1",
@@ -63,7 +64,8 @@
     "fast-check": "4.9.0",
     "jsdom": "30.0.1",
     "oxfmt": "0.63.0",
-    "oxlint": "1.78.0",
+    "oxlint": "1.93.0",
+    "tsrs": "0.25.0-ts7.1.0-beta",
     "tsup": "8.5.1",
     "typescript": "6.0.3",
     "vite": "8.2.1",
