@@ -74,6 +74,8 @@ const sourceDigests = async (name: string) => {
     "apps/demo/src/TouchButton.tsx",
     "packages/react/src/floating-surface.tsx",
     "packages/react/src/pointer-interruption.ts",
+    "packages/react/src/keyboard-policy.ts",
+    "packages/react/test/keyboard-policy.test.ts",
     "packages/react/src/client-coordinates.ts",
     "packages/react/src/resize-preview.ts",
     "packages/geometry/src/allocate-axis.ts",
