@@ -23,8 +23,9 @@ preview. The workflow does not modify application source to hide this limitation
 
 ## Lifecycle
 
-Once this workflow is merged into `main`, opening, reopening, pushing to, or changing the draft
-state of a same-repository PR starts a deployment. Draft PRs are included. Closing or merging a
+Once this workflow is merged into `main`, opening, reopening, or pushing to a same-repository PR
+starts a deployment. Draft PRs are included; toggling draft status alone does not rebuild the site.
+Closing or merging a
 PR removes its preview in the next successful deployment. Pushes to `main` and manual **Run
 workflow** requests also refresh the complete site.
 

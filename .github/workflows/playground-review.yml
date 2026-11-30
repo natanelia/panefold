@@ -11,6 +11,10 @@ on:
       - "scripts/record-preview-evidence.mjs"
       - ".github/workflows/playground-review.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

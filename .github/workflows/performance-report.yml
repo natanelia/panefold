@@ -2,7 +2,24 @@ name: Benchmark documentation consistency
 on:
   push:
     branches: [main]
+    paths:
+      - 'docs/PERFORMANCE.md'
+      - 'docs/benchmarks/**'
+      - 'scripts/performance-report.test.mjs'
+      - 'scripts/update-performance-report.mjs'
+      - '.github/workflows/performance-report.yml'
   pull_request:
+    paths:
+      - 'docs/PERFORMANCE.md'
+      - 'docs/benchmarks/**'
+      - 'scripts/performance-report.test.mjs'
+      - 'scripts/update-performance-report.mjs'
+      - '.github/workflows/performance-report.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
