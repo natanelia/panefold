@@ -44,12 +44,12 @@ import {
 } from "./floating-surface";
 import { solveWorkspaceProjectionLayout, type WorkspaceLayoutSolver } from "./geometry";
 import { GroupDragOverlay, useGroupDrag, type GroupDragController } from "./group-drag";
-import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import {
   createGroupDropCandidates,
   planGroupDrop as resolveGroupDropPlan,
   type GroupDropCandidate,
 } from "./group-drop";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import {
   ENGLISH_WORKSPACE_MESSAGES,
   resolveWorkspaceInteractionMessages,

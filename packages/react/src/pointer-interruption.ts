@@ -40,10 +40,7 @@ export function usePointerInterruption(onInterrupt: () => void) {
           interrupt();
       };
       const onKeyDown = (event: KeyboardEvent) => {
-        if (
-          event.key !== "Escape" ||
-          !allowsWorkspaceManipulationKey(event, event.isComposing)
-        ) {
+        if (event.key !== "Escape" || !allowsWorkspaceManipulationKey(event, event.isComposing)) {
           return;
         }
         event.preventDefault();
