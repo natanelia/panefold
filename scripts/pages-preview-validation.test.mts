@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
+import type { PreviewManifest } from "./pages-previews.mts";
 import { assembleSite } from "./pages-previews.mts";
 
 const sha = "a".repeat(40);
 const plan = { repository: "natanelia/panefold", main: sha, previews: [{ number: 33, sha }] };
 
-async function fixture(t) {
+async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), "pages-validation-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const incoming = join(dir, "incoming");
@@ -26,9 +27,9 @@ async function fixture(t) {
 
 test("validation rejects missing, failed, stale, and untrusted current-PR artifacts", async () => {
   const { validateManifest } = await import("./pages-preview-smoke.mts");
-  const ready = { ...plan, previews: [{ number: 33, sha, status: "ready" }] };
+  const ready: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "ready" }] };
   assert.equal(validateManifest(ready, ready, "33", sha), "/panefold/");
-  const failed = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
+  const failed: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
   assert.throws(() => validateManifest(failed, failed, "33", sha), /successfully/u);
   assert.throws(() => validateManifest(ready, ready, "34", sha), /present/u);
   assert.throws(() => validateManifest(ready, ready, "33", "b".repeat(40)), /commit/u);
@@ -48,7 +49,7 @@ test("the local smoke server uses the production base and rejects paths outside 
     server.closeAllConnections();
     await new Promise((done) => server.close(done));
   });
-  const get = (path) => fetch(`${origin}${path}`);
+  const get = (path: string) => fetch(`${origin}${path}`);
   assert.equal(await (await get("/panefold/workbench/")).text(), "main workbench");
   assert.equal((await get("/panefold/previews/pr-33/workbench/assets/index.js")).status, 200);
   assert.equal((await get("/panefold/escape.html")).status, 404);
@@ -107,6 +108,6 @@ test("an optional failed preview cannot upload an artifact or hide a current-PR 
   );
   assert.match(previews, /::warning::PR/u);
   const { validateManifest } = await import("./pages-preview-smoke.mts");
-  const unavailable = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
+  const unavailable: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
   assert.throws(() => validateManifest(unavailable, unavailable, "33", sha), /successfully/u);
 });

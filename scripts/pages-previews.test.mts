@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, symlink, writeFile, link } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import {
   assembleSite,
   createPlan,
@@ -10,6 +10,8 @@ import {
   prepareDeployment,
   publishComments,
   selectPreviews,
+  type PreviewManifest,
+  type WorkflowCore,
 } from "./pages-previews.mts";
 
 const sha = "a".repeat(40);
@@ -23,10 +25,10 @@ const pr = (number = 33, head = sha) => ({
 });
 const plan = { repository, main: sha, previews: [{ number: 33, sha }] };
 const core = () => ({
-  outputs: {},
+  outputs: {} as Record<string, string | boolean>,
   notice() {},
   warning() {},
-  setOutput(key, value) {
+  setOutput(key: string, value: string | boolean) {
     this.outputs[key] = value;
   },
   summary: {
@@ -41,8 +43,12 @@ const core = () => ({
     },
     async write() {},
   },
-});
-async function fixture(t) {
+} satisfies WorkflowCore & { outputs: Record<string, string | boolean> });
+
+const paginate = async <P, T>(endpoint: (params: P) => Promise<{ data: T[] }>, params: P) =>
+  (await endpoint(params)).data;
+
+async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), "pages-preview-"));
   const { rm } = await import("node:fs/promises");
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -79,7 +85,7 @@ test("selects only open same-repository PRs against main, including drafts", () 
   );
 });
 test("rejects invalid numbers, refs and oversized build plans", () => {
-  assert.throws(() => selectPreviews([pr("../33")], repository));
+  assert.throws(() => selectPreviews([{ ...pr(), number: "../33" }], repository));
   assert.throws(() => selectPreviews([pr(33, "$(bad)")], repository));
   assert.throws(() =>
     selectPreviews(
@@ -93,13 +99,14 @@ test("plans immutable main and PR commit SHAs from API metadata", async () => {
   const github = {
     rest: {
       repos: { getBranch: async () => ({ data: { commit: { sha } } }) },
-      pulls: { list() {} },
+      pulls: { list: async () => ({ data: [pr()] }) },
     },
-    paginate: async () => [pr()],
+    paginate,
   };
   assert.deepEqual(await createPlan({ github, context, core: c }), plan);
   assert.equal(c.outputs["has-previews"], true);
-  assert.deepEqual(JSON.parse(c.outputs.matrix), { include: plan.previews });
+  assert.equal(typeof c.outputs.matrix, "string");
+  assert.deepEqual(JSON.parse(String(c.outputs.matrix)), { include: plan.previews });
 });
 test("copies production unchanged and gives the PR its own assets and commit metadata", async (t) => {
   const f = await fixture(t);
@@ -109,8 +116,8 @@ test("copies production unchanged and gives the PR its own assets and commit met
     await readFile(join(f.output, "previews/pr-33/workbench/assets/index.js"), "utf8"),
     "preview code",
   );
-  assert.equal(manifest.previews[0].status, "ready");
-  assert.equal(JSON.parse(await readFile(join(f.output, "previews/pr-33/preview.json"))).sha, sha);
+  assert.equal(manifest.previews[0]?.status, "ready");
+  assert.equal(JSON.parse(await readFile(join(f.output, "previews/pr-33/preview.json"), "utf8")).sha, sha);
   assert.match(
     await readFile(join(f.output, "previews/index.html"), "utf8"),
     /separate private browser window/u,
@@ -131,7 +138,7 @@ test("a stale PR never publishes old code under a current preview URL", async (t
     ...f,
     currentPreviews: [{ number: 33, sha: "b".repeat(40) }],
   });
-  assert.equal(manifest.previews[0].status, "unavailable");
+  assert.equal(manifest.previews[0]?.status, "unavailable");
   await assert.rejects(readFile(join(f.output, "previews/pr-33/workbench/index.html")), {
     code: "ENOENT",
   });
@@ -140,7 +147,7 @@ test("a failed preview build leaves production deployable with an unavailable la
   const f = await fixture(t);
   const { rm } = await import("node:fs/promises");
   await rm(join(f.incoming, "site-pr-33"), { recursive: true });
-  assert.equal((await assembleSite(f)).previews[0].status, "unavailable");
+  assert.equal((await assembleSite(f)).previews[0]?.status, "unavailable");
   assert.equal(await readFile(join(f.output, "index.html"), "utf8"), "main homepage");
 });
 test("supports no open PRs without requiring a preview artifact", async (t) => {
@@ -182,45 +189,62 @@ test("refuses to overwrite an output tree or destroy the input tree", async (t) 
 test("does not deploy when main changed during a build", async () => {
   const c = core();
   const github = {
-    rest: { repos: { getBranch: async () => ({ data: { commit: { sha: "b".repeat(40) } } }) } },
+    rest: {
+      repos: { getBranch: async () => ({ data: { commit: { sha: "b".repeat(40) } } }) },
+      pulls: { list: async () => ({ data: [pr()] }) },
+    },
+    paginate,
   };
-  await prepareDeployment({ github, context, core: c, plan });
+  await prepareDeployment({ github, context, core: c, plan, incoming: "unused", output: "unused" });
   assert.equal(c.outputs.deploy, "false");
 });
 test("posts one bot-owned preview link, updates it, and never edits user comments", async () => {
-  const calls = [];
+  const calls: { kind: "create" | "update"; body: string; commentId?: number }[] = [];
   let comments = [{ id: 1, user: { login: "natanelia" }, body: "<!-- panefold-pages-preview -->" }];
   const github = {
     rest: {
       pulls: { get: async () => ({ data: pr() }) },
       issues: {
-        listComments() {},
-        createComment: async (args) => calls.push(["create", args]),
-        updateComment: async (args) => calls.push(["update", args]),
+        listComments: async () => ({ data: comments }),
+        createComment: async (args: { body: string }) => calls.push({ kind: "create", body: args.body }),
+        updateComment: async (args: { body: string; comment_id: number }) =>
+          calls.push({ kind: "update", body: args.body, commentId: args.comment_id }),
       },
     },
-    paginate: async () => comments,
+    paginate,
   };
   const args = {
     github,
     context,
     core: core(),
-    manifest: { ...plan, previews: [{ number: 33, sha, status: "ready" }] },
+    manifest: { ...plan, previews: [{ number: 33, sha, status: "ready" }] } satisfies PreviewManifest,
     siteUrl: "https://natanelia.github.io/panefold/",
   };
   await publishComments(args);
-  assert.equal(calls[0][0], "create");
-  assert.match(calls[0][1].body, /previews\/pr-33\/workbench\//u);
-  comments = [{ id: 2, user: { login: "github-actions[bot]" }, body: calls[0][1].body }];
+  const created = calls[0];
+  assert.ok(created);
+  assert.equal(created.kind, "create");
+  assert.match(created.body, /previews\/pr-33\/workbench\//u);
+  comments = [{ id: 2, user: { login: "github-actions[bot]" }, body: created.body }];
   await publishComments(args);
   assert.equal(calls.length, 1);
-  comments[0].body = "<!-- panefold-pages-preview --> old";
+  comments = [{ id: 2, user: { login: "github-actions[bot]" }, body: "<!-- panefold-pages-preview --> old" }];
   await publishComments(args);
-  assert.equal(calls[1][0], "update");
-  assert.equal(calls[1][1].comment_id, 2);
+  assert.equal(calls[1]?.kind, "update");
+  assert.equal(calls[1]?.commentId, 2);
 });
 test("does not post a ready link when the PR has changed or closed", async () => {
-  const github = { rest: { pulls: { get: async () => ({ data: { ...pr(), state: "closed" } }) } } };
+  const github = {
+    rest: {
+      pulls: { get: async () => ({ data: { ...pr(), state: "closed" } }) },
+      issues: {
+        listComments: async () => ({ data: [] }),
+        createComment: async () => { throw new Error("Unexpected comment creation"); },
+        updateComment: async () => { throw new Error("Unexpected comment update"); },
+      },
+    },
+    paginate,
+  };
   await publishComments({
     github,
     context,

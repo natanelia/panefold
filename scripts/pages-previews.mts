@@ -3,13 +3,137 @@ import assert from "node:assert/strict";
 import { copyFile, lstat, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
+export interface Preview {
+  readonly number: number;
+  readonly sha: string;
+}
+
+export interface PreviewPlan {
+  readonly repository: string;
+  readonly main: string;
+  readonly previews: readonly Preview[];
+}
+
+export interface PublishedPreview extends Preview {
+  readonly status: "ready" | "unavailable";
+}
+
+export interface PreviewManifest extends PreviewPlan {
+  readonly previews: readonly PublishedPreview[];
+}
+
+interface PullCandidate {
+  readonly number: unknown;
+  readonly state: string;
+  readonly base: { readonly ref: string };
+  readonly head: { readonly sha: string; readonly repo: { readonly full_name: string } | null };
+  readonly draft?: boolean;
+}
+
+interface PullRequest extends PullCandidate {
+  readonly number: number;
+}
+
+interface Repository {
+  readonly owner: string;
+  readonly repo: string;
+}
+
+interface WorkflowContext {
+  readonly repo: Repository;
+  readonly payload: { readonly action?: string; readonly pull_request?: PullRequest };
+}
+
+interface Summary {
+  addHeading(value: string): Summary;
+  addRaw(value: string): Summary;
+  addLink(label: string, url: string): Summary;
+  write(): Promise<unknown>;
+}
+
+export interface WorkflowCore {
+  setOutput(key: string, value: string | boolean): void;
+  notice(message: string): void;
+  warning(message: string): void;
+  readonly summary: Summary;
+}
+
+type ListEndpoint<P, T> = (params: P) => Promise<{ data: T[] }>;
+type Paginate = <P, T>(endpoint: ListEndpoint<P, T>, params: P) => Promise<T[]>;
+type ListPulls = Repository & { base: string; state: "open"; per_page: number };
+
+interface PlanningGithub {
+  readonly rest: {
+    readonly repos: {
+      getBranch(params: Repository & { branch: string }): Promise<{ data: { commit: { sha: string } } }>;
+    };
+    readonly pulls: { readonly list: ListEndpoint<ListPulls, PullRequest> };
+  };
+  readonly paginate: Paginate;
+}
+
+export interface CommentWrite {
+  readonly body: string;
+}
+
+interface Comment {
+  readonly id: number;
+  readonly user?: { readonly login: string } | null;
+  readonly body?: string | null;
+}
+
+interface CommentGithub {
+  readonly rest: {
+    readonly pulls: {
+      get(params: Repository & { pull_number: number }): Promise<{ data: PullRequest }>;
+    };
+    readonly issues: {
+      readonly listComments: ListEndpoint<Repository & { issue_number: number; per_page: number }, Comment>;
+      createComment(params: Repository & CommentWrite & { issue_number: number }): Promise<unknown>;
+      updateComment(params: Repository & CommentWrite & { comment_id: number }): Promise<unknown>;
+    };
+  };
+  readonly paginate: Paginate;
+}
+
+interface PlanningContext {
+  readonly github: PlanningGithub;
+  readonly context: WorkflowContext;
+  readonly core: WorkflowCore;
+}
+
+interface AssemblyInput {
+  readonly plan: PreviewPlan;
+  readonly currentPreviews: readonly Preview[];
+  readonly incoming: string;
+  readonly output: string;
+}
+
+interface DeploymentInput extends PlanningContext {
+  readonly plan: PreviewPlan;
+  readonly incoming: string;
+  readonly output: string;
+}
+
+interface CommentInput {
+  readonly github: CommentGithub;
+  readonly context: WorkflowContext;
+  readonly core: WorkflowCore;
+  readonly manifest: PreviewManifest;
+  readonly siteUrl: string;
+}
+
+function hasErrorProperty<K extends string>(error: unknown, key: K): error is Record<K, unknown> {
+  return typeof error === "object" && error !== null && key in error;
+}
+
 export const MAX_PREVIEWS = 20;
 const MAX_FILES = 20_000;
 const MAX_BYTES = 800 * 1024 * 1024;
 const MARKER = "<!-- panefold-pages-preview -->";
 const SHA = /^[a-f0-9]{40}$/u;
 
-export function selectPreviews(pulls, repository) {
+export function selectPreviews(pulls: readonly PullCandidate[], repository: string): Preview[] {
   const selected = pulls.filter(
     (pr) => pr.state === "open" && pr.base.ref === "main" && pr.head.repo?.full_name === repository,
   );
@@ -20,14 +144,14 @@ export function selectPreviews(pulls, repository) {
   );
   return selected
     .map((pr) => {
-      assert.ok(Number.isSafeInteger(pr.number) && pr.number > 0);
+      assert.ok(typeof pr.number === "number" && Number.isSafeInteger(pr.number) && pr.number > 0);
       assert.match(pr.head.sha, SHA);
       return { number: pr.number, sha: pr.head.sha };
     })
     .sort((a, b) => a.number - b.number);
 }
 
-export async function createPlan({ github, context, core }) {
+export async function createPlan({ github, context, core }: PlanningContext): Promise<PreviewPlan> {
   const { data: branch } = await github.rest.repos.getBranch({ ...context.repo, branch: "main" });
   const pulls = await github.paginate(github.rest.pulls.list, {
     ...context.repo,
@@ -54,7 +178,11 @@ export async function createPlan({ github, context, core }) {
   return plan;
 }
 
-async function copyStaticTree(source, destination, budget) {
+async function copyStaticTree(
+  source: string,
+  destination: string,
+  budget: { files: number; bytes: number },
+): Promise<void> {
   const root = await lstat(source);
   assert.ok(root.isDirectory() && !root.isSymbolicLink(), `Not a static directory: ${source}`);
   await mkdir(destination, { recursive: true });
@@ -83,7 +211,7 @@ async function exists(path: string) {
     await lstat(path);
     return true;
   } catch (error) {
-    if (error.code === "ENOENT") return false;
+    if (hasErrorProperty(error, "code") && error.code === "ENOENT") return false;
     throw error;
   }
 }
@@ -105,7 +233,12 @@ function page(title: string, content: string) {
 <body><main><h1>${escapeHtml(title)}</h1>${content}</main></body></html>\n`;
 }
 
-export async function assembleSite({ plan, currentPreviews, incoming, output }) {
+export async function assembleSite({
+  plan,
+  currentPreviews,
+  incoming,
+  output,
+}: AssemblyInput): Promise<PreviewManifest> {
   assert.match(plan.main, SHA);
   assert.match(plan.repository, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u);
   assert.ok(plan.previews.length <= MAX_PREVIEWS);
@@ -122,7 +255,7 @@ export async function assembleSite({ plan, currentPreviews, incoming, output }) 
   await rm(join(root, "previews"), { recursive: true, force: true });
   await mkdir(join(root, "previews"));
   const current = new Map(currentPreviews.map((pr) => [pr.number, pr.sha]));
-  const published = [];
+  const published: PublishedPreview[] = [];
   for (const preview of plan.previews) {
     assert.ok(Number.isSafeInteger(preview.number) && preview.number > 0);
     assert.match(preview.sha, SHA);
@@ -139,7 +272,7 @@ export async function assembleSite({ plan, currentPreviews, incoming, output }) 
       const base = `/${plan.repository.split("/")[1]}/previews/${dir}/workbench/`;
       assert.ok(html.includes(`${base}assets/`), `Incorrect asset base for PR #${preview.number}`);
     }
-    const item = { ...preview, status: ready ? "ready" : "unavailable" };
+    const item: PublishedPreview = { ...preview, status: ready ? "ready" : "unavailable" };
     published.push(item);
     await writeFile(join(destination, "preview.json"), `${JSON.stringify(item, null, 2)}\n`);
     const link = `https://github.com/${plan.repository}/pull/${preview.number}`;
@@ -172,7 +305,14 @@ ${published.length ? "" : "<p>No previews are available.</p>"}
   return manifest;
 }
 
-export async function prepareDeployment({ github, context, core, plan, incoming, output }) {
+export async function prepareDeployment({
+  github,
+  context,
+  core,
+  plan,
+  incoming,
+  output,
+}: DeploymentInput): Promise<void> {
   const { data: main } = await github.rest.repos.getBranch({ ...context.repo, branch: "main" });
   if (main.commit.sha !== plan.main) {
     core.notice("Main changed during the build. A newer run must deploy the site.");
@@ -195,7 +335,13 @@ export async function prepareDeployment({ github, context, core, plan, incoming,
   core.setOutput("deploy", "true");
 }
 
-export async function publishComments({ github, context, core, manifest, siteUrl }) {
+export async function publishComments({
+  github,
+  context,
+  core,
+  manifest,
+  siteUrl,
+}: CommentInput): Promise<void> {
   const url = new URL(siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`);
   assert.equal(url.protocol, "https:");
   for (const preview of manifest.previews) {
@@ -227,7 +373,9 @@ export async function publishComments({ github, context, core, manifest, siteUrl
       else
         await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body });
     } catch (error) {
-      if (![403, 404].includes(error.status)) throw error;
+      if (!hasErrorProperty(error, "status") || (error.status !== 403 && error.status !== 404)) {
+        throw error;
+      }
       core.warning(
         `Could not post the preview comment for PR #${pr.number}. See the Pages run summary.`,
       );

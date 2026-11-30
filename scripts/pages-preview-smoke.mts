@@ -5,8 +5,15 @@ import { createServer } from "node:http";
 import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Browser } from "@playwright/test";
+import type { PreviewManifest } from "./pages-previews.mts";
 
-export function validateManifest(manifest, expected, expectedPr, expectedSha) {
+export function validateManifest(
+  manifest: PreviewManifest,
+  expected: unknown,
+  expectedPr?: string,
+  expectedSha?: string,
+): string {
   assert.deepEqual(manifest, expected, "The artifact must match the trusted assembly manifest");
   assert.match(manifest.repository, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u);
   assert.match(manifest.main, /^[a-f0-9]{40}$/u);
@@ -28,7 +35,7 @@ export function validateManifest(manifest, expected, expectedPr, expectedSha) {
   return `/${manifest.repository.split("/")[1]}/`;
 }
 
-const MIME = {
+const MIME: Readonly<Record<string, string>> = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
@@ -40,15 +47,16 @@ const MIME = {
   ".wasm": "application/wasm",
 };
 
-export async function servePreview(directory, prefix) {
+export async function servePreview(directory: string, prefix: string) {
   assert.match(prefix, /^\/[A-Za-z0-9_.-]+\/$/u);
   const root = await realpath(directory);
   const server = createServer(async (request, response) => {
     try {
-      if (!["GET", "HEAD"].includes(request.method)) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
         response.writeHead(405).end();
         return;
       }
+      assert.ok(request.url);
       const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
       assert.ok(pathname.startsWith(prefix));
       const file = await realpath(
@@ -73,12 +81,15 @@ export async function servePreview(directory, prefix) {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  return { server, origin: `http://127.0.0.1:${server.address().port}` };
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  return { server, origin: `http://127.0.0.1:${address.port}` };
 }
 
 async function main() {
   const directory = resolve(process.argv[2] ?? "published");
-  const manifest = JSON.parse(await readFile(resolve(directory, "previews/index.json"), "utf8"));
+  const manifest: PreviewManifest = JSON.parse(await readFile(resolve(directory, "previews/index.json"), "utf8"));
+  assert.ok(process.env.PREVIEW_MANIFEST, "The trusted assembly manifest is required");
   const prefix = validateManifest(
     manifest,
     JSON.parse(process.env.PREVIEW_MANIFEST),
@@ -86,7 +97,7 @@ async function main() {
     process.env.EXPECTED_SHA,
   );
   const { chromium } = await import("@playwright/test");
-  let browser;
+  let browser: Browser | undefined;
   const results = [];
   await mkdir("artifacts", { recursive: true });
   const { server, origin } = await servePreview(directory, prefix);
@@ -115,14 +126,14 @@ async function main() {
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       try {
         const page = await context.newPage();
-        const errors = [];
+        const errors: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
         page.on("response", (response) => {
           if (response.url().startsWith(origin) && response.status() >= 400) {
             errors.push(`${response.status()} ${response.url()}`);
           }
         });
-        assert.equal((await page.goto(url)).status(), 200);
+        assert.equal((await page.goto(url))?.status(), 200);
         await page.locator(".pf-workspace").first().waitFor({ state: "visible" });
         await page.locator("[data-workspace-panel-tab]").first().waitFor({ state: "visible" });
         await page.waitForLoadState("networkidle");
