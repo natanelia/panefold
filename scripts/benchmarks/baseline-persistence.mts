@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import type * as RuntimeExports from "../../packages/runtime/dist/index.js";
 
 export const baselineRef =
   process.env.PANEFOLD_BENCHMARK_BASE ?? "81b11b4fab78a8824243fd6b3a28e50131b997f0";
@@ -20,6 +21,6 @@ const linked = outputText.replace(
 export const baselineCodec = (await import(
   `data:text/javascript;base64,${Buffer.from(linked).toString("base64")}`
 )) as Pick<
-  typeof import("../../packages/runtime/dist/index.js"),
+  typeof RuntimeExports,
   "assertBoundedValue" | "createWorkspaceEnvelope"
 >;

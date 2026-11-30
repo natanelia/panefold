@@ -19,13 +19,14 @@ function fixture(speedup = 2) {
 }
 test("summarizes all three runs, not the best run", () => {
   const [row] = summarizeReports([fixture(2), fixture(3), fixture(4)]);
+  assert.ok(row);
   assert.equal(row.speedupRange, "2.000–4.000");
   assert.equal(row.candidateUs, 10 / 3);
   assert.equal(row.result, "Faster in 3/3 runs");
 });
 test("keeps small slowdowns and inconclusive controls visible", () => {
   assert.equal(
-    summarizeReports([fixture(0.97), fixture(1), fixture(1.01)])[0].result,
+    summarizeReports([fixture(0.97), fixture(1), fixture(1.01)])[0]?.result,
     "Slowdown in 1/3 runs",
   );
   assert.equal(
@@ -36,14 +37,20 @@ test("keeps small slowdowns and inconclusive controls visible", () => {
 test("rejects missing repeats, drift and invalid raw samples", () => {
   assert.throws(() => summarizeReports([fixture()]));
   const changed = fixture();
-  changed.results[0].name = "other";
+  const changedRow = changed.results[0];
+  assert.ok(changedRow);
+  changedRow.name = "other";
   assert.throws(() => summarizeReports([fixture(), changed, fixture()]));
   const invalid = fixture();
-  invalid.results[0].rawSamples.candidateUs[0] = 0;
+  const invalidRow = invalid.results[0];
+  assert.ok(invalidRow);
+  invalidRow.rawSamples.candidateUs[0] = 0;
   assert.throws(() => summarizeReports([fixture(), invalid, fixture()]));
 });
 test("rejects summaries that do not agree with the raw batches", () => {
   const altered = fixture();
-  altered.results[0].baselineMedianUs = 12;
+  const alteredRow = altered.results[0];
+  assert.ok(alteredRow);
+  alteredRow.baselineMedianUs = 12;
   assert.throws(() => summarizeReports([fixture(), altered, fixture()]));
 });

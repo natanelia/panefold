@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Browser } from "@playwright/test";
+import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import type { PreviewManifest } from "./pages-previews.mts";
 
 export function validateManifest(
@@ -123,12 +123,12 @@ async function main() {
         results.push({ ...target, checked: "unavailable page only" });
         continue;
       }
-      const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const context: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       try {
-        const page = await context.newPage();
+        const page: Page = await context.newPage();
         const errors: string[] = [];
-        page.on("pageerror", (error) => errors.push(error.message));
-        page.on("response", (response) => {
+        page.on("pageerror", (error: Error) => errors.push(error.message));
+        page.on("response", (response: Response) => {
           if (response.url().startsWith(origin) && response.status() >= 400) {
             errors.push(`${response.status()} ${response.url()}`);
           }

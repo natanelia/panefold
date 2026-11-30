@@ -26,7 +26,9 @@ export function sampleAt<T>(samples: readonly T[], index: number): T {
 const median = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sampleAt(sorted, middle - 1) + sampleAt(sorted, middle)) / 2 : sampleAt(sorted, middle);
+  return sorted.length % 2 === 0
+    ? (sampleAt(sorted, middle - 1) + sampleAt(sorted, middle)) / 2
+    : sampleAt(sorted, middle);
 };
 
 // Each sample is a whole batch, not an individual operation. Alternating order
@@ -50,8 +52,8 @@ export function pairedBenchmark(
   let iterations = 1;
   while (iterations < 65_536 && run(baseline, iterations) < targetMs) iterations *= 2;
   run(candidate, iterations);
-  const baselineUs = [];
-  const candidateUs = [];
+  const baselineUs: number[] = [];
+  const candidateUs: number[] = [];
   for (let pair = 0; pair < pairs; pair += 1) {
     let before;
     let after;

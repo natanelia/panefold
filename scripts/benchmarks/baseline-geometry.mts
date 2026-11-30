@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import type * as GeometryExports from "../../packages/geometry/dist/index.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 export const baselineRef =
   process.env.PANEFOLD_BENCHMARK_BASE ?? "81b11b4fab78a8824243fd6b3a28e50131b997f0";
 const urls = new Map<string, string>();
 
-type Geometry = typeof import("../../packages/geometry/dist/index.js");
+type Geometry = typeof GeometryExports;
 type GeometryModules = {
   "allocate-axis": Pick<Geometry, "allocateAxis">;
   "solve-layout": Pick<Geometry, "solveLayout" | "defaultGroupConstraints">;

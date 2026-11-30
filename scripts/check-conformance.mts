@@ -5,12 +5,13 @@ import { isDeepStrictEqual } from "node:util";
 import {
   generateConformanceReport,
   serializeConformanceReport,
+  type VerificationClassTraceCounts,
 } from "../packages/conformance/dist/index.js";
 import { WORKSPACE_COMMAND_TYPES } from "../packages/model/dist/index.js";
 import { verifyRepositoryEvidence } from "./verify-repository-evidence.mts";
 import { verifyProtocolCoverageResult } from "./verify-protocol-coverage.mts";
 
-const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
+const readJson = async (path: string) => JSON.parse(await readFile(path, "utf8"));
 
 const [
   manifest,
@@ -72,11 +73,11 @@ process.stdout.write(
   ].join(" ") + "\n",
 );
 
-const artifactFailures = await verifyRepositoryEvidence(report.evidence, {
+const artifactFailures = [...await verifyRepositoryEvidence(report.evidence, {
   // The historical projection result records that exact source provenance was not retained.
   // Every other currently referenced result must bind the source tree it executed.
   allowMissingResultSourceDigestIds: ["model-campaign-50000-result"],
-});
+})];
 artifactFailures.push(...verifyProtocolCoverageResult(protocolCoverageResult));
 artifactFailures.forEach((failure) => process.stderr.write(`${failure}\n`));
 
@@ -99,6 +100,6 @@ if (process.argv.includes("--require-verified") && report.status !== "verified")
   process.exitCode = 1;
 }
 
-function formatTraceCounts(counts) {
+function formatTraceCounts(counts: VerificationClassTraceCounts) {
   return `${String(counts.verified)} verified/${String(counts.unresolved)} unresolved/${String(counts.blocked)} blocked/${String(counts.notApplicable)} n/a`;
 }

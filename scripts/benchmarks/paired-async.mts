@@ -4,7 +4,9 @@ import { sampleAt, type BenchmarkResult } from "./paired.mts";
 const median = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b),
     middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sampleAt(sorted, middle - 1) + sampleAt(sorted, middle)) / 2 : sampleAt(sorted, middle);
+  return sorted.length % 2 === 0
+    ? (sampleAt(sorted, middle - 1) + sampleAt(sorted, middle)) / 2
+    : sampleAt(sorted, middle);
 };
 // Await every operation. Measuring only Promise creation would hide hashing cost.
 export async function pairedAsyncBenchmark(
@@ -26,8 +28,8 @@ export async function pairedAsyncBenchmark(
   let iterations = 1;
   while (iterations < 65536 && (await run(baseline, iterations)) < targetMs) iterations *= 2;
   await run(candidate, iterations);
-  const baselineUs = [],
-    candidateUs = [];
+  const baselineUs: number[] = [];
+  const candidateUs: number[] = [];
   for (let pair = 0; pair < pairs; pair += 1) {
     let before, after;
     if (pair % 2 === 0) {

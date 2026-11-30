@@ -11,6 +11,7 @@ import {
   surfaceId,
   type LayoutNode,
   type WorkspaceSnapshot,
+  type WorkspacePatch,
 } from "../packages/model/dist/index.js";
 import { baselineRef, loadBaselineGeometry } from "./benchmarks/baseline-geometry.mts";
 import { pairedBenchmark, reportBenchmarks, sampleAt } from "./benchmarks/paired.mts";
@@ -91,13 +92,18 @@ for (const count of [2, 16, 128]) {
       { ...root, weights: root.weights.map((_, index) => index + 1) },
     ],
   ] as const) {
+    const patch: WorkspacePatch = kind === "panel"
+      ? { kind, id: oldRecord.id, before: oldRecord, after: newRecord }
+      : kind === "group"
+        ? { kind, id: oldRecord.id, before: oldRecord, after: newRecord }
+        : { kind, id: oldRecord.id, before: oldRecord, after: newRecord };
     scenarios.push({
       name,
       after: createWorkspaceSnapshot({
         ...input,
         [table]: input[table].map((record) => (record.id === oldRecord.id ? newRecord : record)),
       }),
-      patches: [{ kind, id: oldRecord.id, before: oldRecord, after: newRecord }],
+      patches: [patch],
     });
   }
   for (const scenario of scenarios) {

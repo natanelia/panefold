@@ -4,7 +4,7 @@ import {
   defaultGroupConstraints,
   solveLayout,
 } from "../packages/geometry/dist/index.js";
-import { createWorkspaceSnapshot, groupId, nodeId, type LayoutNode } from "../packages/model/dist/index.js";
+import { createWorkspaceSnapshot, groupId, nodeId, panelId, type LayoutNode } from "../packages/model/dist/index.js";
 import {
   assertLayoutGeometry,
   baselineRef,
@@ -80,6 +80,7 @@ for (const count of [2, 8, 32]) {
   const groups = Array.from({ length: count }, (_, index) => ({
     id: groupId(`g:${index}`),
     panelIds: [],
+    selectedPanelId: panelId(`panefold:empty:g:${index}`),
     persistent: true,
   }));
   const nodes: LayoutNode[] = groups.map((group, index) => ({

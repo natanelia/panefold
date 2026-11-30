@@ -1,6 +1,7 @@
 import { performance } from "node:perf_hooks";
 import process from "node:process";
 import { cpus } from "node:os";
+import { sampleAt } from "./benchmarks/paired.mts";
 
 import { allocateAxis, hitTestNodes } from "../packages/geometry/dist/index.js";
 import { executeCommand, validateWorkspace } from "../packages/kernel/dist/index.js";
@@ -14,6 +15,7 @@ import {
   nodeId,
   panelId,
   surfaceId,
+  type CommandEnvelope,
 } from "../packages/model/dist/index.js";
 
 const smokeStartedAt = performance.now();
@@ -36,7 +38,7 @@ let snapshot = createWorkspaceSnapshot({
     {
       id: benchmarkGroupId,
       panelIds: panels.map((panel) => panel.id),
-      selectedPanelId: panels[0].id,
+      selectedPanelId: sampleAt(panels, 0).id,
       persistent: true,
     },
   ],
@@ -50,9 +52,9 @@ let snapshot = createWorkspaceSnapshot({
       maximized: false,
     },
   ],
-  activation: { activePanelId: panels[0].id, activeSurfaceId: benchmarkSurfaceId },
+  activation: { activePanelId: sampleAt(panels, 0).id, activeSurfaceId: benchmarkSurfaceId },
   focusMemory: {
-    panelId: panels[0].id,
+    panelId: sampleAt(panels, 0).id,
     groupId: benchmarkGroupId,
     fallback: "selected-tab",
   },
@@ -61,7 +63,7 @@ let snapshot = createWorkspaceSnapshot({
 const kernelIterations = 10_000;
 const kernelStart = performance.now();
 for (let index = 0; index < kernelIterations; index += 1) {
-  const target = panels[index % panels.length];
+  const target = sampleAt(panels, index % panels.length);
   const result = executeCommand(snapshot, {
     id: commandId(`benchmark:command:${String(index)}`),
     origin: "application",
@@ -125,7 +127,7 @@ process.stdout.write(
   )}\n`,
 );
 
-function benchmarkReorder(panelCount, warmupCount, sampleCount) {
+function benchmarkReorder(panelCount: number, warmupCount: number, sampleCount: number) {
   const fixture = createBenchmarkSnapshot(panelCount);
   let current = fixture.snapshot;
   const samples = [];
@@ -137,7 +139,7 @@ function benchmarkReorder(panelCount, warmupCount, sampleCount) {
     if (movingPanelId === undefined || beforePanelId === undefined) {
       throw new Error("Reorder benchmark requires at least two panels");
     }
-    const envelope = {
+    const envelope: CommandEnvelope = {
       id: commandId(`benchmark:reorder:${String(panelCount)}:${String(index)}`),
       origin: "application",
       label: "Benchmark relational tab reorder",
@@ -171,7 +173,7 @@ function benchmarkReorder(panelCount, warmupCount, sampleCount) {
   };
 }
 
-function createBenchmarkSnapshot(panelCount) {
+function createBenchmarkSnapshot(panelCount: number) {
   const fixturePanels = Array.from({ length: panelCount }, (_, index) => ({
     id: panelId(`reorder:panel:${String(index).padStart(4, "0")}`),
     type: "benchmark.panel",
@@ -192,7 +194,7 @@ function createBenchmarkSnapshot(panelCount) {
         {
           id: fixtureGroupId,
           panelIds: fixturePanels.map((panel) => panel.id),
-          selectedPanelId: fixturePanels[0].id,
+          selectedPanelId: sampleAt(fixturePanels, 0).id,
           persistent: true,
         },
       ],
@@ -207,11 +209,11 @@ function createBenchmarkSnapshot(panelCount) {
         },
       ],
       activation: {
-        activePanelId: fixturePanels[0].id,
+        activePanelId: sampleAt(fixturePanels, 0).id,
         activeSurfaceId: fixtureSurfaceId,
       },
       focusMemory: {
-        panelId: fixturePanels[0].id,
+        panelId: sampleAt(fixturePanels, 0).id,
         groupId: fixtureGroupId,
         fallback: "selected-tab",
       },
@@ -219,7 +221,7 @@ function createBenchmarkSnapshot(panelCount) {
   };
 }
 
-function benchmarkHitTest(nodeCount, sampleCount) {
+function benchmarkHitTest(nodeCount: number, sampleCount: number) {
   const nodeRects = Object.create(null);
   for (let index = 0; index < nodeCount; index += 1) {
     const inset = index * 0.01;
@@ -256,13 +258,13 @@ function benchmarkHitTest(nodeCount, sampleCount) {
   };
 }
 
-function percentile(values, fraction) {
+function percentile(values: readonly number[], fraction: number) {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((left, right) => left - right);
   const index = Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1);
   return sorted[index] ?? 0;
 }
 
-function rounded(value, digits) {
+function rounded(value: number, digits: number) {
   return Number(value.toFixed(digits));
 }
