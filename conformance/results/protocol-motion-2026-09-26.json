@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "kind": "protocol-motion-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-11-15T00:15:57.079Z",
+  "producedAt": "2026-11-30T15:03:40.310Z",
   "status": "passed",
   "runner": "Vitest",
   "command": "pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json",
   "environment": {
-    "operatingSystem": "Linux 7.0.0-1017-azure x64",
-    "node": "v24.22.2",
+    "operatingSystem": "Linux 7.0.0-1020-azure x64",
+    "node": "v24.22.3",
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
@@ -38,21 +38,6 @@
       "file": "packages/angular/test/angular.test.ts",
       "status": "passed",
       "passed": 1
-    },
-    {
-      "file": "packages/ecosystem/test/ecosystem.test.ts",
-      "status": "passed",
-      "passed": 19
-    },
-    {
-      "file": "packages/ecosystem/test/isolated-frame.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/ecosystem/test/panel-context.test.ts",
-      "status": "passed",
-      "passed": 35
     },
     {
       "file": "packages/conformance/test/certification.test.ts",
@@ -115,6 +100,21 @@
       "passed": 5
     },
     {
+      "file": "packages/ecosystem/test/ecosystem.test.ts",
+      "status": "passed",
+      "passed": 19
+    },
+    {
+      "file": "packages/ecosystem/test/isolated-frame.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/ecosystem/test/panel-context.test.ts",
+      "status": "passed",
+      "passed": 35
+    },
+    {
       "file": "packages/geometry/test/allocate-axis.test.ts",
       "status": "passed",
       "passed": 6
@@ -165,31 +165,6 @@
       "passed": 14
     },
     {
-      "file": "packages/kernel-optimized/test/benchmark.test.ts",
-      "status": "passed",
-      "passed": 1
-    },
-    {
-      "file": "packages/kernel-optimized/test/differential.test.ts",
-      "status": "passed",
-      "passed": 7
-    },
-    {
-      "file": "packages/kernel-optimized/test/independent-reducer.test.ts",
-      "status": "passed",
-      "passed": 8
-    },
-    {
-      "file": "packages/kernel-optimized/test/persistent-bucket-map.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/kernel-optimized/test/projection.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
       "file": "packages/kernel/test/effects.test.ts",
       "status": "passed",
       "passed": 5
@@ -238,6 +213,31 @@
       "file": "packages/kernel/test/properties.test.ts",
       "status": "passed",
       "passed": 3
+    },
+    {
+      "file": "packages/kernel-optimized/test/benchmark.test.ts",
+      "status": "passed",
+      "passed": 1
+    },
+    {
+      "file": "packages/kernel-optimized/test/differential.test.ts",
+      "status": "passed",
+      "passed": 7
+    },
+    {
+      "file": "packages/kernel-optimized/test/independent-reducer.test.ts",
+      "status": "passed",
+      "passed": 8
+    },
+    {
+      "file": "packages/kernel-optimized/test/persistent-bucket-map.test.ts",
+      "status": "passed",
+      "passed": 4
+    },
+    {
+      "file": "packages/kernel-optimized/test/projection.test.ts",
+      "status": "passed",
+      "passed": 5
     },
     {
       "file": "packages/model/test/effects.test.ts",
@@ -527,8 +527,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-unit.json",
-    "sha256": "81ef520fdc2ba982e394953784440326adda492318f43e6568c81d9951b6bff5",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/43656951716",
+    "sha256": "5b6669454717ee9f3c38e3ad9649cfac7bfca86ffa067794a41aa26dd518f047",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46445018664",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -648,7 +648,7 @@
     "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/messages.ts": "b6ddb245d6f42d3054c50c2eede24814261649ab3464e55131bed934cb09eb30",
-    "packages/react/src/model-adapter.ts": "51730ea5ba984ee33a67bee0f9d715873b11ae166020d9ac22c053e607286259",
+    "packages/react/src/model-adapter.ts": "2be5ef2f4d8518ed9686d219dbbcb707a3da36a7c7e3bf225956995695847813",
     "packages/react/src/model.tsx": "0a6d5c99d8dcd1c9525ea1872c707998a07413afbc803dac244c9800ff93504f",
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
