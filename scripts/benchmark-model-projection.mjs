@@ -7,11 +7,10 @@ import { projectModelWorkspace } from "../packages/react/dist/model.js";
 import { pairedBenchmark, reportBenchmarks } from "./benchmarks/paired.mjs";
 
 const baselineRef = "5c4068a5b4764e23bed563022a6d6fb4533cd329";
-const source = execFileSync(
-  "git",
-  ["show", `${baselineRef}:packages/react/src/model-adapter.ts`],
-  { cwd: new URL("../", import.meta.url), encoding: "utf8" },
-);
+const source = execFileSync("git", ["show", `${baselineRef}:packages/react/src/model-adapter.ts`], {
+  cwd: new URL("../", import.meta.url),
+  encoding: "utf8",
+});
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
 });
