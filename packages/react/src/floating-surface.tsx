@@ -22,6 +22,7 @@ import {
 } from "@panefold/protocol-xstate";
 
 import { measureClientScale, type ClientScale } from "./client-coordinates";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import { usePointerInterruption } from "./pointer-interruption";
 import type { ResolvedWorkspaceInteractionMessages, WorkspaceFloatingResizeEdge } from "./messages";
 import type {
@@ -424,11 +425,7 @@ export function FloatingSurfaceFrame({
 
   const canHandleKeyboardEvent = (event: KeyboardEvent<HTMLElement>) =>
     event.target === event.currentTarget &&
-    !event.defaultPrevented &&
-    !event.nativeEvent.isComposing &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
+    allowsWorkspaceManipulationKey(event, event.nativeEvent.isComposing) &&
     sessionRef.current === undefined;
 
   const moveByKeyboard = (event: KeyboardEvent<HTMLElement>) => {

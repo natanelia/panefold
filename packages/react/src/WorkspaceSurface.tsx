@@ -44,6 +44,7 @@ import {
 } from "./floating-surface";
 import { solveWorkspaceProjectionLayout, type WorkspaceLayoutSolver } from "./geometry";
 import { GroupDragOverlay, useGroupDrag, type GroupDragController } from "./group-drag";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import {
   createGroupDropCandidates,
   planGroupDrop as resolveGroupDropPlan,
@@ -2263,14 +2264,7 @@ function Splitter({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (
-      event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
-      return;
+    if (!allowsWorkspaceManipulationKey(event, event.nativeEvent.isComposing)) return;
     if (event.key === "Escape" && sessionRef.current !== null) {
       event.preventDefault();
       const session = sessionRef.current;
