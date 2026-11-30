@@ -32,26 +32,53 @@ test("capture the production workbench tab-switch baseline", async ({ page }, te
 
   await page.evaluate((count) => {
     let remaining = count;
+    let pointerDownStart: number | undefined;
+    const isTabEvent = (event: MouseEvent) =>
+      event.isTrusted &&
+      event.target instanceof Element &&
+      event.target.closest("[data-workspace-panel-tab]") !== null;
+
+    // The React pointerdown handler prepares drag plans before the click.
+    // Document capture/bubble brackets synchronous event handling at the root.
+    const pointerDownCapture = (event: PointerEvent) => {
+      if (isTabEvent(event)) pointerDownStart = performance.now();
+    };
+    const pointerDownBubble = (event: PointerEvent) => {
+      if (!isTabEvent(event) || pointerDownStart === undefined) return;
+      performance.measure("pf-switch-pointerdown-handler", {
+        start: pointerDownStart,
+        end: performance.now(),
+      });
+    };
+
     const capture = (event: MouseEvent) => {
-      if (
-        !event.isTrusted ||
-        !(event.target instanceof Element) ||
-        event.target.closest("[data-workspace-panel-tab]") === null
-      ) {
-        return;
-      }
+      if (!isTabEvent(event)) return;
 
       const start = performance.now();
+      const downStart = pointerDownStart;
+      pointerDownStart = undefined;
       requestAnimationFrame(() => {
         performance.measure("pf-switch-first-frame", { start, end: performance.now() });
         requestAnimationFrame(() => {
-          performance.measure("pf-switch-second-frame", { start, end: performance.now() });
+          const end = performance.now();
+          performance.measure("pf-switch-second-frame", { start, end });
+          // Includes any time between pointerdown and click; a proxy, not
+          // physical input-to-display latency.
+          if (downStart !== undefined) {
+            performance.measure("pf-switch-pointerdown-second-frame", { start: downStart, end });
+          }
         });
       });
 
       remaining -= 1;
-      if (remaining === 0) document.removeEventListener("click", capture, true);
+      if (remaining === 0) {
+        document.removeEventListener("click", capture, true);
+        document.removeEventListener("pointerdown", pointerDownCapture, true);
+        document.removeEventListener("pointerdown", pointerDownBubble);
+      }
     };
+    document.addEventListener("pointerdown", pointerDownCapture, true);
+    document.addEventListener("pointerdown", pointerDownBubble);
     document.addEventListener("click", capture, true);
   }, measuredSwitches);
 
@@ -71,6 +98,12 @@ test("capture the production workbench tab-switch baseline", async ({ page }, te
       viewport: { width: innerWidth, height: innerHeight },
       visibility: document.visibilityState,
     },
+    pointerDownHandlerMs: performance
+      .getEntriesByName("pf-switch-pointerdown-handler", "measure")
+      .map((entry) => entry.duration),
+    pointerDownSecondFrameMs: performance
+      .getEntriesByName("pf-switch-pointerdown-second-frame", "measure")
+      .map((entry) => entry.duration),
     firstFrameMs: performance
       .getEntriesByName("pf-switch-first-frame", "measure")
       .map((entry) => entry.duration),
@@ -78,6 +111,8 @@ test("capture the production workbench tab-switch baseline", async ({ page }, te
       .getEntriesByName("pf-switch-second-frame", "measure")
       .map((entry) => entry.duration),
   }));
+  expect(timings.pointerDownHandlerMs).toHaveLength(measuredSwitches);
+  expect(timings.pointerDownSecondFrameMs).toHaveLength(measuredSwitches);
   expect(timings.firstFrameMs).toHaveLength(measuredSwitches);
   expect(timings.secondFrameMs).toHaveLength(measuredSwitches);
   await writeFile(join(evidenceDir, "tab-switch-timings.json"), JSON.stringify(timings, null, 2));
