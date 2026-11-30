@@ -73,12 +73,11 @@ export function projectModelWorkspace(
       ? [{ ...surface, bounds: surface.bounds }]
       : [];
   });
-  const reachableNodeIds = [
-    mainSurface.rootNodeId,
-    ...floatingSurfaces.map((item) => item.rootNodeId),
-  ]
-    .flatMap((rootNodeId) => collectReachableNodeIds(snapshot, rootNodeId))
-    .filter((id, index, all) => all.indexOf(id) === index);
+  const reachableNodeIds = new Set(
+    [mainSurface.rootNodeId, ...floatingSurfaces.map((item) => item.rootNodeId)].flatMap(
+      (rootNodeId) => collectReachableNodeIds(snapshot, rootNodeId),
+    ),
+  );
   const reachableGroupIds = new Set<string>();
   const projectedNodes = Object.create(null) as Record<
     string,

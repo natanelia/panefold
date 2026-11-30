@@ -1000,8 +1000,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/chromium-reference-2026-09-26.json",
-      "sha256": "b497822b2deb8b17bb8e8facc84d10ca345a98595d87ba3a59304a4724cc76c3",
-      "producedAt": "2026-11-30T16:35:35.297Z",
+      "sha256": "6f1357ef921e4c1e3c306bf127a5056a313631e9ee4bee9c2894b2450bbaae14",
+      "producedAt": "2026-11-30T15:03:40.310Z",
       "requirementIds": [
         "A11Y-002",
         "A11Y-003",
@@ -1037,8 +1037,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/interaction-performance-2026-09-26.json",
-      "sha256": "c446c9d6fc3117a43a44dce6fa1429423de8e9fdedaeb52496671474893f9fa9",
-      "producedAt": "2026-11-30T16:35:35.297Z",
+      "sha256": "310e318bf11d2c8d5f7fd7d49c525bb91b3911ab7a0c78c131c6dd614c6e6dff",
+      "producedAt": "2026-11-30T15:03:40.310Z",
       "requirementIds": [
         "PRF-001",
         "PRF-006",
@@ -1075,8 +1075,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-motion-2026-09-26.json",
-      "sha256": "43d3822620ad26bd043d84ed9d823811fd9001609026e9d8a785862d9e08d1e2",
-      "producedAt": "2026-11-30T16:35:35.297Z",
+      "sha256": "9a9b082aae66a4e963e074efba9cbbc5b034e3adb7895eb4e5fc83f2087f0813",
+      "producedAt": "2026-11-30T15:03:40.310Z",
       "requirementIds": [
         "A11Y-002",
         "ARC-002",
