@@ -49,6 +49,7 @@ import {
   planGroupDrop as resolveGroupDropPlan,
   type GroupDropCandidate,
 } from "./group-drop";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import {
   ENGLISH_WORKSPACE_MESSAGES,
   resolveWorkspaceInteractionMessages,
@@ -2263,14 +2264,7 @@ function Splitter({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (
-      event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
-      return;
+    if (!allowsWorkspaceManipulationKey(event, event.nativeEvent.isComposing)) return;
     if (event.key === "Escape" && sessionRef.current !== null) {
       event.preventDefault();
       const session = sessionRef.current;
