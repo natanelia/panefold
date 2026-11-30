@@ -4,6 +4,12 @@ on:
     paths:
       - "apps/demo/**"
       - "packages/**"
+      - "!packages/**/test/**"
+      - "!packages/**/README.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig*.json"
       - "audit-e2e/**"
       - "playwright.audit.config.ts"
       - ".github/workflows/playground-audit.yml"

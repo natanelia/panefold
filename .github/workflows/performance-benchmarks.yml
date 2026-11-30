@@ -4,9 +4,16 @@ on:
   pull_request:
     paths:
       - "packages/**"
+      - "!packages/**/test/**"
+      - "!packages/**/README.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig*.json"
       - "scripts/benchmark-*.mjs"
       - "scripts/benchmarks/**"
       - ".github/workflows/performance-benchmarks.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
@@ -49,5 +56,6 @@ jobs:
         with:
           name: paired-benchmarks-node-${{ matrix.node-version }}
           path: artifacts/paired-benchmarks
-          if-no-files-found: error
+          # A build failure is already red; do not obscure it with an artifact error.
+          if-no-files-found: warn
           retention-days: 30

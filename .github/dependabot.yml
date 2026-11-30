@@ -6,10 +6,24 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      runtime-dependencies:
+        dependency-type: production
+        update-types: [minor, patch]
       development-tooling:
         dependency-type: development
+        update-types: [minor, patch]
+        # Browser binaries and formatter migrations need coordinated changes.
+        exclude-patterns: ["@playwright/test", "oxfmt", "tsup"]
+    ignore:
+      # tsup's declaration builder requires the TypeScript compiler API.
+      # Track the major compiler migration separately.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      actions-updates:
+        update-types: [minor, patch]

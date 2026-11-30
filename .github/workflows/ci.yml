@@ -54,34 +54,4 @@ jobs:
           retention-days: 30
 
   browser:
-    runs-on: ubuntu-latest
-    container:
-      # Keep this image aligned with @playwright/test in package.json.
-      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
-      options: --init --ipc=host --user 1001
-    defaults:
-      run:
-        shell: bash
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 11.16.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e
-      - run: pnpm test:site:e2e
-      - name: Upload browser evidence and retained traces
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-evidence
-          path: |
-            test-results
-            playwright-report
-          if-no-files-found: warn
-          retention-days: 30
+    uses: ./.github/workflows/playground-review.yml
