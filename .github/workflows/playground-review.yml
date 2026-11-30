@@ -8,7 +8,7 @@ on:
       - "packages/react/**"
       - "e2e/**"
       - "site-e2e/**"
-      - "scripts/record-preview-evidence.mjs"
+      - "scripts/record-preview-evidence.mts"
       - ".github/workflows/playground-review.yml"
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
       - name: Export freshly executed evidence for review
         run: |
           pnpm performance:smoke > artifacts/preview-node-smoke.json
-          node scripts/record-preview-evidence.mjs
+          node scripts/record-preview-evidence.mts
           pnpm exec oxfmt conformance/results docs/CONFORMANCE.md
           pnpm conformance:data:generate
           mkdir -p artifacts/generated/conformance/results artifacts/generated/docs

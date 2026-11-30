@@ -40,12 +40,12 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node --test scripts/pages-*.test.mjs
+      - run: node --test scripts/pages-*.test.mts
       - uses: actions/github-script@v8
         id: plan
         with:
           script: |
-            const { createPlan } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/pages-previews.mjs`);
+            const { createPlan } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/pages-previews.mts`);
             await createPlan({ github, context, core });
 
   production:
@@ -164,7 +164,7 @@ jobs:
           PREVIEW_PLAN: ${{ needs.plan.outputs.plan }}
         with:
           script: |
-            const { prepareDeployment } = await import(`${process.env.GITHUB_WORKSPACE}/tools/scripts/pages-previews.mjs`);
+            const { prepareDeployment } = await import(`${process.env.GITHUB_WORKSPACE}/tools/scripts/pages-previews.mts`);
             await prepareDeployment({ github, context, core, plan: JSON.parse(process.env.PREVIEW_PLAN), incoming: 'incoming', output: 'published' });
       - uses: actions/upload-artifact@v7
         id: site

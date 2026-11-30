@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "packages/**"
-      - "scripts/benchmark-*.mjs"
+      - "scripts/benchmark-*.mts"
       - "scripts/benchmarks/**"
       - ".github/workflows/performance-benchmarks.yml"
 
@@ -37,8 +37,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts/paired-benchmarks
-          for benchmark in scripts/benchmark-*.mjs; do
-            node "$benchmark" | tee "artifacts/paired-benchmarks/$(basename "$benchmark" .mjs)-node-${{ matrix.node-version }}.json"
+          for benchmark in scripts/benchmark-*.mts; do
+            node "$benchmark" | tee "artifacts/paired-benchmarks/$(basename "$benchmark" .mts)-node-${{ matrix.node-version }}.json"
           done
       - uses: actions/upload-artifact@v7
         if: always()

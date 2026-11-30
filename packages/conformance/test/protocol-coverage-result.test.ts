@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS,
   verifyProtocolCoverageResult,
-} from "../../../scripts/verify-protocol-coverage.mjs";
+} from "../../../scripts/verify-protocol-coverage.mts";
 
 const protocolKinds = [
   "drag",
