@@ -183,7 +183,7 @@ export const PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS = Object.freeze([
 
 /**
  * Performs semantic validation of the checked-in TST-003 result. Repository
- * source hashes are verified separately by verify-repository-evidence.mjs.
+ * source hashes are verified separately by verify-repository-evidence.mts.
  */
 export function verifyProtocolCoverageResult(result) {
   const failures = [];

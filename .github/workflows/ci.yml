@@ -30,7 +30,36 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node --test scripts/pages-*.test.mts
-      - run: pnpm check
+      - run: pnpm source:check
+        if: ${{ !cancelled() }}
+      - run: pnpm format:check
+        if: ${{ !cancelled() }}
+      - name: Build workspace packages
+        id: packages
+        if: ${{ !cancelled() }}
+        run: pnpm build:packages
+      - name: Typecheck all source with tsrs
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: pnpm exec tsrs --noEmit -p tsconfig.json
+      - name: Lint and architecture
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: pnpm lint:source
+      - name: Check security, publication, requirements and evidence
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: |
+          pnpm security:check
+          pnpm publication:check
+          pnpm requirements:check
+          pnpm conformance:data:check
+          pnpm protocol:coverage:check
+          pnpm docs:claims:check
+          pnpm conformance:check
+      - name: Unit tests and site build
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: |
+          pnpm performance:smoke
+          pnpm exec vitest run
+          pnpm build:site
       - name: Verify documentation catalog and application examples
         run: |
           node --test scripts/site-catalog.test.mts

@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
 const repositoryRoot = resolve(import.meta.dirname, "../../..");
-const checker = resolve(repositoryRoot, "scripts/check-docs-claims.mjs");
+const checker = resolve(repositoryRoot, "scripts/check-docs-claims.mts");
 
 function runChecker(document?: string) {
   return spawnSync(

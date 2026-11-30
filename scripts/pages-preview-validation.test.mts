@@ -72,7 +72,7 @@ test("branch validation cannot call the protected deployment workflow or request
     "utf8",
   );
   assert.match(validation, /uses: \.\/\.github\/workflows\/pages-build\.yml/u);
-  assert.match(validation, /run: node scripts\/pages-preview-smoke\.mjs published/u);
+  assert.match(validation, /run: node scripts\/pages-preview-smoke\.mts published/u);
   assert.match(validation, /artifact-ids: \$\{\{ needs\.build\.outputs\.artifact-id \}\}/u);
 });
 
