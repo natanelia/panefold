@@ -13,5 +13,7 @@ export function allowsWorkspaceManipulationKey(
   event: ManipulationKeyEvent,
   isComposing: boolean,
 ): boolean {
-  return !event.defaultPrevented && !isComposing && !event.altKey && !event.ctrlKey && !event.metaKey;
+  return (
+    !event.defaultPrevented && !isComposing && !event.altKey && !event.ctrlKey && !event.metaKey
+  );
 }
