@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "protocol-motion-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T10:34:12.292Z",
+  "producedAt": "2026-12-01T14:07:08.388Z",
   "status": "passed",
   "runner": "Vitest",
   "command": "pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json",
@@ -12,16 +12,16 @@
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 970,
-    "passed": 970,
+    "tests": 975,
+    "passed": 975,
     "failed": 0,
     "files": 103,
     "protocolMotionTestFiles": 10,
     "protocolMotionTests": 92,
     "protocolMotionPassed": 92,
     "reactIntegrationTestFiles": 27,
-    "reactIntegrationTests": 375,
-    "reactIntegrationPassed": 375
+    "reactIntegrationTests": 380,
+    "reactIntegrationPassed": 380
   },
   "tests": [
     {
@@ -115,56 +115,6 @@
       "passed": 35
     },
     {
-      "file": "packages/geometry/test/allocate-axis.test.ts",
-      "status": "passed",
-      "passed": 6
-    },
-    {
-      "file": "packages/geometry/test/bounded-rounding.test.ts",
-      "status": "passed",
-      "passed": 3
-    },
-    {
-      "file": "packages/geometry/test/bounded-waterfill.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/geometry/test/group-constraints.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/hit-test.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/geometry/test/invalidation-differential.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/geometry/test/invalidation.test.ts",
-      "status": "passed",
-      "passed": 6
-    },
-    {
-      "file": "packages/geometry/test/resize-axis.test.ts",
-      "status": "passed",
-      "passed": 22
-    },
-    {
-      "file": "packages/geometry/test/rounding-compatibility.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/solve-layout.test.ts",
-      "status": "passed",
-      "passed": 14
-    },
-    {
       "file": "packages/kernel/test/effects.test.ts",
       "status": "passed",
       "passed": 5
@@ -215,29 +165,54 @@
       "passed": 3
     },
     {
-      "file": "packages/model/test/effects.test.ts",
+      "file": "packages/geometry/test/allocate-axis.test.ts",
+      "status": "passed",
+      "passed": 6
+    },
+    {
+      "file": "packages/geometry/test/bounded-rounding.test.ts",
       "status": "passed",
       "passed": 3
     },
     {
-      "file": "packages/model/test/layout.test.ts",
+      "file": "packages/geometry/test/bounded-waterfill.test.ts",
       "status": "passed",
-      "passed": 33
+      "passed": 5
     },
     {
-      "file": "packages/model/test/model.test.ts",
+      "file": "packages/geometry/test/group-constraints.test.ts",
       "status": "passed",
-      "passed": 7
+      "passed": 2
     },
     {
-      "file": "packages/model/test/panel-input.test.ts",
+      "file": "packages/geometry/test/hit-test.test.ts",
       "status": "passed",
-      "passed": 18
+      "passed": 4
     },
     {
-      "file": "packages/model/test/panel-registry.test.ts",
+      "file": "packages/geometry/test/invalidation-differential.test.ts",
       "status": "passed",
-      "passed": 3
+      "passed": 5
+    },
+    {
+      "file": "packages/geometry/test/invalidation.test.ts",
+      "status": "passed",
+      "passed": 6
+    },
+    {
+      "file": "packages/geometry/test/resize-axis.test.ts",
+      "status": "passed",
+      "passed": 22
+    },
+    {
+      "file": "packages/geometry/test/rounding-compatibility.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/geometry/test/solve-layout.test.ts",
+      "status": "passed",
+      "passed": 14
     },
     {
       "file": "packages/kernel-optimized/test/benchmark.test.ts",
@@ -278,6 +253,31 @@
       "file": "packages/motion/test/motion.test.ts",
       "status": "passed",
       "passed": 7
+    },
+    {
+      "file": "packages/model/test/effects.test.ts",
+      "status": "passed",
+      "passed": 3
+    },
+    {
+      "file": "packages/model/test/layout.test.ts",
+      "status": "passed",
+      "passed": 33
+    },
+    {
+      "file": "packages/model/test/model.test.ts",
+      "status": "passed",
+      "passed": 7
+    },
+    {
+      "file": "packages/model/test/panel-input.test.ts",
+      "status": "passed",
+      "passed": 18
+    },
+    {
+      "file": "packages/model/test/panel-registry.test.ts",
+      "status": "passed",
+      "passed": 3
     },
     {
       "file": "packages/protocol/test/protocol.test.ts",
@@ -377,7 +377,7 @@
     {
       "file": "packages/react/test/model-adapter.test.ts",
       "status": "passed",
-      "passed": 14
+      "passed": 16
     },
     {
       "file": "packages/react/test/model-hooks.test.tsx",
@@ -427,7 +427,7 @@
     {
       "file": "packages/react/test/tab-insertion.test.ts",
       "status": "passed",
-      "passed": 5
+      "passed": 8
     },
     {
       "file": "packages/react/test/tab-reorder.test.ts",
@@ -515,11 +515,6 @@
       "passed": 1
     },
     {
-      "file": "packages/vue/test/vue.test.ts",
-      "status": "passed",
-      "passed": 1
-    },
-    {
       "file": "packages/testkit/test/browser-fixtures.test.ts",
       "status": "passed",
       "passed": 3
@@ -538,12 +533,17 @@
       "file": "packages/web-components/test/web-components.test.ts",
       "status": "passed",
       "passed": 2
+    },
+    {
+      "file": "packages/vue/test/vue.test.ts",
+      "status": "passed",
+      "passed": 1
     }
   ],
   "rawReport": {
     "path": "artifacts/preview-unit.json",
-    "sha256": "5480007c305bd4ab28b5c610932af0c81494f9fac63722e5ef4fd7c814de6706",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46626956000",
+    "sha256": "20aa03ad78d69fc019c166dfd8fa0e91c3c48b599138f1cb07365eff8d9b4d21",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46662759473",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -571,6 +571,7 @@
     "e2e/scaled-coordinates.spec.ts": "5a086a41e1494cca8ca29f6d3d2acdc9dae5df138e07ee16f492bc37136d0630",
     "e2e/splitter-accessibility.spec.ts": "a3d3b3695bb49d999e47c39d7673432c8b887d53012efbf2ef5bc85e2f0292de",
     "e2e/splitter-disabled.spec.ts": "bd08d36628c855cbeaab886ff04fb03dae46eb8900cfa610d2d028151de6fde4",
+    "e2e/starter-tab-insertion.spec.ts": "84e1d9d161e7126461587c9890eafa2378989897663c179b197163175d1b53a6",
     "e2e/touch-helpers.ts": "bf7072e192e7395fb26f23d2f172669a8790063f26c35a8442eb1d2c1d77c511",
     "e2e/touch-layout.spec.ts": "5fbfe84115601eab709652d7d783e072084ad49ad2afb70b6e1196cd80b99103",
     "e2e/touch-playground-operations.spec.ts": "d594a5a80b176d7be8c721d13546aede0b69e7ce72dea879d59498dc69123d5b",
@@ -654,6 +655,7 @@
     "packages/react/src/WorkspaceSurface.tsx": "68591025dbc133750fd0c330c5412c662151ae5238fa9ea44e4604ab00d4e691",
     "packages/react/src/adapter.ts": "06ac67797c26fc7981ed3d770465eb97bb45edfe5d28a4d787322e75e84a1143",
     "packages/react/src/client-coordinates.ts": "a384a2a0a4728a0846673f9500a2f6068e7436b0acdfcd9060531d0165a3923f",
+    "packages/react/src/deferred-tab-drop.ts": "c68b067de053165661a37a29fafa06b2f6f15e4b9f7322a680d77206e55a45e7",
     "packages/react/src/drop-modifiers.ts": "542583898dfa7d121b0d91f51171df8a3db47a8e749422437da903372a60c6ee",
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
@@ -664,8 +666,8 @@
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
     "packages/react/src/messages.ts": "5d44896a0782fff8344a716ee30ffc22b071ad567b2baf295806dad05554f42f",
-    "packages/react/src/model-adapter.ts": "2be5ef2f4d8518ed9686d219dbbcb707a3da36a7c7e3bf225956995695847813",
-    "packages/react/src/model.tsx": "b2e1cd67b5440548baff77c83a43417434cff8a1dc51e78ee5697528196e590f",
+    "packages/react/src/model-adapter.ts": "fd09208eb3954024064da8bc01da219bd0cb515b9b071457fbb5c30a6c03d317",
+    "packages/react/src/model.tsx": "b26c686b42828af561d49160d190568541dbf4cef73fb0d8bb427e282313ad37",
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
@@ -675,7 +677,7 @@
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
     "packages/react/src/runtime-context.tsx": "fbaedd4c60373bec05349a6f60e76bfa453409cc7cb6dd638d16b6d1d0d257c5",
     "packages/react/src/styles.css": "9f188b1a7b506887b3291b179a03611100d9eccdb783d01cc7df48c9204decd5",
-    "packages/react/src/tab-insertion.ts": "e611ecfe7cb4b0b9fb7e748a747f2584e35dbaa72111a907008f6dc6b11f1670",
+    "packages/react/src/tab-insertion.ts": "f8bdb33571090566d11c3320c76ff9fad771d60c40f71c9225552f57a75cd6dd",
     "packages/react/src/tab-presentation.ts": "eeeac41f560e89ed8db685a0df1d6190703ed306507e2cc3cff81f5f4e460143",
     "packages/react/src/tab-reorder.ts": "c139803bc37c5f2c6fc6a17eb836784ff8d203b7bae8acebedcbf290cdabc599",
     "packages/react/src/types.ts": "57a6a85a949b64b1b7059b28b94a9a20c65b32a919de154671c8efe0ec6519eb",
@@ -689,7 +691,7 @@
     "packages/react/test/floating-interruption.test.tsx": "5d82e59712d1c91559f0927fbe3059f4cacf3092e58a6eddd59c54604bbdfd24",
     "packages/react/test/group-drop.test.ts": "c99eadd199fe4c10f3b572d03018f2d36f363c110c33199b2785ee80fa5c4b31",
     "packages/react/test/keyboard-policy.test.ts": "e49df04f68afd3169563de65c154c1c6077f6c91987a2cc62deb8687c03019a4",
-    "packages/react/test/model-adapter.test.ts": "acd32cb92b421b5a2a32b8a4e96593e0c184f2a5dc7ee9be0264075afd4721a3",
+    "packages/react/test/model-adapter.test.ts": "75487dbcb5bdc883689439ca41736523ae9fb8fc2e8ea4010f2f8e2b267bb46a",
     "packages/react/test/model-fixture.ts": "9fd3c285f89007849386489fd52353a50bceb310125c17d65fc6e32dcae70a58",
     "packages/react/test/model-hooks.test.tsx": "22cf7def1c3b15f28e3daa393fd6dbc40df716d65da22cd80e3bd65238207d53",
     "packages/react/test/model-surface.test.tsx": "b8e7c81df840378560618b039cfbfc486ae387bc1e364a077b2053e4ca6b5007",
@@ -700,7 +702,7 @@
     "packages/react/test/runtime-context.test.tsx": "3c159d45023564205deb47f61101ef3e031c0b7f78bd6d8484e5ab5e143e13ff",
     "packages/react/test/splitter-disabled.test.tsx": "6f8366d747f5b633c021bb551272b568656fa2d38b66fe1e046f1d231f8d7b46",
     "packages/react/test/splitter-interruption.test.tsx": "f3dc155aff39bd1b3a3ec53c922ea51f888dd512cbb066a7150518765177f8ba",
-    "packages/react/test/tab-insertion.test.ts": "e881923feca3a47e11d64828dd2be41d8b97a9859ac1a91f23c4f6e98b30dff3",
+    "packages/react/test/tab-insertion.test.ts": "33834daf1b6dbaf160486c1fee8afc29e112f9c038c5df11b0a9c0d720cc05df",
     "packages/react/test/tab-reorder.test.ts": "da6e97901c25a0e5b32480ffd0450e058bb1f6070eef5df5d3e062067282dae2",
     "packages/react/test/touch-drop-policy.test.ts": "b58dba1e8cc540085ddde1e90538ccecbaaaef9a1fa519331d71399293d538f5",
     "packages/react/test/workspace-activity.test.tsx": "7f76ab961659ddf71d7816a274431ad81f6aa2cbd3099ac09756645fd29717dd",
@@ -714,7 +716,7 @@
     "pnpm-lock.yaml": "7aa4712b20fb23098717b3cbed834201796aba67d6d513804cb6c0ec1f9d8ddf",
     "pnpm-workspace.yaml": "d51950e32647c121ad667b578a448b703ea5f74637fd91524b7012dd53167169",
     "scripts/protocol-coverage-lib.mts": "e752a81f9387dd71032fb73ce8bb2a36ac0721921508eb0435aa65e8e1203f4e",
-    "scripts/record-preview-evidence.mts": "3323aefa867cbbfdbae6c49704da365e0c34c1f59f625e0094d4f4cefb6f1aac",
+    "scripts/record-preview-evidence.mts": "2a36ad41ca77cc68936fcb318264000a53c386fd6cb1659ddd4920c869d94d55",
     "scripts/run-protocol-coverage.mts": "4afefd9c5d740618e137dadb8c1c32fbb9eb4d98a6b9b21f333578ade85a9c19",
     "scripts/verify-protocol-coverage.mts": "8e2ecad8352adc2349a0f8b8b5c0325372797ae88dafe68d506c7a6877a8f691",
     "site-e2e/developer-docs.spec.ts": "55230a7d0cc509d700254697cec3d4a74ec3b04cedec0a06987be7fc2354e153",
