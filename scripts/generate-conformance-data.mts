@@ -1,17 +1,58 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import process from "node:process";
+import type {
+  CapabilityClaim,
+  EvidenceKind,
+  EvidenceRecord,
+  EvidenceVerificationClass,
+  HardGateId,
+  HardGateRecord,
+  RequirementTrace,
+  SupportClassification,
+  VerificationClass,
+} from "../packages/conformance/src/types.ts";
 
 const producedAt = "2026-08-14T07:19:51.074Z";
-const requirementsDocument = JSON.parse(await readFile("conformance/requirements.json", "utf8"));
-const manifest = JSON.parse(await readFile("conformance/manifest.json", "utf8"));
-const requirements = requirementsDocument.requirements;
-const profileIds = manifest.profiles.map((profile) => profile.id);
+function recordIds(document: unknown, field: string): { readonly id: string }[] {
+  if (typeof document !== "object" || document === null || !(field in document)) {
+    throw new TypeError(`Missing conformance ${field}`);
+  }
+  const records = (document as Record<string, unknown>)[field];
+  if (!Array.isArray(records)) throw new TypeError(`Expected a conformance ${field} array`);
+  return records.map((record: unknown) => {
+    if (typeof record !== "object" || record === null || !("id" in record) || typeof record.id !== "string") {
+      throw new TypeError(`Invalid conformance ${field} entry`);
+    }
+    return { id: record.id };
+  });
+}
+
+const requirements = recordIds(
+  JSON.parse(await readFile("conformance/requirements.json", "utf8")),
+  "requirements",
+);
+const profileIds = recordIds(
+  JSON.parse(await readFile("conformance/manifest.json", "utf8")),
+  "profiles",
+).map((profile) => profile.id);
 const compactProfile = "compact-react-chromium-desktop";
 const adapterProfile = "framework-adapter-contract-jsdom";
 const protocolCoverageProducedAt = "2026-08-14T01:12:00Z";
 
-const sourceDefinitions = [
+type EvidenceSourceDefinition = readonly [
+  id: string,
+  kind: EvidenceKind,
+  path: string,
+  requirements: readonly string[],
+  profiles: readonly string[],
+];
+type EvidenceResultDefinition = readonly [
+  ...EvidenceSourceDefinition,
+  verificationClass: EvidenceVerificationClass,
+];
+
+const sourceDefinitions: readonly EvidenceSourceDefinition[] = [
   [
     "dependency-architecture",
     "automated-test",
@@ -423,7 +464,7 @@ const sourceDefinitions = [
   ],
 ];
 
-const resultDefinitions = [
+const resultDefinitions: readonly EvidenceResultDefinition[] = [
   [
     "model-campaign-50000-result",
     "model-report",
@@ -523,7 +564,7 @@ const resultDefinitions = [
   ],
 ];
 
-const evidence = [];
+const evidence: EvidenceRecord[] = [];
 for (const [id, kind, path, requirementIds, evidenceProfiles] of sourceDefinitions) {
   const bytes = await readFile(path);
   evidence.push({
@@ -618,7 +659,7 @@ evidence.push(
   },
 );
 
-const evidenceByRequirement = new Map();
+const evidenceByRequirement = new Map<string, string[]>();
 for (const record of evidence) {
   for (const requirementId of record.requirementIds) {
     const ids = evidenceByRequirement.get(requirementId) ?? [];
@@ -627,7 +668,7 @@ for (const record of evidence) {
   }
 }
 
-const verifiedByProfile = {
+const verifiedByProfile: Readonly<Record<string, ReadonlySet<string>>> = {
   [compactProfile]: new Set([
     "API-001",
     "API-002",
@@ -892,8 +933,10 @@ const compactFutureScope = new Set(["COL-002", "FWK-005", "MOT-008"]);
 
 assertTaxonomySets(requirements.map((requirement) => requirement.id));
 
-const traces = [];
+const traces: RequirementTrace[] = [];
 for (const profileId of profileIds) {
+  const verified = verifiedByProfile[profileId];
+  if (verified === undefined) throw new Error(`Unknown conformance profile: ${profileId}`);
   for (const requirement of requirements) {
     const relevantEvidence = (evidenceByRequirement.get(requirement.id) ?? []).filter((id) => {
       const record = evidence.find((entry) => entry.id === id);
@@ -906,7 +949,7 @@ for (const profileId of profileIds) {
       profileId === adapterProfile &&
       (requirement.id === "TST-003" ||
         !new Set(["ACC", "API", "ARC", "EXT", "FWK", "GOV", "OBS", "QLT", "SCP", "SEC", "TST"]).has(
-          requirement.id.split("-")[0],
+          requirement.id.split("-")[0] ?? "",
         ));
     const verificationClass = classifyRequirement({
       profileId,
@@ -930,7 +973,7 @@ for (const profileId of profileIds) {
           : "The current profile does not publish the product capability governed by this requirement.",
       });
     } else if (
-      verifiedByProfile[profileId].has(requirement.id) &&
+      verified.has(requirement.id) &&
       matchingVerifiedEvidence.length > 0
     ) {
       traces.push({
@@ -970,7 +1013,15 @@ for (const profileId of profileIds) {
   }
 }
 
-function classifyRequirement({ profileId, requirementId, adapterOutOfScope }) {
+function classifyRequirement({
+  profileId,
+  requirementId,
+  adapterOutOfScope,
+}: {
+  profileId: string;
+  requirementId: string;
+  adapterOutOfScope: boolean;
+}): VerificationClass {
   if (
     adapterOutOfScope ||
     (profileId === compactProfile && compactFutureScope.has(requirementId))
@@ -982,7 +1033,7 @@ function classifyRequirement({ profileId, requirementId, adapterOutOfScope }) {
   return "code-verifiable";
 }
 
-function assertTaxonomySets(requirementIds) {
+function assertTaxonomySets(requirementIds: readonly string[]): void {
   const known = new Set(requirementIds);
   const sets = [environmentVerifiable, manualExternal, compactFutureScope];
   for (const entries of sets) {
@@ -992,10 +1043,10 @@ function assertTaxonomySets(requirementIds) {
       }
     }
   }
-  for (let left = 0; left < sets.length; left += 1) {
-    for (let right = left + 1; right < sets.length; right += 1) {
-      for (const requirementId of sets[left]) {
-        if (sets[right].has(requirementId)) {
+  for (const [index, left] of sets.entries()) {
+    for (const right of sets.slice(index + 1)) {
+      for (const requirementId of left) {
+        if (right.has(requirementId)) {
           throw new Error(`Evidence taxonomy assigns more than one class to ${requirementId}`);
         }
       }
@@ -1003,7 +1054,7 @@ function assertTaxonomySets(requirementIds) {
   }
 }
 
-const capabilities = [
+const capabilities: CapabilityClaim[] = [
   capability(
     "headless-model-kernel",
     "experimental",
@@ -1199,7 +1250,7 @@ const capabilities = [
   ),
 ];
 
-const hardGates = [
+const hardGates: HardGateRecord[] = [
   unresolvedGate(
     "model-integrity",
     ["LAY-001", "LAY-007", "MOD-001", "MOD-002", "MOD-005", "TST-001", "TST-002"],
@@ -1400,15 +1451,28 @@ process.stdout.write(
   `Generated ${String(evidence.length)} evidence records and ${String(traces.length)} requirement traces.\n`,
 );
 
-function capability(id, classification, profiles, evidenceIds, limitations) {
+function capability(
+  id: string,
+  classification: SupportClassification,
+  profiles: readonly string[],
+  evidenceIds: readonly string[],
+  limitations: readonly string[],
+): CapabilityClaim {
   return { id, classification, profileIds: profiles, evidenceIds, limitations };
 }
 
-function unsupported(id, reason) {
+function unsupported(id: string, reason: string): CapabilityClaim {
   return capability(id, "unsupported", [], [], [reason]);
 }
 
-function unresolvedGate(id, requirementIds, profiles, requiredEvidenceClasses, evidenceIds, note) {
+function unresolvedGate(
+  id: HardGateId,
+  requirementIds: readonly string[],
+  profiles: readonly string[],
+  requiredEvidenceClasses: readonly EvidenceVerificationClass[],
+  evidenceIds: readonly string[],
+  note: string,
+): HardGateRecord {
   return {
     id,
     status: "unresolved",
@@ -1421,13 +1485,13 @@ function unresolvedGate(id, requirementIds, profiles, requiredEvidenceClasses, e
 }
 
 function blockedGate(
-  id,
-  requirementIds,
-  profiles,
-  requiredEvidenceClasses,
-  evidenceIds,
-  blockedBy,
-) {
+  id: HardGateId,
+  requirementIds: readonly string[],
+  profiles: readonly string[],
+  requiredEvidenceClasses: readonly EvidenceVerificationClass[],
+  evidenceIds: readonly string[],
+  blockedBy: readonly string[],
+): HardGateRecord {
   return {
     id,
     status: "blocked",
@@ -1439,6 +1503,6 @@ function blockedGate(
   };
 }
 
-async function write(path, value) {
+async function write(path: string, value: unknown): Promise<void> {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
