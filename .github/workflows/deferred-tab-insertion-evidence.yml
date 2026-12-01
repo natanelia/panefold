@@ -38,7 +38,8 @@ jobs:
           git merge-base --is-ancestor "$PF_BASE_SHA" HEAD
           git worktree add --detach "$RUNNER_TEMP/pf-baseline" "$PF_BASE_SHA"
           # Apply the identical, test-only 32-tab expansion to both builds.
-          # The regular starter and Code workbench stay unchanged.
+          # The regular starter and Code workbench stay unchanged. Each synthetic
+          # inspector has its own type because the real starter uses singleton panels.
           python3 - "$RUNNER_TEMP/pf-baseline" "$GITHUB_WORKSPACE" <<'PY'
           import pathlib, sys
           for root in sys.argv[1:]:
@@ -46,8 +47,9 @@ jobs:
               source = path.read_text()
               edits = [
                   ('export const initialSnapshot = createWorkspaceLayout({', 'const benchmarkIds = typeof location !== "undefined" && new URLSearchParams(location.search).get("benchmarkTabs") === "32" ? Array.from({ length: 31 }, (_, index) => `benchmark-inspector-${index}`) : [];\nexport const initialSnapshot = createWorkspaceLayout({'),
-                  ('    panel("feature-inspector", "starter.inspector", "Inspector"),', '    panel("feature-inspector", "starter.inspector", "Inspector"),\n    ...benchmarkIds.map((id, index) => panel(id, "starter.inspector", `Inspector ${index + 2}`)),'),
+                  ('    panel("feature-inspector", "starter.inspector", "Inspector"),', '    panel("feature-inspector", "starter.inspector", "Inspector"),\n    ...benchmarkIds.map((id, index) => panel(id, `starter.${id}`, `Inspector ${index + 2}`)),'),
                   ('panels: ["feature-inspector"],', 'panels: ["feature-inspector", ...benchmarkIds],'),
+                  ('  "starter.inspector": { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> },', '  "starter.inspector": { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> },\n  ...Object.fromEntries(benchmarkIds.map((id) => [`starter.${id}`, { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> }])),'),
               ]
               for before, after in edits:
                   assert source.count(before) == 1, before

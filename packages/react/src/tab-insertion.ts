@@ -136,7 +136,14 @@ export function captureTabInsertionStrips<TCommand>(
         const plan =
           request === undefined || rect === undefined
             ? undefined
-            : planPanelDrop(deferredPlanner ?? planner, request, rect, layout, splitterSize, bounds);
+            : planPanelDrop(
+                deferredPlanner ?? planner,
+                request,
+                rect,
+                layout,
+                splitterSize,
+                bounds,
+              );
         return {
           candidate:
             request === undefined || plan === undefined

@@ -52,9 +52,13 @@ for (const relation of ["before", "after"] as const) {
     const tabs = page.locator('[data-workspace-group="inspector"] [role="tab"]');
     await expect
       .poll(() =>
-        tabs.evaluateAll((items) => items.map((item) => item.getAttribute("data-workspace-panel-tab"))),
+        tabs.evaluateAll((items) =>
+          items.map((item) => item.getAttribute("data-workspace-panel-tab")),
+        ),
       )
-      .toEqual(relation === "before" ? ["notes", "feature-inspector"] : ["feature-inspector", "notes"]);
+      .toEqual(
+        relation === "before" ? ["notes", "feature-inspector"] : ["feature-inspector", "notes"],
+      );
     await expect(host).toHaveAttribute("id", hostId ?? "");
     await page.getByRole("button", { name: "Undo layout", exact: true }).click();
     await expect(source).toBeVisible();

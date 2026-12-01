@@ -9,9 +9,27 @@ const urls = {
   candidate: process.env.PF_CANDIDATE_URL ?? "http://127.0.0.1:4173",
 };
 const workloads = [
-  { name: "starter", path: "/?fixture=starter", first: "notes", second: "map-canvas", undo: "Undo layout" },
-  { name: "starter-32", path: "/?fixture=starter&benchmarkTabs=32", first: "notes", second: "map-canvas", undo: "Undo layout" },
-  { name: "code-control", path: "/?fixture=code", first: "map-canvas", second: "notes", undo: "Undo layout change" },
+  {
+    name: "starter",
+    path: "/?fixture=starter",
+    first: "notes",
+    second: "map-canvas",
+    undo: "Undo layout",
+  },
+  {
+    name: "starter-32",
+    path: "/?fixture=starter&benchmarkTabs=32",
+    first: "notes",
+    second: "map-canvas",
+    undo: "Undo layout",
+  },
+  {
+    name: "code-control",
+    path: "/?fixture=code",
+    first: "map-canvas",
+    second: "notes",
+    undo: "Undo layout change",
+  },
 ] as const;
 type Workload = (typeof workloads)[number];
 type Variant = keyof typeof urls;
@@ -32,9 +50,15 @@ async function readRevision(locator: Locator): Promise<number> {
 }
 
 async function run(browser: Browser, variant: Variant, workload: Workload, round: number) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 720 },
+    deviceScaleFactor: 1,
+  });
   try {
     const page = await context.newPage();
+    page.on("pageerror", (error) => {
+      console.error(`${workload.name} ${variant} page error:`, error);
+    });
     await page.goto(urls[variant] + workload.path);
     const group = page.locator('[data-workspace-group="primary"]');
     const tab = (id: string) => group.locator(`[data-workspace-panel-tab="${id}"]`);
@@ -112,7 +136,9 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
     await expect(source).toHaveAttribute("aria-selected", "true");
     const tabs = page.locator('[data-workspace-group="inspector"] [role="tab"]');
     const tabIds = () =>
-      tabs.evaluateAll((items) => items.map((item) => item.getAttribute("data-workspace-panel-tab")));
+      tabs.evaluateAll((items) =>
+        items.map((item) => item.getAttribute("data-workspace-panel-tab")),
+      );
     const initialOrder = await tabIds();
     if (initialOrder[0] !== "feature-inspector") throw new Error("Unexpected initial tab order");
     for (let index = -2; index < dragSamples; index += 1) {
@@ -144,14 +170,21 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
             attributes: true,
             attributeFilter: ["data-workspace-drop-kind"],
           });
-          document.addEventListener("pointerup", () => {
-            const start = performance.now();
-            requestAnimationFrame(() => {
+          document.addEventListener(
+            "pointerup",
+            () => {
+              const start = performance.now();
               requestAnimationFrame(() => {
-                performance.measure("drag-commit-second-frame", { start, end: performance.now() });
+                requestAnimationFrame(() => {
+                  performance.measure("drag-commit-second-frame", {
+                    start,
+                    end: performance.now(),
+                  });
+                });
               });
-            });
-          }, { capture: true, once: true });
+            },
+            { capture: true, once: true },
+          );
         });
       }
       await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
@@ -167,7 +200,8 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       await expect(host).toHaveAttribute("id", hostId ?? "");
       if (index >= 0) {
         await page.waitForFunction(
-          (count) => performance.getEntriesByName("drag-commit-second-frame", "measure").length === count,
+          (count) =>
+            performance.getEntriesByName("drag-commit-second-frame", "measure").length === count,
           index + 1,
         );
       }
@@ -178,10 +212,27 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       await expect(page.locator("[data-workspace-panel-drag]")).toHaveCount(0);
     }
     const result = await page.evaluate(() => {
-      const metrics = ["down-handler", "click-first-frame", "click-second-frame", "down-second-frame", "drag-preview", "drag-commit-second-frame"];
+      const metrics = [
+        "down-handler",
+        "click-first-frame",
+        "click-second-frame",
+        "down-second-frame",
+        "drag-preview",
+        "drag-commit-second-frame",
+      ];
       return {
-        environment: { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency, viewport: { width: innerWidth, height: innerHeight }, visibility: document.visibilityState },
-        timings: Object.fromEntries(metrics.map((name) => [name, performance.getEntriesByName(name, "measure").map((entry) => entry.duration)])),
+        environment: {
+          userAgent: navigator.userAgent,
+          hardwareConcurrency: navigator.hardwareConcurrency,
+          viewport: { width: innerWidth, height: innerHeight },
+          visibility: document.visibilityState,
+        },
+        timings: Object.fromEntries(
+          metrics.map((name) => [
+            name,
+            performance.getEntriesByName(name, "measure").map((entry) => entry.duration),
+          ]),
+        ),
       };
     });
     for (const [name, samples] of Object.entries(result.timings)) {
@@ -206,17 +257,33 @@ const results: Awaited<ReturnType<typeof run>>[] = [];
 try {
   for (let round = 0; round < rounds; round += 1) {
     for (const workload of workloads) {
-      const order: Variant[] = round % 2 === 0 ? ["baseline", "candidate"] : ["candidate", "baseline"];
+      const order: Variant[] =
+        round % 2 === 0 ? ["baseline", "candidate"] : ["candidate", "baseline"];
       for (const variant of order) {
         results.push(await run(browser, variant, workload, round));
-        await writeFile("artifacts/deferred-tab-insertion/raw.json", JSON.stringify({
-          baseline: process.env.PF_BASE_SHA,
-          candidate: process.env.PF_HEAD_SHA,
-          browser: browser.version(),
-          node: process.version,
-          os: { platform: platform(), release: release(), cpu: cpus()[0]?.model, logicalCpus: cpus().length },
-          rounds, clickSamples, dragSamples, results,
-        }, null, 2));
+        await writeFile(
+          "artifacts/deferred-tab-insertion/raw.json",
+          JSON.stringify(
+            {
+              baseline: process.env.PF_BASE_SHA,
+              candidate: process.env.PF_HEAD_SHA,
+              browser: browser.version(),
+              node: process.version,
+              os: {
+                platform: platform(),
+                release: release(),
+                cpu: cpus()[0]?.model,
+                logicalCpus: cpus().length,
+              },
+              rounds,
+              clickSamples,
+              dragSamples,
+              results,
+            },
+            null,
+            2,
+          ),
+        );
         console.log(`${round + 1}/${rounds} ${workload.name} ${variant} complete`);
       }
     }
