@@ -132,12 +132,21 @@ const rawReport = async (path: string) => ({
   runUrl,
   artifact: "preview-executed-evidence",
 });
+// Historical result files remain immutable. Translate only the four reviewed
+// source paths that were renamed during the TypeScript migration, then hash
+// the actual current files after successful execution.
+const migratedSourcePaths: Readonly<Record<string, string>> = Object.freeze({
+  "scripts/performance-smoke.mjs": "scripts/performance-smoke.mts",
+  "scripts/protocol-coverage-lib.mjs": "scripts/protocol-coverage-lib.mts",
+  "scripts/run-protocol-coverage.mjs": "scripts/run-protocol-coverage.mts",
+  "scripts/verify-protocol-coverage.mjs": "scripts/verify-protocol-coverage.mts",
+});
 const sourceDigests = async (name: string) => {
   const previous = await readJson<{ readonly sourceDigests: Readonly<Record<string, string>> }>(
     `conformance/results/${name}-2026-08-14.json`,
   );
   const paths = new Set([
-    ...Object.keys(previous.sourceDigests),
+    ...Object.keys(previous.sourceDigests).map((path) => migratedSourcePaths[path] ?? path),
     "package.json",
     "pnpm-lock.yaml",
     "vitest.config.ts",
