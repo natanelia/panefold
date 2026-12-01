@@ -110,7 +110,11 @@ export interface WorkspaceActions {
     placement: PanelPlacement,
     options?: PanelActionOptions,
   ): RuntimeDispatchReceipt;
-  selectPanel(this: void, id: string, options?: Omit<PanelActionOptions, "select">): RuntimeDispatchReceipt;
+  selectPanel(
+    this: void,
+    id: string,
+    options?: Omit<PanelActionOptions, "select">,
+  ): RuntimeDispatchReceipt;
   activatePanel(id: string, options?: ActivatePanelOptions): RuntimeDispatchReceipt;
   closePanel(id: string, options?: DispatchOptions): RuntimeDispatchReceipt;
   closePanels(ids: readonly string[], options?: DispatchOptions): RuntimeDispatchReceipt;

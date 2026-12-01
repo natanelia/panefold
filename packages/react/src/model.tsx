@@ -119,7 +119,7 @@ function createModelSessionSource(
   return {
     getSnapshot: () => current,
     getServerSnapshot: () => undefined,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       const initial = typeof runtimeOptions === "function" ? runtimeOptions() : runtimeOptions;
       const next = createModelWorkspaceSession(initial, options);
       current = next;

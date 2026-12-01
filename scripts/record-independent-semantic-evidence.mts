@@ -70,7 +70,10 @@ assert.equal(missingTypes.length, 0);
 assert.equal(generatedTypes.length, 36);
 assert.equal(new Set(generatedTypes).size, generatedTypes.length);
 assert.equal(implementation.reference, "@panefold/kernel.executeCommand");
-assert.equal(implementation.candidateId, "@panefold/kernel-optimized.independent-semantic-reducer.v1");
+assert.equal(
+  implementation.candidateId,
+  "@panefold/kernel-optimized.independent-semantic-reducer.v1",
+);
 assert.equal(implementation.independentCandidate, true);
 assert.equal(report.phaseOneDifferentialEligible, false);
 assert.equal(checks.candidateComparisons, expectedSteps);
@@ -127,9 +130,12 @@ const result = {
   runner: report.runner,
   commands: {
     prerequisite: "pnpm install --frozen-lockfile && pnpm build:packages",
-    build: "pnpm exec tsup scripts/run-independent-semantic-campaign.ts --format esm --platform node --target node22 --out-dir artifacts/independent-review-audit --clean",
-    campaign: "node artifacts/independent-review-audit/run-independent-semantic-campaign.js --seed 20260812 --steps 10000 > artifacts/independent-review-campaign.json",
-    suite: "VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/kernel-optimized/test/benchmark.test.ts packages/kernel-optimized/test/differential.test.ts packages/kernel-optimized/test/independent-reducer.test.ts packages/kernel-optimized/test/persistent-bucket-map.test.ts packages/kernel-optimized/test/projection.test.ts --reporter=json --outputFile=artifacts/independent-review-suite.json",
+    build:
+      "pnpm exec tsup scripts/run-independent-semantic-campaign.ts --format esm --platform node --target node22 --out-dir artifacts/independent-review-audit --clean",
+    campaign:
+      "node artifacts/independent-review-audit/run-independent-semantic-campaign.js --seed 20260812 --steps 10000 > artifacts/independent-review-campaign.json",
+    suite:
+      "VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/kernel-optimized/test/benchmark.test.ts packages/kernel-optimized/test/differential.test.ts packages/kernel-optimized/test/independent-reducer.test.ts packages/kernel-optimized/test/persistent-bucket-map.test.ts packages/kernel-optimized/test/projection.test.ts --reporter=json --outputFile=artifacts/independent-review-suite.json",
   },
   environment: {
     operatingSystem: `${os.type()} ${os.release()} ${os.arch()}`,
@@ -156,7 +162,8 @@ const result = {
   suite: { testFiles: testFiles.length, tests, passed, failed: 0, durationMs },
   checks: {
     curatedCommandDiscriminants: generatedTypes.length,
-    candidateComparison: "complete accepted and rejected result contract after every generated attempt",
+    candidateComparison:
+      "complete accepted and rejected result contract after every generated attempt",
     candidateComparisons: checks.candidateComparisons,
     invariantValidation: checks.invariantValidation,
     committedPatchReplay: checks.committedPatchReplay,

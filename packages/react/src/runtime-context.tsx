@@ -82,10 +82,7 @@ function createTransactionSource<Transaction>(runtime: TransactionSource<Transac
     const next = runtime.getTransactions?.() ?? [];
     // Read only after a notification or subscription change. Custom adapters
     // may reconstruct both the array and its entries on every call.
-    if (
-      next.length !== previous.length ||
-      next.some((entry, index) => entry !== previous[index])
-    ) {
+    if (next.length !== previous.length || next.some((entry, index) => entry !== previous[index])) {
       previous = [...next];
     }
     dirty = false;

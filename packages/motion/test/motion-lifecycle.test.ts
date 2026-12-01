@@ -50,7 +50,10 @@ describe("managed motion lifecycle", () => {
   });
 
   it("queues deliberate motion and disposes queued and running work by scope", async () => {
-    const rawHandles: (MotionHandle & { cancel: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> })[] = [];
+    const rawHandles: (MotionHandle & {
+      cancel: ReturnType<typeof vi.fn>;
+      dispose: ReturnType<typeof vi.fn>;
+    })[] = [];
     const driver: MotionDriver = {
       animate: () => {
         const handle = {

@@ -1,10 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { solveLayout } from "@panefold/geometry";
 import {
   MAIN_SURFACE_CAPABILITIES,
@@ -193,7 +187,7 @@ function createLinkedSessionSource() {
   return {
     getSnapshot: () => current,
     getServerSnapshot: () => undefined,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       const runtime = createWorkspaceRuntime({ initialSnapshot, historyLimit: 50 });
       const hub = createPanelContextHub<LinkedContexts>({ channels: { selection: isSelection } });
       const connections = new Map<string, PanelContextConnection<LinkedContexts>>(
@@ -214,7 +208,11 @@ function createLinkedSessionSource() {
 
 export default function LinkedPanelsWorkspace() {
   const [source] = useState(createLinkedSessionSource);
-  const session = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
+  const session = useSyncExternalStore(
+    source.subscribe,
+    source.getSnapshot,
+    source.getServerSnapshot,
+  );
   return (
     <main className="starter-app">
       <div className="starter-container">

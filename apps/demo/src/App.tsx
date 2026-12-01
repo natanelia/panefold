@@ -159,7 +159,11 @@ function CodeWorkspaceApp({ session }: { readonly session: DemoWorkspaceSession 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [compactGroupId, setCompactGroupId] = useState(() => {
     const active = snapshot.activation.activePanelId;
-    return snapshot.groups.ids.find((id) => active !== undefined && getEntity(snapshot.groups, id)?.panelIds.includes(active)) ?? "primary";
+    return (
+      snapshot.groups.ids.find(
+        (id) => active !== undefined && getEntity(snapshot.groups, id)?.panelIds.includes(active),
+      ) ?? "primary"
+    );
   });
   const [focusMode, setFocusMode] = useState(false);
   const [resizePreviewMode, setResizePreviewMode] = useState<WorkspaceResizePreviewMode>("auto");
@@ -291,7 +295,9 @@ function CodeWorkspaceApp({ session }: { readonly session: DemoWorkspaceSession 
       { origin: "menu", label: `Show ${label}` },
     );
     if (receipt.status === "rejected") {
-      setSurfaceStatus(`${label}: ${receipt.result.error.remediation ?? "The operation was rejected."}`);
+      setSurfaceStatus(
+        `${label}: ${receipt.result.error.remediation.join(", ") || "The operation was rejected."}`,
+      );
       return;
     }
     // A panel can already be active while a different region is being viewed.
