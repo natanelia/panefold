@@ -6,6 +6,7 @@ import {
   surfaceLayoutBoundsForNode,
   type PanelDropCandidate,
 } from "./panel-drop";
+import { captureDeferredTabDropPlanner } from "./deferred-tab-drop";
 import type { MeasuredTab, PhysicalTabRect, TabStripOrientation } from "./tab-reorder";
 import type {
   WorkspaceDirection,
@@ -20,17 +21,22 @@ export interface TabInsertionSlot<TCommand> {
   readonly indicatorRect: PhysicalTabRect;
 }
 
+type CapturedTabInsertionSlot<TCommand> =
+  | TabInsertionSlot<TCommand>
+  | { readonly resolve: () => TabInsertionSlot<TCommand> };
+
 export interface TabInsertionStrip<TCommand> {
   readonly groupId: string;
   readonly stripRect: PhysicalTabRect;
   readonly tabs: readonly MeasuredTab[];
   readonly orientation: TabStripOrientation;
   readonly direction: WorkspaceDirection;
-  readonly slots: readonly TabInsertionSlot<TCommand>[];
+  readonly slots: readonly CapturedTabInsertionSlot<TCommand>[];
   readonly isCurrent: () => boolean;
 }
 
-/** All geometry and commands are captured once. Pointer frames only select a retained slot. */
+/** Capture geometry once. Custom planners remain eager; pure model plans may
+ * resolve on the first hit and are retained for the rest of the gesture. */
 export function captureTabInsertionStrips<TCommand>(
   root: HTMLElement | null,
   candidates: readonly PanelDropCandidate<TCommand>[],
@@ -46,6 +52,7 @@ export function captureTabInsertionStrips<TCommand>(
     | undefined,
 ): readonly TabInsertionStrip<TCommand>[] {
   if (root === null || planner === undefined) return [];
+  const deferredPlanner = captureDeferredTabDropPlanner(planner);
   const groups = new Map(
     Array.from(root.querySelectorAll<HTMLElement>("[data-workspace-group]")).map((element) => [
       element.dataset.workspaceGroup,
@@ -112,7 +119,7 @@ export function captureTabInsertionStrips<TCommand>(
     function createSlot(
       index: number,
       anchor: { beforePanelId?: string; afterPanelId?: string },
-    ): TabInsertionSlot<TCommand> {
+    ): CapturedTabInsertionSlot<TCommand> {
       const request = createPanelDropRequest(
         projection,
         base.request.panel.id,
@@ -121,30 +128,33 @@ export function captureTabInsertionStrips<TCommand>(
         { kind: "center", ratio: 1, ...anchor },
       );
       const rect = layout.groupRects[base.request.targetGroup.id];
-      const plan =
-        request === undefined || rect === undefined
-          ? undefined
-          : planPanelDrop(
-              planner,
-              request,
-              rect,
-              layout,
-              splitterSize,
-              surfaceLayoutBoundsForNode(projection, layout, base.request.targetNodeId),
-            );
-      return {
-        candidate:
-          request === undefined || plan === undefined
+      const bounds = surfaceLayoutBoundsForNode(projection, layout, base.request.targetNodeId);
+      const indicatorRect = insertionIndicator(tabs, index, stripRect, orientation, direction);
+      const resolve = (): TabInsertionSlot<TCommand> => {
+        const plan =
+          request === undefined || rect === undefined
             ? undefined
-            : {
-                ...base,
-                id: `tab-insert:${base.request.targetNodeId}:${index}`,
-                request,
-                plan,
-                previewRect: plan.previewRect,
-              },
-        indicatorRect: insertionIndicator(tabs, index, stripRect, orientation, direction),
+            : planPanelDrop(deferredPlanner ?? planner, request, rect, layout, splitterSize, bounds);
+        return {
+          candidate:
+            request === undefined || plan === undefined
+              ? undefined
+              : {
+                  ...base,
+                  id: `tab-insert:${base.request.targetNodeId}:${index}`,
+                  request,
+                  plan,
+                  previewRect: plan.previewRect,
+                },
+          indicatorRect,
+        };
       };
+      if (deferredPlanner === undefined) return resolve();
+
+      // Cache rejected slots as well as accepted ones. The selected command
+      // remains the exact command used for its preview, including on pointerup.
+      let resolved: TabInsertionSlot<TCommand> | undefined;
+      return { resolve: () => (resolved ??= resolve()) };
     }
   });
 }
@@ -169,7 +179,8 @@ export function hitTestTabInsertion<TCommand>(
       (strip.orientation === "horizontal" && strip.direction === "rtl" ? -midpoint : midpoint)
     );
   });
-  return strip.slots[index < 0 ? strip.tabs.length : index];
+  const slot = strip.slots[index < 0 ? strip.tabs.length : index];
+  return slot !== undefined && "resolve" in slot ? slot.resolve() : slot;
 }
 
 export function insertionIndicator(

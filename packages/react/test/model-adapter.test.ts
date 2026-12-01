@@ -20,6 +20,7 @@ import {
   projectModelWorkspace,
   type ModelWorkspaceBindings,
 } from "../src/model";
+import { captureDeferredTabDropPlanner } from "../src/deferred-tab-drop";
 import type { WorkspaceGroupDropRequest, WorkspacePanelDropRequest } from "../src/types";
 import { modelBounds, modelFixture, modelPanel } from "./model-fixture";
 
@@ -178,6 +179,56 @@ describe("model-backed React integration", () => {
       expect(validateWorkspace(session.runtime.getSnapshot())).toEqual([]);
     } finally {
       session.dispose();
+    }
+  });
+
+  it("captures the immutable model revision for deferred insertion planning", () => {
+    const session = createModelWorkspaceSession({ initialSnapshot: modelFixture() });
+    try {
+      const planner = required(session.commands.planPanelTabDrop);
+      const captured = required(captureDeferredTabDropPlanner(planner));
+      const request: WorkspacePanelDropRequest = {
+        ...panelRequest(session),
+        target: { kind: "center", ratio: 1, beforePanelId: "c" },
+      };
+      const context = {
+        bounds: modelBounds,
+        targetRect: required(solve(session).groupRects.right),
+        splitterSize: 6,
+      };
+      const expected = required(planner(request, context));
+      expect(session.runtime.dispatch(session.commands.selectPanel("c")).status).toBe("committed");
+      expect(planner(request, context)).toBeUndefined();
+      expect(captured(request, context)).toEqual(expected);
+      expect(session.runtime.getTransactions()).toHaveLength(1);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it("does not defer public custom planners or custom layout solvers", () => {
+    const session = createModelWorkspaceSession(
+      { initialSnapshot: modelFixture() },
+      { solveLayout: (...args) => solveLayout(...args) },
+    );
+    const custom = createModelWorkspaceSession(
+      { initialSnapshot: modelFixture() },
+      { commands: { planPanelTabDrop: () => undefined } },
+    );
+    try {
+      expect(
+        captureDeferredTabDropPlanner(required(session.commands.planPanelTabDrop)),
+      ).toBeUndefined();
+      expect(
+        captureDeferredTabDropPlanner(required(custom.commands.planPanelTabDrop)),
+      ).toBeUndefined();
+      const standalone = createModelWorkspaceCommands(() => session.runtime.getSnapshot());
+      expect(
+        captureDeferredTabDropPlanner(required(standalone.planPanelTabDrop)),
+      ).toBeUndefined();
+    } finally {
+      session.dispose();
+      custom.dispose();
     }
   });
 
