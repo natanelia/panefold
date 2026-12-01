@@ -74,60 +74,59 @@ interface TransactionSource<Transaction> {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
+function createTransactionSource<Transaction>(runtime: TransactionSource<Transaction>) {
+  let previous: readonly Transaction[] = [];
+  let dirty = true;
+  const getSnapshot = () => {
+    if (!dirty) return previous;
+    const next = runtime.getTransactions?.() ?? [];
+    // Read only after a notification or subscription change. Custom adapters
+    // may reconstruct both the array and its entries on every call.
+    if (next.length !== previous.length || next.some((entry, index) => entry !== previous[index])) {
+      previous = [...next];
+    }
+    dirty = false;
+    return previous;
+  };
+  return {
+    getSnapshot,
+    subscribe: (listener: () => void) => {
+      let active = true;
+      const onChange = () => {
+        if (!active) return;
+        dirty = true;
+        listener();
+      };
+      const unsubscribe =
+        runtime.subscribeTransactions === undefined
+          ? runtime.subscribe(onChange)
+          : runtime.subscribeTransactions(onChange);
+      // Attach before reading again to cover changes between render and
+      // subscription, including reattachment after an Activity was hidden.
+      dirty = true;
+      try {
+        getSnapshot();
+        // Activity can reconnect effects without rerendering the consumer.
+        // Notify React after refreshing so a hidden-period change is visible.
+        listener();
+      } catch (error) {
+        active = false;
+        unsubscribe();
+        throw error;
+      }
+      return () => {
+        active = false;
+        dirty = true;
+        unsubscribe();
+      };
+    },
+  };
+}
+
 /** Shared implementation for generic adapters and the typed model binding. */
 export function useRuntimeTransactions<Transaction>(
   runtime: TransactionSource<Transaction>,
 ): readonly Transaction[] {
-  const source = useMemo(() => {
-    let previous: readonly Transaction[] = [];
-    let dirty = true;
-    const getSnapshot = () => {
-      if (!dirty) return previous;
-      const next = runtime.getTransactions?.() ?? [];
-      // Read only after a notification or subscription change. Custom adapters
-      // may reconstruct both the array and its entries on every call.
-      if (
-        next.length !== previous.length ||
-        next.some((entry, index) => entry !== previous[index])
-      ) {
-        previous = [...next];
-      }
-      dirty = false;
-      return previous;
-    };
-    return {
-      getSnapshot,
-      subscribe: (listener: () => void) => {
-        let active = true;
-        const onChange = () => {
-          if (!active) return;
-          dirty = true;
-          listener();
-        };
-        const unsubscribe =
-          runtime.subscribeTransactions === undefined
-            ? runtime.subscribe(onChange)
-            : runtime.subscribeTransactions(onChange);
-        // Attach before reading again to cover changes between render and
-        // subscription, including reattachment after an Activity was hidden.
-        dirty = true;
-        try {
-          getSnapshot();
-          // Activity can reconnect effects without rerendering the consumer.
-          // Notify React after refreshing so a hidden-period change is visible.
-          listener();
-        } catch (error) {
-          active = false;
-          unsubscribe();
-          throw error;
-        }
-        return () => {
-          active = false;
-          dirty = true;
-          unsubscribe();
-        };
-      },
-    };
-  }, [runtime]);
+  const source = useMemo(() => createTransactionSource(runtime), [runtime]);
   return useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot);
 }

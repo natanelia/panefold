@@ -29,11 +29,56 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --test scripts/pages-*.test.mjs
-      - run: pnpm check
+      - run: node --test scripts/pages-*.test.mts
+      - run: pnpm source:check
+        if: ${{ !cancelled() }}
+      - run: pnpm format:check
+        id: formatting
+        if: ${{ !cancelled() }}
+      - name: Retain proposed formatting patch
+        if: ${{ !cancelled() && steps.formatting.outcome == 'failure' && matrix.node-version == 24 }}
+        run: |
+          # This job has read-only repository permissions. Retain a proposed
+          # patch without passing the failed check or modifying the tested tree.
+          git diff --exit-code
+          mkdir -p artifacts
+          pnpm format
+          git diff --binary > artifacts/format.patch
+          # Print the reviewed patch as well as retaining the artifact so it can
+          # be applied by maintainers without a writable CI token.
+          echo 'BEGIN FORMAT PATCH'
+          cat artifacts/format.patch
+          echo 'END FORMAT PATCH'
+          git restore --worktree -- .
+      - name: Build workspace packages
+        id: packages
+        if: ${{ !cancelled() }}
+        run: pnpm build:packages
+      - name: Typecheck all source with tsrs
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: pnpm exec tsrs --noEmit -p tsconfig.json
+      - name: Lint and architecture
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: pnpm lint:source
+      - name: Check security, publication, requirements and evidence
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: |
+          pnpm security:check
+          pnpm publication:check
+          pnpm requirements:check
+          pnpm conformance:data:check
+          pnpm protocol:coverage:check
+          pnpm docs:claims:check
+          pnpm conformance:check
+      - name: Unit tests and site build
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: |
+          pnpm performance:smoke
+          pnpm exec vitest run
+          pnpm build:site
       - name: Verify documentation catalog and application examples
         run: |
-          node --test scripts/site-catalog.test.mjs
+          node --test scripts/site-catalog.test.mts
           pnpm --filter @panefold/demo test
           pnpm --filter @panefold/site test
       - name: Preserve Node performance evidence

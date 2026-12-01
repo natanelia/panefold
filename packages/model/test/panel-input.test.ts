@@ -118,8 +118,8 @@ describe.each([
   });
 
   it("continues to reject array holes", () => {
-    const values = [1, 2];
-    delete values[0];
+    const values = new Array<number>(2);
+    values[1] = 2;
 
     expect(() => create(values)).toThrow(error);
   });

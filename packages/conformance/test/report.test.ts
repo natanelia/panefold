@@ -98,7 +98,8 @@ describe("deterministic report generation", () => {
   });
 
   it("is byte-identical across input order and does not consult locale collation", () => {
-    const original = String.prototype.localeCompare;
+    const original = Object.getOwnPropertyDescriptor(String.prototype, "localeCompare");
+    if (original === undefined) throw new Error("Missing localeCompare descriptor");
     String.prototype.localeCompare = () => {
       throw new Error("locale state must not be read");
     };
@@ -115,7 +116,7 @@ describe("deterministic report generation", () => {
           .map((entry) => entry.path),
       ).toEqual(["/A", "/z", "/ä"]);
     } finally {
-      String.prototype.localeCompare = original;
+      Object.defineProperty(String.prototype, "localeCompare", original);
     }
   });
 

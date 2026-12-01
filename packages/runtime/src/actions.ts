@@ -110,7 +110,11 @@ export interface WorkspaceActions {
     placement: PanelPlacement,
     options?: PanelActionOptions,
   ): RuntimeDispatchReceipt;
-  selectPanel(id: string, options?: Omit<PanelActionOptions, "select">): RuntimeDispatchReceipt;
+  selectPanel(
+    this: void,
+    id: string,
+    options?: Omit<PanelActionOptions, "select">,
+  ): RuntimeDispatchReceipt;
   activatePanel(id: string, options?: ActivatePanelOptions): RuntimeDispatchReceipt;
   closePanel(id: string, options?: DispatchOptions): RuntimeDispatchReceipt;
   closePanels(ids: readonly string[], options?: DispatchOptions): RuntimeDispatchReceipt;
@@ -142,8 +146,8 @@ export interface WorkspaceActions {
   equalizeSplit(id: string, options?: DispatchOptions): RuntimeDispatchReceipt;
   /** Commit prepared operations together as one atomic, undoable transaction. */
   batch(plans: readonly WorkspaceActionPlan[], options?: DispatchOptions): RuntimeDispatchReceipt;
-  undo(): RuntimeDispatchReceipt;
-  redo(): RuntimeDispatchReceipt;
+  undo(this: void): RuntimeDispatchReceipt;
+  redo(this: void): RuntimeDispatchReceipt;
 }
 
 type ActionRuntime = Pick<WorkspaceRuntime, "getSnapshot" | "dispatch" | "undo" | "redo">;

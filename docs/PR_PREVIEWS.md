@@ -70,7 +70,7 @@ account, personal token, or repository secret is required.
 
 ## Checks and operation
 
-Run `node --test scripts/pages-*.test.mjs`. The 19 tests run in the Node 22/24 CI jobs and the Pages
+Run `node --test scripts/pages-*.test.mts`. The 19 tests run in the Node 22/24 CI jobs and the Pages
 planning job. They cover source selection, production preservation, closed/stale/failed previews,
 missing and invalid artifacts, unsafe file types, deployment races, comment reuse, local serving,
 current-PR commit checks, and the workflow permission boundary.

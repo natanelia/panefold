@@ -92,7 +92,7 @@ clipped markers, stale geometry, horizontal/vertical rails, and RTL. Browser tes
 pointer input, stationary key changes, group merging, host preservation, one-step undo, cancellation,
 and preview/commit agreement within one CSS pixel.
 
-[`capture-drag-comparison.mjs`](../scripts/capture-drag-comparison.mjs) records fresh browser contexts
+[`capture-drag-comparison.mts`](../scripts/capture-drag-comparison.mts) records fresh browser contexts
 from two built worktrees. It adds only a cursor ring and a revision/chapter caption. It does not
 reconstruct or paint the workspace's feedback. GIF hashes, source commits, browser version, target
 observations, and committed tab orders are saved in `docs/media/vscode-drag-provenance.json`.
@@ -103,7 +103,7 @@ pnpm --dir /tmp/panefold-before install --frozen-lockfile
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 # Requires ffmpeg on PATH. Builds both worktrees unless --skip-build is supplied.
-node scripts/capture-drag-comparison.mjs --before-dir /tmp/panefold-before
+node scripts/capture-drag-comparison.mts --before-dir /tmp/panefold-before
 ```
 
 The recordings compare current `main` at the pinned baseline with this implementation, including

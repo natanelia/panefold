@@ -17,5 +17,5 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node --test scripts/performance-report.test.mjs
-      - run: node scripts/update-performance-report.mjs --check
+      - run: node --test scripts/performance-report.test.mts
+      - run: node scripts/update-performance-report.mts --check
