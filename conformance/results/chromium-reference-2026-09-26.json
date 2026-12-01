@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "browser-profile-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T08:21:46.999Z",
+  "producedAt": "2026-12-01T10:34:12.292Z",
   "status": "passed",
   "runner": "Playwright",
   "command": "pnpm exec playwright test --reporter=json",
@@ -17,7 +17,7 @@
     "passed": 144,
     "skipped": 0,
     "failed": 0,
-    "durationMs": 132646.44199999998
+    "durationMs": 134443.857
   },
   "tests": [
     {
@@ -743,8 +743,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "2403664f4b7f683b8b9dd70683c284d3428d609168161a10c1d9cc1014e8691e",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46605195240",
+    "sha256": "8b09aff63fa0e8b5b254fcb0c6f94548546b2ee5f2164be17493e4863bd8aa29",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46626956000",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -820,7 +820,7 @@
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
     "packages/react/src/floating-surface.tsx": "e1328a6fd560afdcbd5e63d2d89474a96c2c345692cf4c3ed48e52ed9df1445a",
-    "packages/react/src/group-drag.tsx": "bb30a15666da3c6fbcfa53b443b023393ea85bec33ee3da750e9f67384694f26",
+    "packages/react/src/group-drag.tsx": "9ee0a6f777db23c614b1e2bd47706e428d8969759560cd62aca39955dcd8fc77",
     "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
@@ -830,7 +830,7 @@
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
-    "packages/react/src/panel-drag.tsx": "e19befa4995182d66a76570990bcff60e2ab4ba5fb76f0fe8a63e020bca493cc",
+    "packages/react/src/panel-drag.tsx": "976f9a85fbb9bcc3517c9ac1640ab4867c2dab60b032275b86549d5b8f6d83de",
     "packages/react/src/panel-drop.ts": "843ce1f6eaaf926bef54f7f9ae246072dbdd50e2f6ffa9976c93b6f7c1afd3e0",
     "packages/react/src/pointer-interruption.ts": "67c3f53cc2b4d6b62414e540fc352365f406002ef0b3bc1c88efcd2d1c545b39",
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
