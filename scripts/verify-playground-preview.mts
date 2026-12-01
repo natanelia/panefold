@@ -8,7 +8,10 @@ assert.match(number ?? "", /^[1-9][0-9]*$/u);
 assert.match(sha ?? "", /^[a-f0-9]{40}$/u);
 const base = `https://natanelia.github.io/panefold/previews/pr-${number}/`;
 let lastResult = "No response";
-for (let attempt = 0; attempt < 30; attempt++) {
+// Pages publishes all previews through one serialized deployment. Allow a
+// bounded six-minute window for that queue, without accepting a stale revision.
+const deadline = performance.now() + 6 * 60_000;
+for (let attempt = 0; performance.now() < deadline; attempt++) {
   try {
     const response = await fetch(`${base}preview.json?audit=${sha}-${attempt}`, {
       cache: "no-store",
