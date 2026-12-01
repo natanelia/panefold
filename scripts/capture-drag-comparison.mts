@@ -1,6 +1,6 @@
 /** Record real pointer interactions from two built worktrees. Only captions/cursor are added. */
 import assert from "node:assert/strict";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,7 +8,18 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
+
+type Variant = "before" | "after";
+type CaptureRecord = {
+  readonly variant: Variant;
+  readonly scenario: string;
+} & ({
+  readonly pose: string;
+  readonly feedback: { readonly kind: string | null; readonly edge: string | null; readonly target: string | null };
+} | {
+  readonly result: readonly { readonly group: string | null; readonly tabs: readonly (string | null)[] }[];
+});
 
 const { values } = parseArgs({
   options: {
@@ -23,10 +34,10 @@ const before = resolve(values["before-dir"]);
 const output = resolve(values["output-dir"] ?? join(root, "docs/media"));
 const temporary = await mkdtemp(join(tmpdir(), "panefold-drag-"));
 await mkdir(output, { recursive: true });
-const servers = [];
+const servers: ChildProcess[] = [];
 const viewport = { width: 1280, height: 800 };
-const records = [];
-const gitRef = (directory) =>
+const records: CaptureRecord[] = [];
+const gitRef = (directory: string) =>
   execFileSync("git", ["rev-parse", "HEAD"], { cwd: directory, encoding: "utf8" }).trim();
 const refs = { before: gitRef(before), after: gitRef(root) };
 const browser = await chromium.launch({
@@ -39,7 +50,7 @@ try {
   for (const [variant, directory, port] of [
     ["before", before, 4317],
     ["after", root, 4318],
-  ]) {
+  ] as const) {
     if (!values["skip-build"])
       await run("pnpm", ["--filter", "@panefold/demo...", "build"], directory);
     const server = spawn(
@@ -136,7 +147,7 @@ try {
             [0.5, 0.02, "top edge"],
             [0.98, 0.5, "right edge"],
             [0.5, 0.98, "bottom edge"],
-          ]) {
+          ] as const) {
             await move(page, target.x + target.width * x, target.y + target.height * y);
             await record(page, variant, scenario, label);
           }
@@ -248,26 +259,26 @@ try {
     }
 }
 
-async function rect(page, selector) {
+async function rect(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
   assert.ok(box, `Missing ${selector}`);
   return box;
 }
-async function start(page, selector) {
+async function start(page: Page, selector: string) {
   const box = await rect(page, selector);
   await page.mouse.move(box.x + Math.min(30, box.width / 2), box.y + box.height / 2);
   await page.mouse.down();
 }
-async function move(page, x, y) {
+async function move(page: Page, x: number, y: number) {
   await page.mouse.move(x, y, { steps: 18 });
   await delay(650);
 }
-async function kind(page) {
+async function kind(page: Page) {
   return page
     .locator("[data-workspace-panel-drag], [data-workspace-group-drag]")
     .getAttribute("data-workspace-drop-kind");
 }
-async function record(page, variant, scenario, pose) {
+async function record(page: Page, variant: Variant, scenario: string, pose: string) {
   records.push({
     variant,
     scenario,
@@ -281,7 +292,7 @@ async function record(page, variant, scenario, pose) {
       })),
   });
 }
-async function waitForUrl(url, server) {
+async function waitForUrl(url: string, server: ChildProcess) {
   for (let attempt = 0; attempt < 120; attempt++) {
     assert.equal(server.exitCode, null, `Preview exited before serving ${url}`);
     assert.equal(server.signalCode, null, `Preview was interrupted before serving ${url}`);
@@ -294,8 +305,8 @@ async function waitForUrl(url, server) {
   }
   throw new Error(`Preview did not start: ${url}`);
 }
-function run(command, args, cwd) {
-  return new Promise((resolve, reject) => {
+function run(command: string, args: readonly string[], cwd: string) {
+  return new Promise<void>((resolve, reject) => {
     const child = spawn(command, args, { cwd, stdio: "inherit" });
     child.on("error", reject);
     child.on("exit", (code) =>

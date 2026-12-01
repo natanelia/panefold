@@ -5,7 +5,7 @@ import { performance } from "node:perf_hooks";
 import process from "node:process";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { chromium } from "@playwright/test";
+import { chromium, type Locator } from "@playwright/test";
 
 const root = resolve(import.meta.dirname, "..");
 const outputDirectory = resolve(root, "apps/site/public/media");
@@ -149,7 +149,10 @@ try {
   await page.bringToFront();
   await popup
     .getByRole("button", { name: "Return to main window" })
-    .evaluate((element) => element.click());
+    .evaluate((element) => {
+      if (!(element instanceof HTMLElement)) throw new Error("Expected an HTML return button");
+      element.click();
+    });
   await page.locator('[data-workspace-panel-tab="notes"]').waitFor();
   await delay(800);
 
@@ -203,7 +206,7 @@ try {
   );
   process.stdout.write(`Captured ${files.length} frames to apps/site/public/media\n`);
 
-  async function cue(locator, label) {
+  async function cue(locator: Locator, label: string) {
     const bounds = await locator.boundingBox();
     if (bounds === null) return;
     await page.evaluate(
@@ -223,7 +226,7 @@ try {
     await delay(280);
   }
 
-  async function dragTo(source, target, label, edge) {
+  async function dragTo(source: Locator, target: Locator, label: string, edge?: "inline-start") {
     const sourceBounds = await source.boundingBox();
     const targetBounds = await target.boundingBox();
     if (sourceBounds === null || targetBounds === null) {
@@ -251,7 +254,7 @@ try {
   await rm(captureDirectory, { recursive: true, force: true });
 }
 
-async function waitForUrl(url) {
+async function waitForUrl(url: string) {
   for (let attempt = 0; attempt < 120; attempt += 1) {
     try {
       const response = await globalThis.fetch(url);
@@ -264,8 +267,8 @@ async function waitForUrl(url) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-function run(command, arguments_, cwd) {
-  return new Promise((resolveRun, reject) => {
+function run(command: string, arguments_: readonly string[], cwd: string) {
+  return new Promise<void>((resolveRun, reject) => {
     const child = spawn(command, arguments_, { cwd, stdio: "inherit" });
     child.once("error", reject);
     child.once("exit", (code) => {
