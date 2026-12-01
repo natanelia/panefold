@@ -140,6 +140,8 @@ const migratedSourcePaths: Readonly<Record<string, string>> = Object.freeze({
   "scripts/protocol-coverage-lib.mjs": "scripts/protocol-coverage-lib.mts",
   "scripts/run-protocol-coverage.mjs": "scripts/run-protocol-coverage.mts",
   "scripts/verify-protocol-coverage.mjs": "scripts/verify-protocol-coverage.mts",
+  "scripts/verify-protocol-coverage.d.mts": "scripts/verify-protocol-coverage.mts",
+  "scripts/protocol-coverage-lib.d.mts": "scripts/protocol-coverage-lib.mts",
 });
 const sourceDigests = async (name: string) => {
   const previous = await readJson<{ readonly sourceDigests: Readonly<Record<string, string>> }>(

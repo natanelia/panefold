@@ -181,7 +181,6 @@ export const PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS = Object.freeze([
   "packages/protocol-xstate/test/machine-corrections.test.ts",
   "packages/protocol-xstate/test/protocol-coverage.test.ts",
   "packages/protocol-xstate/test/scoped-actor-deadline.test.ts",
-  "scripts/protocol-coverage-lib.d.mts",
   "scripts/protocol-coverage-lib.mts",
   "scripts/run-protocol-coverage.mts",
   "scripts/verify-protocol-coverage.mts",

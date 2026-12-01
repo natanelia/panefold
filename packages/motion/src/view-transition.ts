@@ -133,14 +133,13 @@ class ProgressiveViewTransition implements ProgressiveViewTransitionLease {
       this.#startFallback("scope-disposed");
       return;
     }
-    const start = this.#options.host.startViewTransition;
-    if (start === undefined) {
+    if (this.#options.host.startViewTransition === undefined) {
       this.#startFallback("unsupported");
       return;
     }
 
     try {
-      this.#transition = start.call(this.#options.host, () => this.#commitOnce());
+      this.#transition = this.#options.host.startViewTransition(() => this.#commitOnce());
       this.#enhancement = "view-transition";
     } catch (cause) {
       this.#diagnose("start-failed", cause);
