@@ -251,5 +251,5 @@ export function canonicalizeWorkspace(snapshot: WorkspaceSnapshot): Canonicaliza
       message: `Retained the latest ${APPLIED_REMOTE_TRANSACTION_LIMIT} remote transaction receipts`,
     });
   }
-  return { snapshot: fromMutable(state), diagnostics };
+  return { snapshot: fromMutable(state, snapshot), diagnostics };
 }

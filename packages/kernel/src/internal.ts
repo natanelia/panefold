@@ -21,10 +21,24 @@ export function compareCanonicalStrings(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+// Only snapshots constructed here are known to have owned, frozen entity tables.
+// A shallowly frozen caller snapshot is not sufficient proof of ownership.
+const ownedSnapshots = new WeakSet<WorkspaceSnapshot>();
+
 function createCanonicalEntityTable<Id extends string, Entity extends { readonly id: Id }>(
-  entities: readonly Entity[],
+  entities: ReadonlyMap<Id, Entity>,
+  previous?: EntityTable<Id, Entity>,
 ): EntityTable<Id, Entity> {
-  const sorted = [...entities].sort((left, right) =>
+  if (previous !== undefined && entities.size === previous.ids.length) {
+    let index = 0;
+    for (const [id, entity] of entities) {
+      if (previous.ids[index] !== id || previous.byId[String(id)] !== entity) break;
+      index += 1;
+    }
+    if (index === entities.size) return previous;
+  }
+
+  const sorted = [...entities.values()].sort((left, right) =>
     compareCanonicalStrings(String(left.id), String(right.id)),
   );
   const byId: Record<string, Entity> = Object.create(null) as Record<string, Entity>;
@@ -76,15 +90,19 @@ export function toMutable(snapshot: WorkspaceSnapshot): MutableWorkspace {
   };
 }
 
-export function fromMutable(state: MutableWorkspace): WorkspaceSnapshot {
-  return Object.freeze({
+export function fromMutable(
+  state: MutableWorkspace,
+  previous?: WorkspaceSnapshot,
+): WorkspaceSnapshot {
+  const owned = previous !== undefined && ownedSnapshots.has(previous) ? previous : undefined;
+  const snapshot = Object.freeze({
     schemaVersion: state.schemaVersion,
     applicationLayoutVersion: state.applicationLayoutVersion,
     revision: state.revision,
-    panels: createCanonicalEntityTable<PanelId, PanelRecord>([...state.panels.values()]),
-    groups: createCanonicalEntityTable<GroupId, GroupRecord>([...state.groups.values()]),
-    nodes: createCanonicalEntityTable<NodeId, LayoutNode>([...state.nodes.values()]),
-    surfaces: createCanonicalEntityTable<SurfaceId, SurfaceRecord>([...state.surfaces.values()]),
+    panels: createCanonicalEntityTable(state.panels, owned?.panels),
+    groups: createCanonicalEntityTable(state.groups, owned?.groups),
+    nodes: createCanonicalEntityTable(state.nodes, owned?.nodes),
+    surfaces: createCanonicalEntityTable(state.surfaces, owned?.surfaces),
     activation: cloneAndFreeze(state.activation),
     focusMemory: cloneAndFreeze(state.focusMemory),
     floatingOrder: Object.freeze([...state.floatingOrder]),
@@ -96,6 +114,8 @@ export function fromMutable(state: MutableWorkspace): WorkspaceSnapshot {
     ),
     metadata: cloneAndFreeze(state.metadata),
   });
+  ownedSnapshots.add(snapshot);
+  return snapshot;
 }
 
 export function findGroupForPanel(
