@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node ../../scripts/clean-site-dist.mjs && vite build && node ../../scripts/prepare-site-dist.mjs",
+    "build": "node ../../scripts/clean-site-dist.mts && vite build && node ../../scripts/prepare-site-dist.mts",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts"
   },

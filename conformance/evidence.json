@@ -7,8 +7,8 @@
       "status": "verified",
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
-      "uri": "repo://.dependency-cruiser.cjs",
-      "sha256": "ebc47e6bfe26fd8b4277f6907b9200e0fcb80b841729c42926d633f79588934a",
+      "uri": "repo://.dependency-cruiser.ts",
+      "sha256": "5a7d2054eaa5ef7433ed8d34f806d3e262e5c51dc2fb208f0a3a1378218fa544",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "ARC-001",
@@ -29,7 +29,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/model/test/model.test.ts",
-      "sha256": "9739c0daa55e4ff790e8445298c3b723265957d9f172d216a8376da733e07b9f",
+      "sha256": "6fb538c071db93e6ba1e5891053555defbb974c74de3f45365e790085dbf27ca",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "API-003",
@@ -294,7 +294,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/protocol-xstate/test/protocol-coverage.test.ts",
-      "sha256": "fb832858be3156e183c95acd05c853c5c1738b5320cb50b14445ac58ccc1b637",
+      "sha256": "09554a2f6b15be456538e6b5028fea42955eebb3ab9a44910732fa2008a5d964",
       "producedAt": "2026-08-14T01:12:00Z",
       "requirementIds": [
         "TST-003"
@@ -333,7 +333,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/motion/test/motion-lifecycle.test.ts",
-      "sha256": "1cedfcdecfc3ba2ae9bd55b650ba2b69992efc0626c5a7a7d1addebe61b74964",
+      "sha256": "e9159215f09401bd809f440c1dc47af7f68b99dc29d3d8b8765f565fcf9246c1",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "MOT-003",
@@ -383,7 +383,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/react/test/WorkspaceSurface.test.tsx",
-      "sha256": "4ad07759168e00cb99ce7a89212088ea7a7feb1944fc737efee545dc83b069b5",
+      "sha256": "5dbfff511a7d78033e28f78775c6ac952dedad33a4cb44be2b54791fe806a72e",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "A11Y-003",
@@ -518,7 +518,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/conformance/test/report.test.ts",
-      "sha256": "19d8f3bf275e4321e501241b04608a640c2b0cd0634439918c26ed89d3bb1d83",
+      "sha256": "53adfabd3deebabfec8cf4ce3a305c72166d40f060b364f3f712b5c69fdbba65",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "ACC-001",
@@ -539,8 +539,8 @@
       "status": "verified",
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
-      "uri": "repo://scripts/security-check.mjs",
-      "sha256": "d3bfb79faca83779760d2288f63c77646e5de18f75b0386a155d5af18022d0b3",
+      "uri": "repo://scripts/security-check.mts",
+      "sha256": "394cf68dbcb87e218cba19fa074a2e1c193fa646064a67f5cfbee23b09559862",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "SEC-003",
@@ -557,8 +557,8 @@
       "status": "verified",
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
-      "uri": "repo://scripts/performance-smoke.mjs",
-      "sha256": "fc0d8ce5df966b75312b5d9fae367e07b5ce4f8215afa724d03a7a6cb17fdc95",
+      "uri": "repo://scripts/performance-smoke.mts",
+      "sha256": "348690a845a68d88f4eaf14fef0b59cb644b36a70e31b82e69bba2e62569afe2",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "QLT-003",
@@ -576,7 +576,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://pnpm-lock.yaml",
-      "sha256": "6f188132c287b0b7a559b11ac5d247f28252d473cee2a6abd3468d64f92959ba",
+      "sha256": "7aa4712b20fb23098717b3cbed834201796aba67d6d513804cb6c0ec1f9d8ddf",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "ARC-005",
@@ -760,7 +760,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/react/test/WorkspaceSurface.test.tsx",
-      "sha256": "4ad07759168e00cb99ce7a89212088ea7a7feb1944fc737efee545dc83b069b5",
+      "sha256": "5dbfff511a7d78033e28f78775c6ac952dedad33a4cb44be2b54791fe806a72e",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "I18N-001",
@@ -1000,8 +1000,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/chromium-reference-2026-09-26.json",
-      "sha256": "322bc1f29f028c7e2a45054bf900d1781fe78ecb6a36827d587d6e79016d9094",
-      "producedAt": "2026-12-01T07:08:14.162Z",
+      "sha256": "99e35e7b0198a9570477283db6c9c22d9c44a8f36d25c399608b39a1307b4cc0",
+      "producedAt": "2026-12-01T08:21:46.999Z",
       "requirementIds": [
         "A11Y-002",
         "A11Y-003",
@@ -1037,8 +1037,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/interaction-performance-2026-09-26.json",
-      "sha256": "d66016fb93d7b7ffb0b4e61495c41e3622f4803035a066a56655f77a2e57897a",
-      "producedAt": "2026-12-01T07:08:14.162Z",
+      "sha256": "ecf6ada9eb5f03f05857338a4aef1770293fe98b2d7abf62404fded8d97a657e",
+      "producedAt": "2026-12-01T08:21:46.999Z",
       "requirementIds": [
         "PRF-001",
         "PRF-006",
@@ -1075,8 +1075,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-motion-2026-09-26.json",
-      "sha256": "50ea7ecee288dd375bf305a2e4a7cd26ab38145cd72e6506728f9122aa1c7aaa",
-      "producedAt": "2026-12-01T07:08:14.162Z",
+      "sha256": "627a48f5ea6d72b844b497a912f1e60e965187886e8f043932b2910befeb90ff",
+      "producedAt": "2026-12-01T08:21:46.999Z",
       "requirementIds": [
         "A11Y-002",
         "ARC-002",
@@ -1109,8 +1109,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-state-machine-coverage-2026-08-14.json",
-      "sha256": "cab59042564862ae351fbc7cef256ad8c1ba7af2aa8c0185d3c7f09689986bb8",
-      "producedAt": "2026-08-14T01:12:00Z",
+      "sha256": "e99d38f1469c7fa58c5923b7e0587fd2de9a7c9b6dadc8bb19a3f349c525b2f0",
+      "producedAt": "2026-12-01T08:23:47.090Z",
       "requirementIds": [
         "TST-003"
       ],
@@ -1126,8 +1126,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/independent-semantic-oracle-2026-09-27.json",
-      "sha256": "f5035c0d84a23d5176b7768ac223fa9ed2004d6422bce2ba0303813d9afbc82d",
-      "producedAt": "2026-11-15T00:08:38.807Z",
+      "sha256": "27d044a83f92b674a134d81f787a9b54c91cef4b6ded015a40cd488397aedd77",
+      "producedAt": "2026-12-01T08:23:30.620Z",
       "requirementIds": [
         "MOD-004",
         "PRF-003",

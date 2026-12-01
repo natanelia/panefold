@@ -493,7 +493,9 @@ describe("WorkspaceSurface", () => {
       const original = observers.instances.find((item) => item.hasObserved(tablist));
       expect(original).toBeDefined();
       if (original === undefined) throw new Error("Expected an initial pending reveal");
-      act(() => runtime.dispatch({ type: "select", panelId: "beta" }));
+      act(() => {
+        runtime.dispatch({ type: "select", panelId: "beta" });
+      });
       const current = observers.instances.find((item) => item.hasObserved(tablist));
       expect(original.hasObserved(tablist)).toBe(false);
       expect(original.hasObserved(alpha)).toBe(false);
@@ -558,14 +560,14 @@ describe("WorkspaceSurface", () => {
     expect(beta.getAttribute("aria-selected")).toBe("true");
 
     setElementRect(beta, { left: -40, top: 0, width: 80, height: 34 });
-    act(() =>
+    act(() => {
       runtime.dispatch({
         type: "reorder",
         panelId: "beta",
         groupId: "left",
         beforePanelId: "delta",
-      }),
-    );
+      });
+    });
     expect(tablist.scrollLeft).toBe(80);
 
     tablist.scrollLeft = 0;

@@ -77,10 +77,12 @@ export function DocsPage({
   useEffect(() => {
     if (query.trim() === "" || search.length > 0) return;
     let active = true;
-    setSearchFailed(false);
     void loadSearchDocuments()
       .then((items) => {
-        if (active) setSearch(items);
+        if (active) {
+          setSearchFailed(false);
+          setSearch(items);
+        }
       })
       .catch(() => {
         if (active) setSearchFailed(true);
@@ -109,6 +111,7 @@ export function DocsPage({
   );
   const follow = (path: string) => {
     setOpen(false);
+    setSearchFailed(false);
     setQuery("");
     navigate(path);
   };
@@ -141,7 +144,10 @@ export function DocsPage({
               type="search"
               placeholder="Search guides & reference"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setSearchFailed(false);
+                setQuery(event.target.value);
+              }}
             />
             <kbd aria-hidden="true">⌘ K</kbd>
           </label>
@@ -296,11 +302,13 @@ function DocArticle({ page, navigate }: { readonly page: DocPage; readonly navig
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    setFailed(false);
     void page
       .loadSource()
       .then((value) => {
-        if (active) setSource(value);
+        if (active) {
+          setFailed(false);
+          setSource(value);
+        }
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -347,7 +355,10 @@ function DocArticle({ page, navigate }: { readonly page: DocPage; readonly navig
               <button
                 type="button"
                 className="button-secondary"
-                onClick={() => setAttempt((value) => value + 1)}
+                onClick={() => {
+                  setFailed(false);
+                  setAttempt((value) => value + 1);
+                }}
               >
                 Retry document
               </button>

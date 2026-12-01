@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "differential-model-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-11-15T00:08:38.807Z",
+  "producedAt": "2026-12-01T08:23:30.620Z",
   "status": "passed-with-thresholds-unmet",
   "runner": "panefold-differential-campaign",
   "commands": {
@@ -12,10 +12,10 @@
     "suite": "VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/kernel-optimized/test/benchmark.test.ts packages/kernel-optimized/test/differential.test.ts packages/kernel-optimized/test/independent-reducer.test.ts packages/kernel-optimized/test/persistent-bucket-map.test.ts packages/kernel-optimized/test/projection.test.ts --reporter=json --outputFile=artifacts/independent-review-suite.json"
   },
   "environment": {
-    "operatingSystem": "Linux-6.18.57-x86_64-with-glibc2.41",
-    "node": "v24.22.1",
-    "pnpm": "11.25.0",
-    "dependencies": "Reused the existing dependency installation matching unchanged pnpm-lock.yaml; workspace packages were rebuilt for this isolated checkout.",
+    "operatingSystem": "Linux 7.0.0-1020-azure x64",
+    "node": "v24.22.3",
+    "pnpm": "11.16.0",
+    "dependencies": "Frozen lockfile installation and workspace package build in the evidence job.",
     "vitestMaxWorkers": 1
   },
   "campaign": {
@@ -31,14 +31,14 @@
     "divergenceCount": 0,
     "finalHash": "fnv1a64-v1:a1f58a1b0c635ad1",
     "generatedCommandTypeCount": 36,
-    "elapsedMs": 46002
+    "elapsedMs": 29424
   },
   "suite": {
     "testFiles": 5,
     "tests": 25,
     "passed": 25,
     "failed": 0,
-    "durationMs": 16451.82666015625
+    "durationMs": 10094.49658203125
   },
   "checks": {
     "curatedCommandDiscriminants": 36,
@@ -61,14 +61,16 @@
     "generatedOperationTargetMet": false
   },
   "sourceDigests": {
-    "package.json": "acd970060c8df0d628cada8c1762111b9c3587031dbdc0e5815fb1e6159147ee",
-    "pnpm-lock.yaml": "6f188132c287b0b7a559b11ac5d247f28252d473cee2a6abd3468d64f92959ba",
+    "package.json": "4addaca22cbea7099d622f562236dc30792d19c7255329032482926ace74cf08",
+    "pnpm-lock.yaml": "7aa4712b20fb23098717b3cbed834201796aba67d6d513804cb6c0ec1f9d8ddf",
     "pnpm-workspace.yaml": "d51950e32647c121ad667b578a448b703ea5f74637fd91524b7012dd53167169",
-    "tsconfig.json": "ba7a45d0184771111310a1c6503d1ab957ee05c7ad538f3ade8070acefdd9a8f",
+    "tsconfig.json": "6a43a1e08430ecc6863bde384d50066b10ae13db9b0d9c7421619b60ebdcf53c",
     "tsconfig.base.json": "6a5180d481cd767365ec8da2257e5573e498c5802ce56bda99e0ac218baca818",
     "vitest.config.ts": "6f743b2639e8e091bdc454a4aaa6336a538b889e70af8814ee7d1f27c7a8769e",
     "scripts/model-dist.d.ts": "027ab4756f50827bf9ed633e358de80accd725aa55bbdfc628245d1126cb4ee3",
     "scripts/run-independent-semantic-campaign.ts": "35970262b522ed559c55af0c33f14ea99d9ad7ebf2a5f520168501a344cae655",
+    "scripts/record-independent-semantic-evidence.mts": "d1e1e6a24fa89daba0859425b49e45967589cf23527d0f3f6018216ae14ce57e",
+    ".github/workflows/playground-review.yml": "2e4430b897c5b24bc26bafb0e72b76d6b6e4b9815dc6c02a973935b9a6daf97e",
     "packages/kernel-optimized/package.json": "ddd9aea5584295234afb325499335be08e3699cc9a9bd73594b0286301c9eb83",
     "packages/kernel-optimized/tsconfig.json": "336addb74c149b8ab8be67c83ff14d4a1de50fb2f5e048a0cf4a0d3ca23621c5",
     "packages/kernel-optimized/src/benchmark.ts": "93162832da7536b18c932e33dddfa46184e3fc46256b229e7cc2a7b51a95fe0f",
@@ -81,24 +83,29 @@
     "packages/kernel-optimized/src/independent-workspace.ts": "40e2c2341872e2433ea71e8ad93a228fbe4a3454eabd4625ebe35bcbbab04aa9",
     "packages/kernel-optimized/src/persistent-bucket-map.ts": "bafd25d484587b20c5f034edd607d36cf0f08b0cfef100698abe56798d17d8f1",
     "packages/kernel-optimized/src/projection.ts": "bdef3ec847f88b44d8dbbab789a161e6af0f291ffa410073aa053ffc6575e0ef",
+    "packages/kernel-optimized/test/benchmark.test.ts": "1ed3acf97650eb802217931c29ec14021f14ffb7134873345975cf370ba6587c",
+    "packages/kernel-optimized/test/differential.test.ts": "5df1ac571356551d240449e5892c56c98574c7ca3d6e4c001bbd927963137d96",
+    "packages/kernel-optimized/test/independent-reducer.test.ts": "62e4b41b5dc18457bbb6272f1a3f5ae0837824adc2763de858c840fab2eff768",
+    "packages/kernel-optimized/test/persistent-bucket-map.test.ts": "6424a661d75a0edb6b000b6664b0a7ce1b6d60e7173291ddfa4883f7f52df3bf",
+    "packages/kernel-optimized/test/projection.test.ts": "2799540bb4f1e0dd92dfba6c7b52c74517fe9f335fa4315e637066bfd23ecc96",
     "packages/kernel-optimized/test/fixtures.ts": "06c2c1ee18b7ced4e29900e5fbb96b32ceaf8654cb5e55a1d97233a9eccf5681",
     "packages/kernel/package.json": "51bd5a9f2c98be841a47718dd738930b0f21391722b1690dc55c2d427f4a00ed",
     "packages/kernel/tsconfig.json": "49477f7be8bc9f2976c250a0297c34809aed00c7d9e57115eaa4ad1722897e9c",
     "packages/kernel/src/canonicalize.ts": "6d68636bcea9e99bbe9c240e952f951be92620d2355998ca09a5eab34674f30e",
-    "packages/kernel/src/execute.ts": "65f7b3b487c522fdec4055d4118640f304dd040f47d636f57b23fc66a1a6f66f",
     "packages/kernel/src/diff.ts": "1d7f028876fbac357f38be47ef53486c27d1b49d115c8d2b5cd30c69537a3004",
+    "packages/kernel/src/execute.ts": "65f7b3b487c522fdec4055d4118640f304dd040f47d636f57b23fc66a1a6f66f",
+    "packages/kernel/src/hash.ts": "95c62a74416b8491d0f75fc0342d80c653d18f55cad68a5775b3680915a48515",
     "packages/kernel/src/index.ts": "b748533828f258065aab94562da4003885a3b3ae47a567358910c37c63bb1e6f",
     "packages/kernel/src/internal.ts": "f4d6e997f102e0bf5e43b85221eff686383559df64a3c9045dff7a6fedc40efc",
     "packages/kernel/src/invariants.ts": "90f29c105afa762de85d1583eb22daebdcb4d66f22f626a1cceb81ddd88f396a",
+    "packages/kernel/src/patches.ts": "af7aa2879b5d5b4173f013a3de5fd3bee0cb9b8a5f27d5f97e246e369665487b",
     "packages/kernel/src/plan-panel-drop.ts": "61725af35d608d44bdbc6ec6a7079e7e41a9d39e7fcaccb3fae1477cca4df93f",
     "packages/kernel/src/reducer.ts": "210dc3c2521c50b877b401402cd09470e9659bab430e5ff49fb5088a7388a19f",
-    "packages/kernel/src/patches.ts": "af7aa2879b5d5b4173f013a3de5fd3bee0cb9b8a5f27d5f97e246e369665487b",
-    "packages/kernel/src/hash.ts": "95c62a74416b8491d0f75fc0342d80c653d18f55cad68a5775b3680915a48515",
     "packages/model/package.json": "15e5054eb50fc8a0c54fcd593a9dfb71a4c10c2091e0af0477598a2b98f88f90",
     "packages/model/tsconfig.json": "49477f7be8bc9f2976c250a0297c34809aed00c7d9e57115eaa4ad1722897e9c",
     "packages/model/src/commands.ts": "e4d1dd8edd3fde607ae8f5640a2e9c9b7a4d571724b4847ab945d599d3fa32b7",
-    "packages/model/src/entities.ts": "2f8461c6ced824a4d99258dfc3f35e983161cef641779b0d4bcaa72e04d0fd2b",
     "packages/model/src/effects.ts": "1bed7b3eab6289f407357379f2bfa0cc1611dd3f2ef4aec1eb5835bdf811ff8c",
+    "packages/model/src/entities.ts": "2f8461c6ced824a4d99258dfc3f35e983161cef641779b0d4bcaa72e04d0fd2b",
     "packages/model/src/factories.ts": "efb2d00d14f7f93fc249daae477a22e1b3dea8541d9cffc1cb2e1e04651c6b98",
     "packages/model/src/ids.ts": "cbf1947c1c8ed51447a6e3b5d77b04734e0b6b59e588099f442b99c3bde953c1",
     "packages/model/src/index.ts": "ff5e289957809f04fa04ae73ebc7070857f0d3bb261471ff36c96d1d0e2686f8",
@@ -106,30 +113,26 @@
     "packages/model/src/layout.ts": "482a151700baf247a17b210ec30c07ddee4a4b0142509f4b1a875c928d898d24",
     "packages/model/src/panel-registry.ts": "0a84a2ea260b55bf2c8efaa8462aae4e698045865f533d6e937a93ab8af9af5c",
     "packages/model/src/results.ts": "f66a7e790365153a33f72df22e7961890d74f0e1723cf9ed2f13fcdd58c50fec",
-    "packages/kernel-optimized/test/benchmark.test.ts": "1ed3acf97650eb802217931c29ec14021f14ffb7134873345975cf370ba6587c",
-    "packages/kernel-optimized/test/differential.test.ts": "5df1ac571356551d240449e5892c56c98574c7ca3d6e4c001bbd927963137d96",
-    "packages/kernel-optimized/test/independent-reducer.test.ts": "62e4b41b5dc18457bbb6272f1a3f5ae0837824adc2763de858c840fab2eff768",
-    "packages/kernel-optimized/test/persistent-bucket-map.test.ts": "6424a661d75a0edb6b000b6664b0a7ce1b6d60e7173291ddfa4883f7f52df3bf",
-    "packages/kernel-optimized/test/projection.test.ts": "2799540bb4f1e0dd92dfba6c7b52c74517fe9f335fa4315e637066bfd23ecc96",
     "packages/model/src/split-weights.ts": "05695900c92d98b016c21adae3e17ca20ee97134f10e1b6a3d91c0a35cf19ea6"
   },
   "limitations": [
     "The correctness-first candidate rebuilds Map and entity-table state for each command; it is an independent semantic oracle, not a retained performance-optimized production kernel.",
     "Ten thousand generated attempts are far below the ten-million stable threshold.",
     "The reproducible evidence runner bundles internal source imports because the independent candidate is intentionally not part of the public package API.",
-    "A clean clone must install dependencies and build workspace packages before bundling the campaign runner because it imports generated package declarations and runtime entry points.",
-    "This is correctness evidence from a shared development container; its elapsed times are not controlled performance measurements."
+    "This is correctness evidence from a Linux CI runner; elapsed times are not controlled performance measurements."
   ],
   "rawReports": [
     {
       "path": "artifacts/independent-review-campaign.json",
-      "sha256": "c5edc8af6c13b1a738d92e6f5efc9086eda7fe50ec83490c667230ebfcceb2a3",
-      "execution": "Fresh local execution in this isolated checkout; raw output retained with the review."
+      "sha256": "5911d40ac87cb68c815adaacc11b611fd453f02cd7a8b9244cdab8edefcb0204",
+      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46605195240",
+      "artifact": "preview-executed-evidence"
     },
     {
       "path": "artifacts/independent-review-suite.json",
-      "sha256": "564e15a8d902df3f4cbc9a36c457359d6b2f693ab1a62809bb5168be7b467f6e",
-      "execution": "Fresh local execution with VITEST_MAX_WORKERS=1; raw output retained with the review."
+      "sha256": "7fd03ca5ae6e94b11f28d541899068cf4abf511e89d52e5ff12048a72e382766",
+      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46605195240",
+      "artifact": "preview-executed-evidence"
     }
   ]
 }

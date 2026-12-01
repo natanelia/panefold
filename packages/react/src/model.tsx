@@ -2,7 +2,6 @@ import { solveLayout } from "@panefold/geometry";
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -106,21 +105,31 @@ export function useModelWorkspaceSession(
   runtimeOptions: WorkspaceOptions | (() => WorkspaceOptions),
   options: ModelWorkspaceOptions = {},
 ): ModelWorkspaceSession | undefined {
-  const [setup] = useState(() => ({ runtimeOptions, options }));
-  const [session, setSession] = useState<ModelWorkspaceSession>();
-  useEffect(() => {
-    const initial =
-      typeof setup.runtimeOptions === "function" ? setup.runtimeOptions() : setup.runtimeOptions;
-    const next = createModelWorkspaceSession(initial, setup.options);
-    setSession(next);
-    return () => {
-      // Activity retains state while disconnecting effects. Remove this exact
-      // disposed instance so descendants cannot reconnect to it on reveal.
-      setSession((current) => (current === next ? undefined : current));
-      next.dispose();
-    };
-  }, [setup]);
-  return session;
+  const [source] = useState(() => createModelSessionSource(runtimeOptions, options));
+  return useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
+}
+
+// The subscription owns the session, not the render. React can disconnect and
+// reconnect it during Strict Mode replay or while hiding an Activity.
+function createModelSessionSource(
+  runtimeOptions: WorkspaceOptions | (() => WorkspaceOptions),
+  options: ModelWorkspaceOptions,
+) {
+  let current: ModelWorkspaceSession | undefined;
+  return {
+    getSnapshot: () => current,
+    getServerSnapshot: () => undefined,
+    subscribe: (listener: () => void) => {
+      const initial = typeof runtimeOptions === "function" ? runtimeOptions() : runtimeOptions;
+      const next = createModelWorkspaceSession(initial, options);
+      current = next;
+      listener();
+      return () => {
+        if (current === next) current = undefined;
+        next.dispose();
+      };
+    },
+  };
 }
 
 const ModelWorkspaceContext = createContext<ModelWorkspaceBindings | null>(null);

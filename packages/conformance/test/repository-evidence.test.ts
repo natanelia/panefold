@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { verifyRepositoryEvidence } from "../../../scripts/verify-repository-evidence.mjs";
+import { verifyRepositoryEvidence } from "../../../scripts/verify-repository-evidence.mts";
 
 describe("repository result evidence", () => {
   it("verifies the result artifact and every declared source digest", async () => {

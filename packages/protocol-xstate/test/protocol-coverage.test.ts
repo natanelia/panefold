@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { runProtocolCoverage } from "../../../scripts/protocol-coverage-lib.mjs";
+import { runProtocolCoverage } from "../../../scripts/protocol-coverage-lib.mts";
 
 describe("Appendix-C protocol state-machine coverage", () => {
   it("covers the exact reviewed graph, guards, obligations, finalizers, and deadlines", () => {
