@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readSiteCatalog, previewSiteBase } from "./site-catalog.mts";
 
-test("one catalog preserves reference routes and resolves every guide source", async () => {
+await test("one catalog preserves reference routes and resolves every guide source", async () => {
   const routes = await readSiteCatalog();
   assert.equal(routes.length, new Set(routes.map((route) => route.path)).size);
   for (const path of [
@@ -19,7 +19,7 @@ test("one catalog preserves reference routes and resolves every guide source", a
     );
   assert.ok(routes.length >= 38);
 });
-test("nested documentation is opt-in only for an exact PR workbench base", () => {
+await test("nested documentation is opt-in only for an exact PR workbench base", () => {
   assert.equal(
     previewSiteBase("/panefold/previews/pr-42/workbench/"),
     "/panefold/previews/pr-42/workbench/site/",

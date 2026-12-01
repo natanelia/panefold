@@ -271,92 +271,92 @@ export function resolveWorkspaceInteractionMessages(
   catalog: WorkspaceMessageCatalog,
 ): ResolvedWorkspaceInteractionMessages {
   return {
-    panelGroupFallback: catalog.panelGroupFallback,
-    movedPanelTo: catalog.movedPanelTo,
-    moveCancelled: catalog.moveCancelled,
-    movePanelContainer: catalog.movePanelContainer ?? ENGLISH_WORKSPACE_MESSAGES.movePanelContainer,
+    panelGroupFallback: catalog.panelGroupFallback.bind(catalog),
+    movedPanelTo: catalog.movedPanelTo.bind(catalog),
+    moveCancelled: catalog.moveCancelled.bind(catalog),
+    movePanelContainer: catalog.movePanelContainer?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.movePanelContainer,
     mergePanelContainers:
-      catalog.mergePanelContainers ?? ENGLISH_WORKSPACE_MESSAGES.mergePanelContainers,
+      catalog.mergePanelContainers?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.mergePanelContainers,
     swapPanelContainers:
-      catalog.swapPanelContainers ?? ENGLISH_WORKSPACE_MESSAGES.swapPanelContainers,
+      catalog.swapPanelContainers?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.swapPanelContainers,
     movePanelContainerBeside:
-      catalog.movePanelContainerBeside ?? ENGLISH_WORKSPACE_MESSAGES.movePanelContainerBeside,
+      catalog.movePanelContainerBeside?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.movePanelContainerBeside,
     groupMoveCancelledNoDestination:
-      catalog.groupMoveCancelledNoDestination ??
+      catalog.groupMoveCancelledNoDestination?.bind(catalog) ??
       ENGLISH_WORKSPACE_MESSAGES.groupMoveCancelledNoDestination,
-    groupMoveRejected: catalog.groupMoveRejected ?? ENGLISH_WORKSPACE_MESSAGES.groupMoveRejected,
+    groupMoveRejected: catalog.groupMoveRejected?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.groupMoveRejected,
     workspaceChangedBeforeGroupMove:
-      catalog.workspaceChangedBeforeGroupMove ??
+      catalog.workspaceChangedBeforeGroupMove?.bind(catalog) ??
       ENGLISH_WORKSPACE_MESSAGES.workspaceChangedBeforeGroupMove,
     directGroupPlacementUnsupported:
-      catalog.directGroupPlacementUnsupported ??
+      catalog.directGroupPlacementUnsupported?.bind(catalog) ??
       ENGLISH_WORKSPACE_MESSAGES.directGroupPlacementUnsupported,
     groupPlacementUnavailable:
-      catalog.groupPlacementUnavailable ?? ENGLISH_WORKSPACE_MESSAGES.groupPlacementUnavailable,
+      catalog.groupPlacementUnavailable?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.groupPlacementUnavailable,
     splitPanel:
-      catalog.splitPanel ?? (({ title, edge, group }) => `Split ${title} ${edge} of ${group}`),
-    splitEdge: catalog.splitEdge ?? (({ edge }) => `Split ${edge}`),
+      catalog.splitPanel?.bind(catalog) ?? (({ title, edge, group }) => `Split ${title} ${edge} of ${group}`),
+    splitEdge: catalog.splitEdge?.bind(catalog) ?? (({ edge }) => `Split ${edge}`),
     openPanelInNewWindow:
-      catalog.openPanelInNewWindow ?? (({ title }) => `Open ${title} in a new window`),
-    openInNewWindow: catalog.openInNewWindow ?? (() => "Open in new window"),
+      catalog.openPanelInNewWindow?.bind(catalog) ?? (({ title }) => `Open ${title} in a new window`),
+    openInNewWindow: catalog.openInNewWindow?.bind(catalog) ?? (() => "Open in new window"),
     openedPanelInNewWindow:
-      catalog.openedPanelInNewWindow ?? (({ title }) => `Opened ${title} in a new window`),
+      catalog.openedPanelInNewWindow?.bind(catalog) ?? (({ title }) => `Opened ${title} in a new window`),
     couldNotOpenPanelInNewWindow:
-      catalog.couldNotOpenPanelInNewWindow ??
+      catalog.couldNotOpenPanelInNewWindow?.bind(catalog) ??
       (({ title }) => `Could not open ${title} in a new window`),
     newWindowUnavailable:
-      catalog.newWindowUnavailable ?? (() => "New window is unavailable for this workspace."),
+      catalog.newWindowUnavailable?.bind(catalog) ?? (() => "New window is unavailable for this workspace."),
     panelNotReadyForNewWindow:
-      catalog.panelNotReadyForNewWindow ??
+      catalog.panelNotReadyForNewWindow?.bind(catalog) ??
       (() => "The panel is not ready to move to a new window."),
     panelMoveCancelledNoDestination:
-      catalog.panelMoveCancelledNoDestination ??
+      catalog.panelMoveCancelledNoDestination?.bind(catalog) ??
       (() => "Panel move cancelled. No destination was selected."),
-    panelMoveRejected: catalog.panelMoveRejected ?? (() => "Panel move was rejected."),
+    panelMoveRejected: catalog.panelMoveRejected?.bind(catalog) ?? (() => "Panel move was rejected."),
     workspaceChangedBeforePanelMove:
-      catalog.workspaceChangedBeforePanelMove ??
+      catalog.workspaceChangedBeforePanelMove?.bind(catalog) ??
       (() => "The workspace changed before the panel could be moved."),
     directPanelPlacementUnsupported:
-      catalog.directPanelPlacementUnsupported ??
+      catalog.directPanelPlacementUnsupported?.bind(catalog) ??
       (() => "This workspace does not support direct panel placement."),
     panelPlacementUnavailable:
-      catalog.panelPlacementUnavailable ?? (() => "The panel placement is no longer available."),
+      catalog.panelPlacementUnavailable?.bind(catalog) ?? (() => "The panel placement is no longer available."),
     moveTabBefore:
-      catalog.moveTabBefore ?? (({ title, anchor }) => `Move ${title} tab before ${anchor}`),
+      catalog.moveTabBefore?.bind(catalog) ?? (({ title, anchor }) => `Move ${title} tab before ${anchor}`),
     moveTabAfter:
-      catalog.moveTabAfter ?? (({ title, anchor }) => `Move ${title} tab after ${anchor}`),
+      catalog.moveTabAfter?.bind(catalog) ?? (({ title, anchor }) => `Move ${title} tab after ${anchor}`),
     movedTabBefore:
-      catalog.movedTabBefore ?? (({ title, anchor }) => `Moved ${title} tab before ${anchor}`),
+      catalog.movedTabBefore?.bind(catalog) ?? (({ title, anchor }) => `Moved ${title} tab before ${anchor}`),
     movedTabAfter:
-      catalog.movedTabAfter ?? (({ title, anchor }) => `Moved ${title} tab after ${anchor}`),
-    keptTabPosition: catalog.keptTabPosition ?? (({ title }) => `${title} tab kept in place`),
-    floatingSurface: catalog.floatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.floatingSurface,
+      catalog.movedTabAfter?.bind(catalog) ?? (({ title, anchor }) => `Moved ${title} tab after ${anchor}`),
+    keptTabPosition: catalog.keptTabPosition?.bind(catalog) ?? (({ title }) => `${title} tab kept in place`),
+    floatingSurface: catalog.floatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.floatingSurface,
     moveFloatingSurface:
-      catalog.moveFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.moveFloatingSurface,
+      catalog.moveFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.moveFloatingSurface,
     movedFloatingSurface:
-      catalog.movedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.movedFloatingSurface,
+      catalog.movedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.movedFloatingSurface,
     resizeFloatingSurface:
-      catalog.resizeFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.resizeFloatingSurface,
+      catalog.resizeFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.resizeFloatingSurface,
     resizedFloatingSurface:
-      catalog.resizedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.resizedFloatingSurface,
+      catalog.resizedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.resizedFloatingSurface,
     minimizeFloatingSurface:
-      catalog.minimizeFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.minimizeFloatingSurface,
+      catalog.minimizeFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.minimizeFloatingSurface,
     minimizedFloatingSurface:
-      catalog.minimizedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.minimizedFloatingSurface,
+      catalog.minimizedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.minimizedFloatingSurface,
     maximizeFloatingSurface:
-      catalog.maximizeFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.maximizeFloatingSurface,
+      catalog.maximizeFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.maximizeFloatingSurface,
     maximizedFloatingSurface:
-      catalog.maximizedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.maximizedFloatingSurface,
+      catalog.maximizedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.maximizedFloatingSurface,
     restoreFloatingSurface:
-      catalog.restoreFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.restoreFloatingSurface,
+      catalog.restoreFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.restoreFloatingSurface,
     restoredFloatingSurface:
-      catalog.restoredFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.restoredFloatingSurface,
+      catalog.restoredFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.restoredFloatingSurface,
     redockFloatingSurface:
-      catalog.redockFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.redockFloatingSurface,
+      catalog.redockFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.redockFloatingSurface,
     redockedFloatingSurface:
-      catalog.redockedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.redockedFloatingSurface,
+      catalog.redockedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.redockedFloatingSurface,
     raisedFloatingSurface:
-      catalog.raisedFloatingSurface ?? ENGLISH_WORKSPACE_MESSAGES.raisedFloatingSurface,
+      catalog.raisedFloatingSurface?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.raisedFloatingSurface,
   };
 }
 

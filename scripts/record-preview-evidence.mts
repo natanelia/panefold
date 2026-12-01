@@ -71,7 +71,7 @@ interface InteractionPerformance {
   };
 }
 
-const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
+const readJson = async <T,>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const date = "2026-09-26";
 const browser = await readJson<BrowserReport>("artifacts/preview-browser.json");

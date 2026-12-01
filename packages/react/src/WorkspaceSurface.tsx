@@ -3349,7 +3349,7 @@ function KeyboardMoveOverlay({
   const [index, setIndex] = useState(0);
   const overlayRef = useRef<HTMLDivElement>(null);
   const announcedDestinationIdRef = useRef<string | undefined>(undefined);
-  const interactionMessages = resolveWorkspaceInteractionMessages(messages);
+  const interactionMessages = useMemo(() => resolveWorkspaceInteractionMessages(messages), [messages]);
 
   useEffect(() => {
     overlayRef.current?.focus();
@@ -3484,7 +3484,7 @@ function KeyboardGroupMoveOverlay<TCommand>({
   const [index, setIndex] = useState(0);
   const overlayRef = useRef<HTMLDivElement>(null);
   const announcedDestinationIdRef = useRef<string | undefined>(undefined);
-  const interactionMessages = resolveWorkspaceInteractionMessages(messages);
+  const interactionMessages = useMemo(() => resolveWorkspaceInteractionMessages(messages), [messages]);
   const normalizedIndex = candidates.length === 0 ? 0 : Math.min(index, candidates.length - 1);
   const selectedCandidate = candidates[normalizedIndex];
 

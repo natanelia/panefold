@@ -25,7 +25,7 @@ async function fixture(t: TestContext) {
   return { plan, currentPreviews: plan.previews, incoming, output: join(dir, "published"), dir };
 }
 
-test("validation rejects missing, failed, stale, and untrusted current-PR artifacts", async () => {
+await test("validation rejects missing, failed, stale, and untrusted current-PR artifacts", async () => {
   const { validateManifest } = await import("./pages-preview-smoke.mts");
   const ready: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "ready" }] };
   assert.equal(validateManifest(ready, ready, "33", sha), "/panefold/");
@@ -38,7 +38,7 @@ test("validation rejects missing, failed, stale, and untrusted current-PR artifa
   assert.throws(() => validateManifest(duplicate, duplicate, "33", sha), /Duplicate/u);
 });
 
-test("the local smoke server uses the production base and rejects paths outside the artifact", async (t) => {
+await test("the local smoke server uses the production base and rejects paths outside the artifact", async (t) => {
   const { servePreview } = await import("./pages-preview-smoke.mts");
   const f = await fixture(t);
   await assembleSite(f);
@@ -59,7 +59,7 @@ test("the local smoke server uses the production base and rejects paths outside 
   assert.equal((await fetch(`${origin}/panefold/`, { method: "POST" })).status, 405);
 });
 
-test("branch validation cannot call the protected deployment workflow or request write permissions", async () => {
+await test("branch validation cannot call the protected deployment workflow or request write permissions", async () => {
   for (const name of ["pages-build", "pages-preview-validation"]) {
     const workflow = await readFile(
       new URL(`../.github/workflows/${name}.yml`, import.meta.url),
@@ -77,7 +77,7 @@ test("branch validation cannot call the protected deployment workflow or request
   assert.match(validation, /artifact-ids: \$\{\{ needs\.build\.outputs\.artifact-id \}\}/u);
 });
 
-test("live deployment requires the main run ref and the assembled artifact ID", async () => {
+await test("live deployment requires the main run ref and the assembled artifact ID", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/pages.yml", import.meta.url),
     "utf8",
@@ -93,7 +93,7 @@ test("live deployment requires the main run ref and the assembled artifact ID", 
   assert.match(deploy, /actions\/deploy-pages@/u);
 });
 
-test("an optional failed preview cannot upload an artifact or hide a current-PR failure", async () => {
+await test("an optional failed preview cannot upload an artifact or hide a current-PR failure", async () => {
   const workflow = await readFile(
     new URL("../.github/workflows/pages-build.yml", import.meta.url),
     "utf8",

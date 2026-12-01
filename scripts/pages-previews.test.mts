@@ -65,7 +65,7 @@ async function fixture(t: TestContext) {
   return { plan, currentPreviews: plan.previews, incoming, output: join(dir, "published"), dir };
 }
 
-test("selects only open same-repository PRs against main, including drafts", () => {
+await test("selects only open same-repository PRs against main, including drafts", () => {
   assert.deepEqual(
     selectPreviews(
       [
@@ -84,7 +84,7 @@ test("selects only open same-repository PRs against main, including drafts", () 
     ],
   );
 });
-test("rejects invalid numbers, refs and oversized build plans", () => {
+await test("rejects invalid numbers, refs and oversized build plans", () => {
   assert.throws(() => selectPreviews([{ ...pr(), number: "../33" }], repository));
   assert.throws(() => selectPreviews([pr(33, "$(bad)")], repository));
   assert.throws(() =>
@@ -94,7 +94,7 @@ test("rejects invalid numbers, refs and oversized build plans", () => {
     ),
   );
 });
-test("plans immutable main and PR commit SHAs from API metadata", async () => {
+await test("plans immutable main and PR commit SHAs from API metadata", async () => {
   const c = core();
   const github = {
     rest: {
@@ -108,7 +108,7 @@ test("plans immutable main and PR commit SHAs from API metadata", async () => {
   assert.equal(typeof c.outputs.matrix, "string");
   assert.deepEqual(JSON.parse(String(c.outputs.matrix)), { include: plan.previews });
 });
-test("copies production unchanged and gives the PR its own assets and commit metadata", async (t) => {
+await test("copies production unchanged and gives the PR its own assets and commit metadata", async (t) => {
   const f = await fixture(t);
   const manifest = await assembleSite(f);
   assert.equal(await readFile(join(f.output, "workbench/index.html"), "utf8"), "main workbench");
@@ -123,7 +123,7 @@ test("copies production unchanged and gives the PR its own assets and commit met
     /separate private browser window/u,
   );
 });
-test("closed previews are removed, including directories in a production artifact", async (t) => {
+await test("closed previews are removed, including directories in a production artifact", async (t) => {
   const f = await fixture(t);
   await mkdir(join(f.incoming, "site-production/previews/pr-10"), { recursive: true });
   await writeFile(join(f.incoming, "site-production/previews/pr-10/index.html"), "old preview");
@@ -132,7 +132,7 @@ test("closed previews are removed, including directories in a production artifac
   await assert.rejects(readFile(join(f.output, "previews/pr-33/index.html")), { code: "ENOENT" });
   await assert.rejects(readFile(join(f.output, "previews/pr-10/index.html")), { code: "ENOENT" });
 });
-test("a stale PR never publishes old code under a current preview URL", async (t) => {
+await test("a stale PR never publishes old code under a current preview URL", async (t) => {
   const f = await fixture(t);
   const manifest = await assembleSite({
     ...f,
@@ -143,21 +143,21 @@ test("a stale PR never publishes old code under a current preview URL", async (t
     code: "ENOENT",
   });
 });
-test("a failed preview build leaves production deployable with an unavailable landing page", async (t) => {
+await test("a failed preview build leaves production deployable with an unavailable landing page", async (t) => {
   const f = await fixture(t);
   const { rm } = await import("node:fs/promises");
   await rm(join(f.incoming, "site-pr-33"), { recursive: true });
   assert.equal((await assembleSite(f)).previews[0]?.status, "unavailable");
   assert.equal(await readFile(join(f.output, "index.html"), "utf8"), "main homepage");
 });
-test("supports no open PRs without requiring a preview artifact", async (t) => {
+await test("supports no open PRs without requiring a preview artifact", async (t) => {
   const f = await fixture(t);
   assert.deepEqual(
     (await assembleSite({ ...f, plan: { ...plan, previews: [] }, currentPreviews: [] })).previews,
     [],
   );
 });
-test("rejects symbolic links, hard links and repository metadata from artifacts", async (t) => {
+await test("rejects symbolic links, hard links and repository metadata from artifacts", async (t) => {
   for (const mode of ["symbolic", "hard", "metadata"]) {
     const f = await fixture(t);
     const target = join(f.incoming, "site-pr-33", mode === "metadata" ? ".git" : "link");
@@ -167,7 +167,7 @@ test("rejects symbolic links, hard links and repository metadata from artifacts"
     await assert.rejects(assembleSite(f));
   }
 });
-test("rejects wrong asset bases and missing production", async (t) => {
+await test("rejects wrong asset bases and missing production", async (t) => {
   const f = await fixture(t);
   await writeFile(
     join(f.incoming, "site-pr-33/index.html"),
@@ -179,14 +179,14 @@ test("rejects wrong asset bases and missing production", async (t) => {
   await rm(join(empty.incoming, "site-production/index.html"));
   await assert.rejects(assembleSite(empty), /Production index/u);
 });
-test("refuses to overwrite an output tree or destroy the input tree", async (t) => {
+await test("refuses to overwrite an output tree or destroy the input tree", async (t) => {
   const f = await fixture(t);
   await assert.rejects(assembleSite({ ...f, output: f.dir }));
   await assert.rejects(assembleSite({ ...f, output: f.incoming }));
   await assembleSite(f);
   await assert.rejects(assembleSite(f), /existing output/u);
 });
-test("does not deploy when main changed during a build", async () => {
+await test("does not deploy when main changed during a build", async () => {
   const c = core();
   const github = {
     rest: {
@@ -198,7 +198,7 @@ test("does not deploy when main changed during a build", async () => {
   await prepareDeployment({ github, context, core: c, plan, incoming: "unused", output: "unused" });
   assert.equal(c.outputs.deploy, "false");
 });
-test("posts one bot-owned preview link, updates it, and never edits user comments", async () => {
+await test("posts one bot-owned preview link, updates it, and never edits user comments", async () => {
   const calls: { kind: "create" | "update"; body: string; commentId?: number }[] = [];
   let comments = [{ id: 1, user: { login: "natanelia" }, body: "<!-- panefold-pages-preview -->" }];
   const github = {
@@ -233,7 +233,7 @@ test("posts one bot-owned preview link, updates it, and never edits user comment
   assert.equal(calls[1]?.kind, "update");
   assert.equal(calls[1]?.commentId, 2);
 });
-test("does not post a ready link when the PR has changed or closed", async () => {
+await test("does not post a ready link when the PR has changed or closed", async () => {
   const github = {
     rest: {
       pulls: { get: async () => ({ data: { ...pr(), state: "closed" } }) },
