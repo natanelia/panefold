@@ -114,7 +114,13 @@ export async function generateReport(directory: string) {
     assert.equal(entry.repeats, 3);
     assert.deepEqual(entry.sourceDigests, manifest.sourceDigests);
   }
-  const sections = [];
+  const sections: {
+    readonly version: number;
+    readonly file: string;
+    readonly title: string;
+    readonly environment: BenchmarkReport["environment"];
+    readonly rows: ReturnType<typeof summarizeReports>;
+  }[] = [];
   for (const version of [22, 24]) {
     for (const [file, title] of [
       ...suites,

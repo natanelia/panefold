@@ -785,7 +785,7 @@ function canonicalTransitionRow(state: string, eventType: string, branch: number
   const rawGuard = transition.guard;
   const guard = typeof rawGuard === "string" ? rawGuard :
     (rawGuard !== null && (typeof rawGuard === "object" || typeof rawGuard === "function") && "type" in rawGuard ? rawGuard.type ?? "" : "");
-  assert.equal(typeof guard, "string", "Unexpected guard type in machine graph");
+  if (typeof guard !== "string") throw new Error("Unexpected guard type in machine graph");
   return `${state}|${eventType}|${String(branch)}|${targets}|${guard}`;
 }
 
@@ -1031,7 +1031,7 @@ function suspendSamples() {
 }
 
 function transferSamples() {
-  const failure = (id, stage, cause) => sample(id, { type: "FAILED", stage, cause, message: id });
+  const failure = (id: string, stage: protocolXstate.TransferProtocolStage, cause: protocolXstate.TransferFailureCause) => sample(id, { type: "FAILED", stage, cause, message: id });
   return [
     sample("transfer:start", { type: "START", token: "transfer:a" }),
     sample("transfer:prepared", { type: "PREPARED" }),
@@ -1059,7 +1059,7 @@ function transferSamples() {
 }
 
 function transferDeadlineSamples() {
-  const timeout = (id, stage) =>
+  const timeout = (id: string, stage: protocolXstate.TransferProtocolStage) =>
     sample(id, { type: "FAILED", stage, cause: "timed-out", message: `${id}:timed-out` });
   return [
     timeout("transfer:deadline:preparing", "prepare"),

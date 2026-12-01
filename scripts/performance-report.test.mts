@@ -30,7 +30,7 @@ await test("keeps small slowdowns and inconclusive controls visible", () => {
     "Slowdown in 1/3 runs",
   );
   assert.equal(
-    summarizeReports([fixture(2), fixture(1), fixture(2)])[0].result,
+    summarizeReports([fixture(2), fixture(1), fixture(2)])[0]?.result,
     "Inconclusive in at least one run",
   );
 });
