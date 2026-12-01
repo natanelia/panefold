@@ -17,30 +17,30 @@
   },
   "sampleCount": 179,
   "summary": {
-    "minimum": 16.6,
-    "maximum": 33.3,
-    "mean": 16.759,
+    "minimum": 16.5,
+    "maximum": 16.8,
+    "mean": 16.666,
     "median": 16.7,
-    "p95": 16.8,
+    "p95": 16.7,
     "p99": 16.8
   },
   "rawFrameDeltasMs": [
-    16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6,
-    16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7,
-    16.6, 16.6, 16.8, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7,
-    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6,
-    16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7,
-    16.7, 16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7,
-    16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7,
-    16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6,
-    16.7, 16.6, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6,
-    16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 33.3, 16.8, 16.6, 16.6,
-    16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7,
-    16.6, 16.6, 16.8
+    16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6,
+    16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6,
+    16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7,
+    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6,
+    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.8, 16.5, 16.8, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.6, 16.7, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7,
+    16.6, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7,
+    16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6,
+    16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.6, 16.8, 16.6, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6,
+    16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7,
+    16.7, 16.6, 16.6
   ],
   "longTasks": [
     {
-      "startTime": 142.20000000001164,
+      "startTime": 146.20000000001164,
       "duration": 65
     }
   ],
@@ -53,7 +53,7 @@
     "longTaskMaximumCount": 12,
     "minimumSamples": 120
   },
-  "producedAt": "2026-12-01T08:21:46.999Z",
+  "producedAt": "2026-12-01T10:34:12.292Z",
   "nodeSmoke": {
     "schemaVersion": 1,
     "environment": {
@@ -61,24 +61,24 @@
       "v8": "13.6.233.17-node.63",
       "platform": "linux",
       "architecture": "x64",
-      "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+      "cpu": "AMD EPYC 7763 64-Core Processor"
     },
     "kernel": {
       "iterations": 10000,
-      "elapsedMs": 2248.33
+      "elapsedMs": 2355.77
     },
     "geometry": {
       "iterations": 100000,
-      "elapsedMs": 332.09
+      "elapsedMs": 327.99
     },
     "reorderProfiles": [
       {
         "panelCount": 50,
         "warmupCount": 250,
         "sampleCount": 2000,
-        "medianMs": 0.3351,
-        "p95Ms": 0.4932,
-        "p99Ms": 0.5875,
+        "medianMs": 0.347,
+        "p95Ms": 0.5175,
+        "p99Ms": 0.671,
         "designTargetMs": 1,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -87,9 +87,9 @@
         "panelCount": 500,
         "warmupCount": 100,
         "sampleCount": 1000,
-        "medianMs": 3.1059,
-        "p95Ms": 3.4865,
-        "p99Ms": 4.0888,
+        "medianMs": 2.9823,
+        "p95Ms": 3.3087,
+        "p99Ms": 3.9492,
         "designTargetMs": 5,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -99,30 +99,30 @@
       {
         "nodeCount": 100,
         "sampleCount": 10000,
-        "elapsedMs": 46.93,
-        "meanMicroseconds": 4.693
+        "elapsedMs": 51.68,
+        "meanMicroseconds": 5.168
       },
       {
         "nodeCount": 500,
         "sampleCount": 10000,
-        "elapsedMs": 240.27,
-        "meanMicroseconds": 24.027
+        "elapsedMs": 253.35,
+        "meanMicroseconds": 25.335
       },
       {
         "nodeCount": 1000,
         "sampleCount": 10000,
-        "elapsedMs": 667.9,
-        "meanMicroseconds": 66.79
+        "elapsedMs": 528.02,
+        "meanMicroseconds": 52.802
       }
     ],
-    "totalElapsedMs": 7894.37,
+    "totalElapsedMs": 7763.79,
     "finalRevision": "10000",
     "invariantViolations": 0
   },
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "2403664f4b7f683b8b9dd70683c284d3428d609168161a10c1d9cc1014e8691e",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46605195240",
+    "sha256": "8b09aff63fa0e8b5b254fcb0c6f94548546b2ee5f2164be17493e4863bd8aa29",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46626956000",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -189,7 +189,7 @@
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
     "packages/react/src/floating-surface.tsx": "e1328a6fd560afdcbd5e63d2d89474a96c2c345692cf4c3ed48e52ed9df1445a",
-    "packages/react/src/group-drag.tsx": "bb30a15666da3c6fbcfa53b443b023393ea85bec33ee3da750e9f67384694f26",
+    "packages/react/src/group-drag.tsx": "9ee0a6f777db23c614b1e2bd47706e428d8969759560cd62aca39955dcd8fc77",
     "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
@@ -199,7 +199,7 @@
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
-    "packages/react/src/panel-drag.tsx": "e19befa4995182d66a76570990bcff60e2ab4ba5fb76f0fe8a63e020bca493cc",
+    "packages/react/src/panel-drag.tsx": "976f9a85fbb9bcc3517c9ac1640ab4867c2dab60b032275b86549d5b8f6d83de",
     "packages/react/src/pointer-interruption.ts": "67c3f53cc2b4d6b62414e540fc352365f406002ef0b3bc1c88efcd2d1c545b39",
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
     "packages/react/src/runtime-context.tsx": "fbaedd4c60373bec05349a6f60e76bfa453409cc7cb6dd638d16b6d1d0d257c5",

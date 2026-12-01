@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { SurfaceFrameScheduler } from "@panefold/motion";
+import { createWorkspace } from "@panefold/runtime";
+import { WorkspaceProvider, WorkspaceSurface } from "../src/model";
+import type { WorkspacePanelRegistry } from "../src/types";
+import { modelBounds, modelFixture } from "./model-fixture";
+
+const panels: WorkspacePanelRegistry = {
+  "test.panel": { render: ({ panel }) => <p>{panel.title}</p> },
+};
+
+afterEach(cleanup);
+
+function manualFrames() {
+  let pending: FrameRequestCallback | undefined;
+  let handle = 0;
+  const scheduler = new SurfaceFrameScheduler({
+    requestFrame(callback) {
+      pending = callback;
+      return ++handle;
+    },
+    cancelFrame() {
+      pending = undefined;
+    },
+  });
+  return {
+    scheduler,
+    hasPendingFrame() {
+      return pending !== undefined;
+    },
+    flush() {
+      const callback = pending;
+      pending = undefined;
+      callback?.(16);
+    },
+  };
+}
+
+function installPointerCapture(element: HTMLElement) {
+  let captured: number | undefined;
+  element.setPointerCapture = (id) => {
+    captured = id;
+  };
+  element.hasPointerCapture = (id) => captured === id;
+  element.releasePointerCapture = (id) => {
+    if (captured === id) captured = undefined;
+  };
+}
+
+function groupHandle(container: HTMLElement) {
+  const handle = container.querySelector<HTMLElement>('[data-workspace-group-drag-handle="left"]');
+  if (!handle) throw new Error("Missing group drag handle");
+  return handle;
+}
+
+describe("drag session ownership when replacing the frame scheduler", () => {
+  for (const kind of ["panel", "group"] as const) {
+    it.each(["armed", "dragging"] as const)(
+      `clears a %s ${kind} gesture and permits the other gesture to start`,
+      (phase) => {
+        const workspace = createWorkspace({ initialSnapshot: modelFixture() });
+        const first = manualFrames();
+        const second = manualFrames();
+        const initial = workspace.getSnapshot();
+        function App({ scheduler }: { readonly scheduler: SurfaceFrameScheduler }) {
+          return (
+            <WorkspaceProvider workspace={workspace}>
+              <WorkspaceSurface
+                panels={panels}
+                layoutBounds={modelBounds}
+                workspaceLabel="Drag workspace"
+                motion="off"
+                frameScheduler={scheduler}
+              />
+            </WorkspaceProvider>
+          );
+        }
+        try {
+          const view = render(<App scheduler={first.scheduler} />);
+          const root = screen.getByLabelText("Drag workspace");
+          const tab = screen.getByRole("tab", { name: "A" });
+          const group = groupHandle(view.container);
+          const source = kind === "panel" ? tab : group;
+          const other = kind === "panel" ? group : tab;
+          const state = kind === "panel" ? "panelDragState" : "groupDragState";
+          const otherState = kind === "panel" ? "groupDragState" : "panelDragState";
+          const overlay = `[data-workspace-${kind}-drag]`;
+          installPointerCapture(source);
+          installPointerCapture(other);
+
+          fireEvent.pointerDown(source, { button: 0, pointerId: 21, clientX: 100, clientY: 20 });
+          expect(root.dataset[state]).toBe("armed");
+          if (phase === "dragging") {
+            fireEvent.pointerMove(source, { pointerId: 21, clientX: 750, clientY: 350 });
+            act(() => first.flush());
+            expect(root.dataset[state]).toBe("dragging");
+            expect(view.container.querySelector(overlay)).not.toBeNull();
+          }
+          expect(source.hasPointerCapture(21)).toBe(true);
+          fireEvent.pointerMove(source, { pointerId: 21, clientX: 740, clientY: 340 });
+          expect(first.hasPendingFrame()).toBe(true);
+          expect(root.dataset[state]).toBe(phase);
+
+          view.rerender(<App scheduler={second.scheduler} />);
+
+          expect(root.dataset[state]).toBe("idle");
+          expect(first.hasPendingFrame()).toBe(false);
+          expect(source.hasPointerCapture(21)).toBe(false);
+          expect(view.container.querySelector(overlay)).toBeNull();
+          act(() => first.flush());
+          fireEvent.pointerUp(source, { pointerId: 21, clientX: 750, clientY: 350 });
+          expect(workspace.getSnapshot()).toBe(initial);
+
+          fireEvent.pointerDown(other, { button: 0, pointerId: 22, clientX: 100, clientY: 20 });
+          expect(root.dataset[otherState]).toBe("armed");
+          expect(other.hasPointerCapture(22)).toBe(true);
+          fireEvent.pointerCancel(other, { pointerId: 22 });
+          expect(root.dataset[otherState]).toBe("idle");
+          expect(other.hasPointerCapture(22)).toBe(false);
+          expect(workspace.getSnapshot()).toBe(initial);
+          view.unmount();
+        } finally {
+          workspace.dispose();
+        }
+      },
+    );
+  }
+});
