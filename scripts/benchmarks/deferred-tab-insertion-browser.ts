@@ -25,6 +25,12 @@ async function box(locator: Locator) {
   return rect;
 }
 
+async function readRevision(locator: Locator): Promise<number> {
+  const match = /^Revision (\d+)$/.exec((await locator.textContent())?.trim() ?? "");
+  if (match === null) throw new Error("Expected numeric workspace revision");
+  return Number(match[1]);
+}
+
 async function run(browser: Browser, variant: Variant, workload: Workload, round: number) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   try {
@@ -96,15 +102,25 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
     const target = page.locator(
       '[data-workspace-group="inspector"] [data-workspace-panel-tab="feature-inspector"]',
     );
-    const revision = page.locator("[data-workspace-revision]");
+    const revision = page.getByText(/^Revision \d+$/, { exact: true });
     const host = page.locator('[data-workspace-panel-host="notes"]');
     const hostId = await host.getAttribute("id");
+    if (!hostId) throw new Error("Missing persistent panel host ID");
+    // The control's click sequence ends on App.tsx. Select the source outside
+    // the measured interval so pointer-down does not add a selection commit.
+    await source.click();
+    await expect(source).toHaveAttribute("aria-selected", "true");
+    const tabs = page.locator('[data-workspace-group="inspector"] [role="tab"]');
+    const tabIds = () =>
+      tabs.evaluateAll((items) => items.map((item) => item.getAttribute("data-workspace-panel-tab")));
+    const initialOrder = await tabIds();
+    if (initialOrder[0] !== "feature-inspector") throw new Error("Unexpected initial tab order");
     for (let index = -2; index < dragSamples; index += 1) {
       await source.scrollIntoViewIfNeeded();
       await target.scrollIntoViewIfNeeded();
       const origin = await box(source);
       const destination = await box(target);
-      const initial = Number(await revision.getAttribute("data-workspace-revision"));
+      const initial = await readRevision(revision);
       if (index >= 0) {
         await page.evaluate(() => {
           let moveStart: number | undefined;
@@ -146,9 +162,8 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
         "tab-insert",
       );
       await page.mouse.up();
-      await expect(revision).toHaveAttribute("data-workspace-revision", String(initial + 1));
-      const tabs = page.locator('[data-workspace-group="inspector"] [role="tab"]');
-      await expect.poll(() => tabs.evaluateAll((items) => items.slice(0, 2).map((item) => item.getAttribute("data-workspace-panel-tab")))).toEqual(["notes", "feature-inspector"]);
+      await expect(revision).toHaveText(`Revision ${initial + 1}`);
+      await expect.poll(tabIds).toEqual(["notes", ...initialOrder]);
       await expect(host).toHaveAttribute("id", hostId ?? "");
       if (index >= 0) {
         await page.waitForFunction(
@@ -158,6 +173,8 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       }
       await page.getByRole("button", { name: workload.undo, exact: true }).click();
       await expect(source).toBeVisible();
+      await expect.poll(tabIds).toEqual(initialOrder);
+      await expect(host).toHaveAttribute("id", hostId);
       await expect(page.locator("[data-workspace-panel-drag]")).toHaveCount(0);
     }
     const result = await page.evaluate(() => {

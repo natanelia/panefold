@@ -68,6 +68,16 @@ jobs:
               results[name] = {"files": len(assets), "rawBytes": sum(p.stat().st_size for p in assets), "gzipBytes": sum(len(gzip.compress(p.read_bytes(), mtime=0)) for p in assets)}
           print(json.dumps(results, indent=2))
           PY
+      - name: Capture exact formatter patch and run focused tests
+        shell: bash
+        run: |
+          # Keep the benchmark build and source provenance unchanged; capture
+          # formatter output as evidence, not a silent fix to a tested head.
+          paths=(e2e/starter-tab-insertion.spec.ts packages/react/src/deferred-tab-drop.ts packages/react/src/model-adapter.ts packages/react/src/model.tsx packages/react/src/tab-insertion.ts packages/react/test/model-adapter.test.ts packages/react/test/tab-insertion.test.ts scripts/benchmarks/deferred-tab-insertion-browser.ts)
+          pnpm exec oxfmt --write "${paths[@]}"
+          git diff -- "${paths[@]}" > artifacts/deferred-tab-insertion/format.patch
+          git restore -- "${paths[@]}"
+          pnpm exec vitest run packages/react/test/model-adapter.test.ts packages/react/test/tab-insertion.test.ts
       - name: Alternate production-browser samples
         env:
           PF_BASE_SHA: ${{ github.event.pull_request.base.sha }}

@@ -35,8 +35,10 @@ export interface TabInsertionStrip<TCommand> {
   readonly isCurrent: () => boolean;
 }
 
-/** Capture geometry once. Custom planners remain eager; pure model plans may
- * resolve on the first hit and are retained for the rest of the gesture. */
+/**
+ * Capture geometry once. Custom planners remain eager; pure model plans may
+ * resolve on the first hit and are retained for the rest of the gesture.
+ */
 export function captureTabInsertionStrips<TCommand>(
   root: HTMLElement | null,
   candidates: readonly PanelDropCandidate<TCommand>[],
