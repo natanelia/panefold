@@ -300,6 +300,9 @@ class ManagedMotionLease implements MotionLease {
     void handle.finished.then(
       () => this.#settle("finished"),
       (cause) => {
+        // Cancellation may reject finished after a newer lease owns the element.
+        // Only a live lease can recover its final visual state.
+        if (this.#settled) return;
         this.#applyFinalSafely(cause);
         this.#settle("failed");
       },
