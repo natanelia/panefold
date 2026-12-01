@@ -266,22 +266,24 @@ export function createModelWorkspaceCommands(
   return Object.freeze({ ...commands, ...options.commands });
 }
 
-/** Internal model binding: defer only the library's pure default insertion planner. */
+/** Internal model binding: capture only the library's pure default tab drag planners. */
 export function createBoundModelWorkspaceCommands(
   getSnapshot: () => WorkspaceSnapshot,
   options: ModelWorkspaceOptions,
 ): WorkspaceCommandAdapter<WorkspaceCommand> {
   const commands = createModelWorkspaceCommands(getSnapshot, options);
-  const planner = commands.planPanelTabDrop;
-  if (
-    planner !== undefined &&
-    options.solveLayout === undefined &&
-    options.commands?.planPanelTabDrop === undefined
-  ) {
-    registerDeferredTabDropPlanner(planner, () => {
+  if (options.solveLayout === undefined && options.commands?.planPanelTabDrop === undefined) {
+    const capture = () => {
       const snapshot = getSnapshot();
-      return (request, context) => planModelPanelDrop(snapshot, request, context, solveLayout);
-    });
+      return (request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+        planModelPanelDrop(snapshot, request, context, solveLayout);
+    };
+    if (commands.planPanelTabDrop !== undefined) {
+      registerDeferredTabDropPlanner(commands.planPanelTabDrop, capture);
+    }
+    if (commands.planPanelDrop !== undefined && options.commands?.planPanelDrop === undefined) {
+      registerDeferredTabDropPlanner(commands.planPanelDrop, capture);
+    }
   }
   return commands;
 }

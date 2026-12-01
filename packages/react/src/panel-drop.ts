@@ -50,6 +50,19 @@ export interface PanelDropCandidate<TCommand = unknown> {
   readonly occlusionRects?: readonly LogicalRect[];
 }
 
+/** Geometry captured at pointer-down; resolve a pure edge plan only on its first hit. */
+export interface DeferredPanelDropCandidate<TCommand> extends Omit<
+  PanelDropCandidate<TCommand>,
+  "label" | "plan" | "previewRect"
+> {
+  readonly resolve: () => PanelDropCandidate<TCommand> | undefined;
+}
+
+interface DeferredPanelDropEdges<TCommand> {
+  readonly planner: NonNullable<Parameters<typeof planPanelDrop<TCommand>>[0]>;
+  readonly candidates: DeferredPanelDropCandidate<TCommand>[];
+}
+
 /**
  * A retained empty group has no panel constraints and can legitimately solve
  * down to a sliver. Keep its view-only acquisition target usable without
@@ -121,6 +134,7 @@ export function createPanelDropCandidates<TCommand = unknown>(
   ) => WorkspacePanelDropPlan<TCommand> | undefined,
   measuredGroups: Readonly<Record<string, MeasuredDropGroup>> = {},
   behavior?: WorkspaceDropBehavior,
+  deferredEdges?: DeferredPanelDropEdges<TCommand>,
 ): readonly PanelDropCandidate<TCommand>[] {
   const sourceGroup = groupForPanel(projection, panelId);
   if (sourceGroup === undefined) return [];
@@ -225,26 +239,40 @@ export function createPanelDropCandidates<TCommand = unknown>(
         ratio: clampRatio(splitRatio),
       });
       if (request === undefined) continue;
-      const plan = planPanelDrop(
-        planDrop,
-        request,
-        rect,
-        layout,
-        splitterSize,
-        targetSurfaceBounds,
-      );
-      if (plan === undefined) continue;
-      candidates.push({
+      const geometry = {
         id: `edge:${node.id}:${target.edge}`,
-        label: splitLabel(request.panel, group, target.edge, direction, labels.splitPanel),
         hitRect: target.rect,
-        previewRect: plan.previewRect,
         request,
-        plan,
         acquisitionPriority: 0,
         dropArea,
         occlusionRects,
-      });
+      };
+      const edge = target.edge;
+      const resolve = (planner: typeof planDrop): PanelDropCandidate<TCommand> | undefined => {
+        const plan = planPanelDrop(planner, request, rect, layout, splitterSize, targetSurfaceBounds);
+        if (plan === undefined) return undefined;
+        return {
+          ...geometry,
+          label: splitLabel(request.panel, group, edge, direction, labels.splitPanel),
+          previewRect: plan.previewRect,
+          plan,
+        };
+      };
+      if (deferredEdges === undefined) {
+        const candidate = resolve(planDrop);
+        if (candidate !== undefined) candidates.push(candidate);
+      } else {
+        const planner = deferredEdges.planner;
+        // null records a rejected plan; never retry it during the same gesture.
+        let resolved: PanelDropCandidate<TCommand> | null | undefined;
+        deferredEdges.candidates.push({
+          ...geometry,
+          resolve: () => {
+            if (resolved === undefined) resolved = resolve(planner) ?? null;
+            return resolved ?? undefined;
+          },
+        });
+      }
     }
   }
 
@@ -301,22 +329,24 @@ function validPreviewRect(rect: LogicalRect, bounds: LogicalRect): boolean {
  * Legacy candidates without a drop area retain their rectangle-based behavior.
  */
 export function hitTestPanelDropCandidates<TCommand>(
-  candidates: readonly PanelDropCandidate<TCommand>[],
+  candidates: readonly (PanelDropCandidate<TCommand> | DeferredPanelDropCandidate<TCommand>)[],
   point: LogicalPoint,
   enableSplitting = true,
 ): PanelDropCandidate<TCommand> | undefined {
   let center: PanelDropCandidate<TCommand> | undefined;
   let edge: PanelDropCandidate<TCommand> | undefined;
   let edgeCandidateDistance = Number.POSITIVE_INFINITY;
-  for (const candidate of candidates) {
-    if (candidate.occlusionRects?.some((rect) => containsPoint(rect, point))) continue;
-    if (candidate.dropArea === undefined) {
-      if (!containsPoint(candidate.hitRect, point)) continue;
+  for (const entry of candidates) {
+    if (entry.occlusionRects?.some((rect) => containsPoint(rect, point))) continue;
+    if (entry.dropArea === undefined) {
+      if (!containsPoint(entry.hitRect, point)) continue;
     } else {
-      const region = hitTestEditorDropArea(candidate.dropArea, point, enableSplitting);
-      const target = candidate.request.target;
+      const region = hitTestEditorDropArea(entry.dropArea, point, enableSplitting);
+      const target = entry.request.target;
       if (region !== (target.kind === "center" ? "center" : target.edge)) continue;
     }
+    const candidate = "resolve" in entry ? entry.resolve() : entry;
+    if (candidate === undefined) continue;
     if (candidate.request.target.kind === "center") {
       if (center === undefined || compareCenterCandidate(candidate, center) < 0) {
         center = candidate;
