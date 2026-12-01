@@ -34,8 +34,7 @@ function createMotionFixture() {
 
 describe("motion interruption ownership", () => {
   it("does not overwrite a replacement when the previous driver rejects late", async () => {
-    const { coordinator, element, lease, reject, dispose, onMotionError } =
-      createMotionFixture();
+    const { coordinator, element, lease, reject, dispose, onMotionError } = createMotionFixture();
 
     const replacement = coordinator.play(element, {
       ...plan,
@@ -63,8 +62,7 @@ describe("motion interruption ownership", () => {
     ["skip", "skipped"],
     ["dispose", "disposed"],
   ] as const)("ignores a late rejection after %s", async (operation, status) => {
-    const { element, lease, reject, dispose, onMotionError, coordinator } =
-      createMotionFixture();
+    const { element, lease, reject, dispose, onMotionError, coordinator } = createMotionFixture();
     lease[operation]();
     await lease.finished;
     element.style.opacity = "0.6";
@@ -80,8 +78,7 @@ describe("motion interruption ownership", () => {
   });
 
   it("still recovers the final projection when the active driver fails", async () => {
-    const { element, lease, reject, dispose, onMotionError, coordinator } =
-      createMotionFixture();
+    const { element, lease, reject, dispose, onMotionError, coordinator } = createMotionFixture();
     const cause = new Error("active driver failed");
     reject(cause);
     await lease.finished;
