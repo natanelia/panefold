@@ -11,6 +11,7 @@ const urls = {
 const workloads = [
   {
     name: "starter",
+    cpuSlowdown: 1,
     path: "/?fixture=starter",
     first: "notes",
     second: "map-canvas",
@@ -18,6 +19,15 @@ const workloads = [
   },
   {
     name: "starter-32",
+    cpuSlowdown: 1,
+    path: "/?fixture=starter&benchmarkTabs=32",
+    first: "notes",
+    second: "map-canvas",
+    undo: "Undo layout",
+  },
+  {
+    name: "starter-32-slow-cpu",
+    cpuSlowdown: 4,
     path: "/?fixture=starter&benchmarkTabs=32",
     first: "notes",
     second: "map-canvas",
@@ -25,6 +35,7 @@ const workloads = [
   },
   {
     name: "code-control",
+    cpuSlowdown: 1,
     path: "/?fixture=code",
     first: "map-canvas",
     second: "notes",
@@ -56,6 +67,8 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
   });
   try {
     const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: workload.cpuSlowdown });
     page.on("pageerror", (error) => {
       console.error(`${workload.name} ${variant} page error:`, error);
     });
@@ -64,7 +77,7 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
     const tab = (id: string) => group.locator(`[data-workspace-panel-tab="${id}"]`);
     await expect(tab(workload.first)).toBeVisible();
     await expect(tab(workload.second)).toBeVisible();
-    if (workload.name === "starter-32") {
+    if (workload.path.includes("benchmarkTabs=32")) {
       await expect(page.locator('[data-workspace-group="inspector"] [role="tab"]')).toHaveCount(32);
     }
     const switchTab = async (index: number) => {
@@ -95,7 +108,11 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
         const pointerStart = downStart;
         downStart = undefined;
         requestAnimationFrame(() => {
-          performance.measure("click-first-frame", { start, end: performance.now() });
+          const firstFrame = performance.now();
+          performance.measure("click-first-frame", { start, end: firstFrame });
+          if (pointerStart !== undefined) {
+            performance.measure("down-first-frame", { start: pointerStart, end: firstFrame });
+          }
           requestAnimationFrame(() => {
             const end = performance.now();
             performance.measure("click-second-frame", { start, end });
@@ -215,6 +232,7 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       const metrics = [
         "down-handler",
         "click-first-frame",
+        "down-first-frame",
         "click-second-frame",
         "down-second-frame",
         "drag-preview",
@@ -241,11 +259,17 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       }
     }
     // Separate from latency samples. A forced GC reports retained, not peak, heap.
-    const cdp = await context.newCDPSession(page);
     await cdp.send("HeapProfiler.collectGarbage");
     const heap = await cdp.send("Runtime.getHeapUsage");
     await cdp.detach();
-    return { variant, workload: workload.name, round, ...result, retainedHeapBytes: heap.usedSize };
+    return {
+      variant,
+      workload: workload.name,
+      cpuSlowdown: workload.cpuSlowdown,
+      round,
+      ...result,
+      retainedHeapBytes: heap.usedSize,
+    };
   } finally {
     await context.close();
   }
@@ -284,7 +308,7 @@ try {
             2,
           ),
         );
-        console.log(`${round + 1}/${rounds} ${workload.name} ${variant} complete`);
+        process.stdout.write(`${round + 1}/${rounds} ${workload.name} ${variant} complete\n`);
       }
     }
   }
