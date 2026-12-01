@@ -17,31 +17,31 @@
   },
   "sampleCount": 179,
   "summary": {
-    "minimum": 16.5,
-    "maximum": 16.8,
-    "mean": 16.666,
+    "minimum": 16.6,
+    "maximum": 33.3,
+    "mean": 16.759,
     "median": 16.7,
-    "p95": 16.71,
+    "p95": 16.8,
     "p99": 16.8
   },
   "rawFrameDeltasMs": [
-    16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6,
-    16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6,
-    16.7, 16.7, 16.6, 16.7, 16.6, 16.8, 16.5, 16.8, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7,
-    16.7, 16.6, 16.6, 16.8, 16.6, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.8,
-    16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7,
-    16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6,
-    16.8, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7,
-    16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7,
-    16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7,
-    16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.8, 16.6,
-    16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6,
-    16.7, 16.7, 16.6
+    16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6,
+    16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.6, 16.8, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7,
+    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6,
+    16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7,
+    16.7, 16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7,
+    16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6,
+    16.7, 16.6, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6,
+    16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 33.3, 16.8, 16.6, 16.6,
+    16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.6, 16.8
   ],
   "longTasks": [
     {
-      "startTime": 145.69999999998254,
-      "duration": 57
+      "startTime": 142.20000000001164,
+      "duration": 65
     }
   ],
   "baseline": {
@@ -53,7 +53,7 @@
     "longTaskMaximumCount": 12,
     "minimumSamples": 120
   },
-  "producedAt": "2026-12-01T04:25:37.343Z",
+  "producedAt": "2026-12-01T08:21:46.999Z",
   "nodeSmoke": {
     "schemaVersion": 1,
     "environment": {
@@ -61,24 +61,24 @@
       "v8": "13.6.233.17-node.63",
       "platform": "linux",
       "architecture": "x64",
-      "cpu": "AMD EPYC 9V74 80-Core Processor"
+      "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
     },
     "kernel": {
       "iterations": 10000,
-      "elapsedMs": 1704.59
+      "elapsedMs": 2248.33
     },
     "geometry": {
       "iterations": 100000,
-      "elapsedMs": 266.08
+      "elapsedMs": 332.09
     },
     "reorderProfiles": [
       {
         "panelCount": 50,
         "warmupCount": 250,
         "sampleCount": 2000,
-        "medianMs": 0.2468,
-        "p95Ms": 0.4104,
-        "p99Ms": 0.5079,
+        "medianMs": 0.3351,
+        "p95Ms": 0.4932,
+        "p99Ms": 0.5875,
         "designTargetMs": 1,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -87,9 +87,9 @@
         "panelCount": 500,
         "warmupCount": 100,
         "sampleCount": 1000,
-        "medianMs": 2.3448,
-        "p95Ms": 2.6398,
-        "p99Ms": 3.0263,
+        "medianMs": 3.1059,
+        "p95Ms": 3.4865,
+        "p99Ms": 4.0888,
         "designTargetMs": 5,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -99,30 +99,30 @@
       {
         "nodeCount": 100,
         "sampleCount": 10000,
-        "elapsedMs": 44.38,
-        "meanMicroseconds": 4.438
+        "elapsedMs": 46.93,
+        "meanMicroseconds": 4.693
       },
       {
         "nodeCount": 500,
         "sampleCount": 10000,
-        "elapsedMs": 202.05,
-        "meanMicroseconds": 20.205
+        "elapsedMs": 240.27,
+        "meanMicroseconds": 24.027
       },
       {
         "nodeCount": 1000,
         "sampleCount": 10000,
-        "elapsedMs": 417.9,
-        "meanMicroseconds": 41.79
+        "elapsedMs": 667.9,
+        "meanMicroseconds": 66.79
       }
     ],
-    "totalElapsedMs": 5949.79,
+    "totalElapsedMs": 7894.37,
     "finalRevision": "10000",
     "invariantViolations": 0
   },
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "92d7a0cdc4c1bdbf5b46eda5c8e82a48290aa82c05546a73ce4b1cf25b49d6f1",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46575035634",
+    "sha256": "2403664f4b7f683b8b9dd70683c284d3428d609168161a10c1d9cc1014e8691e",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46605195240",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -180,7 +180,7 @@
     "packages/model/src/split-weights.ts": "05695900c92d98b016c21adae3e17ca20ee97134f10e1b6a3d91c0a35cf19ea6",
     "packages/model/test/layout.test.ts": "5b38625b63a4e08aa2d9a43fe481943feee5de6d16875ac5480962f442c3db9d",
     "packages/model/test/panel-input.test.ts": "0e38253ddd6e5ccf349c6a7be69bdad4d325f8b6114a74135d50d0e753aa37ea",
-    "packages/motion/src/coordinator.ts": "50eff7dd6a1b8f6433ac3f5bfc5f8d74b99a501e43e712ccb3e1a82520574c6d",
+    "packages/motion/src/coordinator.ts": "95a9eeba7cfb4c1288c5a4ac5d9ec7738ab2e82938ee5ed89223b62b6ef8164c",
     "packages/react/package.json": "168eb6699e244aea4ac6b86eb1f309be4fa5bd429f4735c79655043f3deca843",
     "packages/react/src/WorkspaceSurface.tsx": "68591025dbc133750fd0c330c5412c662151ae5238fa9ea44e4604ab00d4e691",
     "packages/react/src/adapter.ts": "06ac67797c26fc7981ed3d770465eb97bb45edfe5d28a4d787322e75e84a1143",
