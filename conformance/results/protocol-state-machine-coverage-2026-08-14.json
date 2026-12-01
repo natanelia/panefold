@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "protocol-state-machine-coverage",
   "status": "passed",
-  "producedAt": "2026-08-14T01:12:00Z",
+  "producedAt": "2026-12-01T04:27:16.894Z",
   "scope": "twelve-headless-appendix-c-protocol-actors",
   "runner": {
     "command": "pnpm protocol:coverage:check",
@@ -998,9 +998,9 @@
     "pendingDeadlineHandles": 0
   },
   "sourceDigests": {
-    "package.json": "acd970060c8df0d628cada8c1762111b9c3587031dbdc0e5815fb1e6159147ee",
+    "package.json": "4addaca22cbea7099d622f562236dc30792d19c7255329032482926ace74cf08",
     "pnpm-workspace.yaml": "d51950e32647c121ad667b578a448b703ea5f74637fd91524b7012dd53167169",
-    "tsconfig.json": "ba7a45d0184771111310a1c6503d1ab957ee05c7ad538f3ade8070acefdd9a8f",
+    "tsconfig.json": "6a43a1e08430ecc6863bde384d50066b10ae13db9b0d9c7421619b60ebdcf53c",
     "tsconfig.base.json": "6a5180d481cd767365ec8da2257e5573e498c5802ce56bda99e0ac218baca818",
     "packages/model/package.json": "15e5054eb50fc8a0c54fcd593a9dfb71a4c10c2091e0af0477598a2b98f88f90",
     "packages/model/tsconfig.json": "49477f7be8bc9f2976c250a0297c34809aed00c7d9e57115eaa4ad1722897e9c",
@@ -1037,14 +1037,12 @@
     "packages/protocol-xstate/src/index.ts": "41eddd0526f68838f29a1a19952306c8dd75cc249fd2a83f9e605635623bc00b",
     "packages/protocol-xstate/package.json": "c902a258bde7c090e05b58c062a3b049bdcc00c55b010496ca3a2e5e0bec9707",
     "packages/protocol-xstate/test/machine-corrections.test.ts": "1383598f4626ce09e6f7db9704a524562b45d334c1d08fb99d7b8d5ff463b4ab",
-    "packages/protocol-xstate/test/protocol-coverage.test.ts": "fb832858be3156e183c95acd05c853c5c1738b5320cb50b14445ac58ccc1b637",
+    "packages/protocol-xstate/test/protocol-coverage.test.ts": "09554a2f6b15be456538e6b5028fea42955eebb3ab9a44910732fa2008a5d964",
     "packages/protocol-xstate/test/scoped-actor-deadline.test.ts": "20b91125192c90210413398d65a1818dfaaf54569b22349d0f6dbababccb17e7",
-    "scripts/protocol-coverage-lib.d.mts": "ad9778fdda16883ddc6d8c8f366e119453673c61db21abc5a058e648f39e33ca",
-    "scripts/protocol-coverage-lib.mjs": "a6172fbdc67ad48298c7866f47ff25895d255dcbb47976f65e7098825a758f8e",
-    "scripts/run-protocol-coverage.mjs": "51345937f17b41822986377ed74a6b6f52a88dcc1ac1482fc1580af9a8a0eb9a",
-    "scripts/verify-protocol-coverage.d.mts": "353a5ec6ec45b69ccdac52b7f1d4cc5d308e9360fa7627241c178b52684643cf",
-    "scripts/verify-protocol-coverage.mjs": "4dfe1a18a090b39a352190eff73b8c12949c0853cce3a6f2ef7f1c374a82d1ef",
-    "pnpm-lock.yaml": "6f188132c287b0b7a559b11ac5d247f28252d473cee2a6abd3468d64f92959ba"
+    "scripts/protocol-coverage-lib.mts": "e752a81f9387dd71032fb73ce8bb2a36ac0721921508eb0435aa65e8e1203f4e",
+    "scripts/run-protocol-coverage.mts": "4afefd9c5d740618e137dadb8c1c32fbb9eb4d98a6b9b21f333578ade85a9c19",
+    "scripts/verify-protocol-coverage.mts": "8e2ecad8352adc2349a0f8b8b5c0325372797ae88dafe68d506c7a6877a8f691",
+    "pnpm-lock.yaml": "7aa4712b20fb23098717b3cbed834201796aba67d6d513804cb6c0ec1f9d8ddf"
   },
   "limitations": [
     "This result covers the twelve headless Appendix-C XState actors and the real scoped deadline delivery path; it is not browser timer, operating-system, or process-crash certification.",
