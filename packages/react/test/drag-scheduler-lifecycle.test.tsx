@@ -28,6 +28,9 @@ function manualFrames() {
   });
   return {
     scheduler,
+    hasPendingFrame() {
+      return pending !== undefined;
+    },
     flush() {
       const callback = pending;
       pending = undefined;
@@ -97,10 +100,14 @@ describe("drag session ownership when replacing the frame scheduler", () => {
             expect(view.container.querySelector(overlay)).not.toBeNull();
           }
           expect(source.hasPointerCapture(21)).toBe(true);
+          fireEvent.pointerMove(source, { pointerId: 21, clientX: 740, clientY: 340 });
+          expect(first.hasPendingFrame()).toBe(true);
+          expect(root.dataset[state]).toBe(phase);
 
           view.rerender(<App scheduler={second.scheduler} />);
 
           expect(root.dataset[state]).toBe("idle");
+          expect(first.hasPendingFrame()).toBe(false);
           expect(source.hasPointerCapture(21)).toBe(false);
           expect(view.container.querySelector(overlay)).toBeNull();
           act(() => first.flush());
