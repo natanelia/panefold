@@ -197,16 +197,18 @@ export function useGroupDrag<TCommand>(
     return () => {
       options.frameScheduler.cancel(options.scheduleKey);
       const session = sessionRef.current;
+      sessionRef.current = null;
+      const actor = actorRef.current;
+      actorRef.current = null;
       session?.dropGeometry.dispose();
       if (session?.captureElement.hasPointerCapture?.(session.pointerId)) {
         session.captureElement.releasePointerCapture?.(session.pointerId);
       }
-      sessionRef.current = null;
-      const actor = actorRef.current;
-      actorRef.current = null;
       actor?.stop();
+      clearPresentation();
+      publishState("idle");
     };
-  }, [options.frameScheduler, options.scheduleKey]);
+  }, [clearPresentation, options.frameScheduler, options.scheduleKey, publishState]);
 
   useLayoutEffect(() => {
     const root = getRootRef.current();

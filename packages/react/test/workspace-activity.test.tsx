@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { Activity } from "react";
+import { Activity, useLayoutEffect } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { panelId } from "@panefold/model";
@@ -48,9 +48,12 @@ function Controls() {
 describe("workspace ownership with React Activity", () => {
   it("preserves layout and history when the owner stays outside the hidden Activity", () => {
     const initialize = vi.fn(() => ({ initialSnapshot: modelFixture() }));
-    let observed: WorkspaceRuntime | undefined;
+    const observe = vi.fn<(runtime: WorkspaceRuntime) => void>();
     function ObserveOwner() {
-      observed = useModelWorkspaceRuntime();
+      const runtime = useModelWorkspaceRuntime();
+      useLayoutEffect(() => {
+        observe(runtime);
+      }, [runtime]);
       return null;
     }
     function App({ visible }: { readonly visible: boolean }) {
@@ -65,6 +68,7 @@ describe("workspace ownership with React Activity", () => {
       );
     }
     const view = render(<App visible />);
+    const observed = observe.mock.lastCall?.[0];
     if (!observed) throw new Error("Workspace did not initialize");
     const workspace = observed;
     fireEvent.click(screen.getByRole("button", { name: "Arrange editor" }));
@@ -75,7 +79,7 @@ describe("workspace ownership with React Activity", () => {
     expect(workspace.getSnapshot()).toBe(arranged);
     expect(screen.queryByRole("tab")).toBeNull();
     view.rerender(<App visible />);
-    expect(observed).toBe(workspace);
+    expect(observe.mock.lastCall?.[0]).toBe(workspace);
     expect(initialize).toHaveBeenCalledTimes(1);
     expect(workspace.getSnapshot()).toBe(arranged);
     expect(screen.getByRole("tab", { name: "B" }).getAttribute("aria-selected")).toBe("true");
@@ -121,9 +125,12 @@ describe("workspace ownership with React Activity", () => {
 
   it("recreates an owner inside Activity from its initial setup with fresh history", () => {
     const initialize = vi.fn(() => ({ initialSnapshot: modelFixture() }));
-    let observed: WorkspaceRuntime | undefined;
+    const observe = vi.fn<(runtime: WorkspaceRuntime) => void>();
     function ObserveOwner() {
-      observed = useModelWorkspaceRuntime();
+      const runtime = useModelWorkspaceRuntime();
+      useLayoutEffect(() => {
+        observe(runtime);
+      }, [runtime]);
       return null;
     }
     function App({ visible }: { readonly visible: boolean }) {
@@ -138,6 +145,7 @@ describe("workspace ownership with React Activity", () => {
       );
     }
     const view = render(<App visible />);
+    const observed = observe.mock.lastCall?.[0];
     if (!observed) throw new Error("Workspace did not initialize");
     const first = observed;
     act(() => {
@@ -149,7 +157,8 @@ describe("workspace ownership with React Activity", () => {
       /disposed/i,
     );
     view.rerender(<App visible />);
-    const replacement = observed;
+    const replacement = observe.mock.lastCall?.[0];
+    if (!replacement) throw new Error("Workspace did not recreate");
     expect(initialize).toHaveBeenCalledTimes(2);
     expect(replacement).not.toBe(first);
     expect(replacement.getSnapshot().groups.byId.left?.selectedPanelId).toBe("a");

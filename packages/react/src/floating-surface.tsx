@@ -22,6 +22,7 @@ import {
 } from "@panefold/protocol-xstate";
 
 import { measureClientScale, type ClientScale } from "./client-coordinates";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import { usePointerInterruption } from "./pointer-interruption";
 import type { ResolvedWorkspaceInteractionMessages, WorkspaceFloatingResizeEdge } from "./messages";
 import type {
@@ -196,18 +197,9 @@ export function FloatingSurfaceFrame({
     [publishState],
   );
 
-  const { start: observeInterruption, stop: stopInterruption } = usePointerInterruption(() => {
-    const session = sessionRef.current;
-    if (session === undefined) return;
-    send(session.actor, { type: "CANCEL" });
-    send(session.actor, { type: "RECOVERED" });
-    disposeSession(session, true);
-  });
-
-  const disposeSession = useCallback(
+  const releaseSession = useCallback(
     (session: FloatingPointerSession, restore: boolean) => {
       if (sessionRef.current === session) sessionRef.current = undefined;
-      stopInterruption();
       scheduler.cancel(scheduleKey);
       session.pending = undefined;
       if (session.captureElement.hasPointerCapture?.(session.pointerId)) {
@@ -217,7 +209,23 @@ export function FloatingSurfaceFrame({
       publishState("idle");
       if (restore) applyPreview(bounds);
     },
-    [applyPreview, bounds, publishState, scheduleKey, scheduler, stopInterruption],
+    [applyPreview, bounds, publishState, scheduleKey, scheduler],
+  );
+
+  const { start: observeInterruption, stop: stopInterruption } = usePointerInterruption(() => {
+    const session = sessionRef.current;
+    if (session === undefined) return;
+    send(session.actor, { type: "CANCEL" });
+    send(session.actor, { type: "RECOVERED" });
+    releaseSession(session, true);
+  });
+
+  const disposeSession = useCallback(
+    (session: FloatingPointerSession, restore: boolean) => {
+      stopInterruption();
+      releaseSession(session, restore);
+    },
+    [releaseSession, stopInterruption],
   );
 
   useLayoutEffect(() => {
@@ -424,11 +432,7 @@ export function FloatingSurfaceFrame({
 
   const canHandleKeyboardEvent = (event: KeyboardEvent<HTMLElement>) =>
     event.target === event.currentTarget &&
-    !event.defaultPrevented &&
-    !event.nativeEvent.isComposing &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
+    allowsWorkspaceManipulationKey(event, event.nativeEvent.isComposing) &&
     sessionRef.current === undefined;
 
   const moveByKeyboard = (event: KeyboardEvent<HTMLElement>) => {

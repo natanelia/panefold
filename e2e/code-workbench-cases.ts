@@ -972,7 +972,9 @@ test("floats, moves, resizes, minimizes, maximizes, restores, and redocks a live
   page,
 }) => {
   await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+    if (typeof original?.value !== "function") throw new Error("Missing native animate method");
+    const animate = original.value as typeof Element.prototype.animate;
     Element.prototype.animate = function (...args) {
       if (
         this.hasAttribute("data-workspace-node") &&

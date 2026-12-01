@@ -475,7 +475,7 @@ export function auditRequirementTraceability(
         "INVALID_EXPECTED_REQUIREMENT_ID",
         "invalid",
         "/requirements/expected",
-        `Invalid expected requirement ID: ${id}`,
+        `Invalid expected requirement ID: ${String(id)}`,
       ),
     );
   });

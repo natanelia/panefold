@@ -235,8 +235,8 @@ describe("JSON boundary values", () => {
     cyclic.self = cyclic;
     expect(isJsonValue(cyclic)).toBe(false);
 
-    const sparse = Array.from({ length: 2 });
-    delete sparse[0];
+    const sparse = new Array<unknown>(2);
+    sparse[1] = undefined;
     expect(isJsonValue(sparse)).toBe(false);
 
     const accessor = Object.defineProperty({}, "value", {

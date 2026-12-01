@@ -49,6 +49,7 @@ import {
   planGroupDrop as resolveGroupDropPlan,
   type GroupDropCandidate,
 } from "./group-drop";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 import {
   ENGLISH_WORKSPACE_MESSAGES,
   resolveWorkspaceInteractionMessages,
@@ -2003,6 +2004,16 @@ function Splitter({
     [publishResizeState],
   );
 
+  const releaseActor = useCallback(
+    (actor: ResizeActor) => {
+      if (actorRef.current !== actor) return;
+      actorRef.current = null;
+      actor.stop();
+      publishResizeState("idle");
+    },
+    [publishResizeState],
+  );
+
   const { start: observeInterruption, stop: stopInterruption } = usePointerInterruption(() => {
     const session = sessionRef.current;
     if (session === null) return;
@@ -2017,7 +2028,7 @@ function Splitter({
         session.captureElement.releasePointerCapture?.(session.pointerId);
       }
       if (state === "cancelling") send(session.actor, { type: "RETURNED" });
-      disposeActor(session.actor);
+      releaseActor(session.actor);
     }
   });
 
@@ -2025,11 +2036,9 @@ function Splitter({
     (actor: ResizeActor) => {
       if (actorRef.current !== actor) return;
       stopInterruption();
-      actorRef.current = null;
-      actor.stop();
-      publishResizeState("idle");
+      releaseActor(actor);
     },
-    [publishResizeState, stopInterruption],
+    [releaseActor, stopInterruption],
   );
 
   useEffect(
@@ -2263,14 +2272,7 @@ function Splitter({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (
-      event.defaultPrevented ||
-      event.nativeEvent.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
-      return;
+    if (!allowsWorkspaceManipulationKey(event, event.nativeEvent.isComposing)) return;
     if (event.key === "Escape" && sessionRef.current !== null) {
       event.preventDefault();
       const session = sessionRef.current;
@@ -3355,7 +3357,10 @@ function KeyboardMoveOverlay({
   const [index, setIndex] = useState(0);
   const overlayRef = useRef<HTMLDivElement>(null);
   const announcedDestinationIdRef = useRef<string | undefined>(undefined);
-  const interactionMessages = resolveWorkspaceInteractionMessages(messages);
+  const interactionMessages = useMemo(
+    () => resolveWorkspaceInteractionMessages(messages),
+    [messages],
+  );
 
   useEffect(() => {
     overlayRef.current?.focus();
@@ -3490,7 +3495,10 @@ function KeyboardGroupMoveOverlay<TCommand>({
   const [index, setIndex] = useState(0);
   const overlayRef = useRef<HTMLDivElement>(null);
   const announcedDestinationIdRef = useRef<string | undefined>(undefined);
-  const interactionMessages = resolveWorkspaceInteractionMessages(messages);
+  const interactionMessages = useMemo(
+    () => resolveWorkspaceInteractionMessages(messages),
+    [messages],
+  );
   const normalizedIndex = candidates.length === 0 ? 0 : Math.min(index, candidates.length - 1);
   const selectedCandidate = candidates[normalizedIndex];
 

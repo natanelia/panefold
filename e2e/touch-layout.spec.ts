@@ -171,7 +171,9 @@ test("successive native touch splits wait for structural motion before capturing
   page,
 }) => {
   await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
+    if (typeof original?.value !== "function") throw new Error("Missing native animate method");
+    const animate = original.value as typeof Element.prototype.animate;
     Element.prototype.animate = function (keyframes, options) {
       // Make the existing timing race deterministic without changing the drag
       // protocol or replacing browser input with synthetic DOM events.

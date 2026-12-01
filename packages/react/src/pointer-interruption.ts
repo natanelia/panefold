@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
+import { allowsWorkspaceManipulationKey } from "./keyboard-policy";
 
 /** Observe only the document that owns an active pointer gesture. */
 export function usePointerInterruption(onInterrupt: () => void) {
@@ -39,14 +40,7 @@ export function usePointerInterruption(onInterrupt: () => void) {
           interrupt();
       };
       const onKeyDown = (event: KeyboardEvent) => {
-        if (
-          event.key !== "Escape" ||
-          event.defaultPrevented ||
-          event.isComposing ||
-          event.altKey ||
-          event.ctrlKey ||
-          event.metaKey
-        ) {
+        if (event.key !== "Escape" || !allowsWorkspaceManipulationKey(event, event.isComposing)) {
           return;
         }
         event.preventDefault();

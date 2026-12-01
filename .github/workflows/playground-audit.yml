@@ -86,7 +86,7 @@ jobs:
       - name: Verify the deployed revision, then audit the public playground
         run: |
           mkdir -p artifacts
-          node scripts/verify-playground-preview.mjs
+          node scripts/verify-playground-preview.mts
           PANEFOLD_AUDIT_URL="https://natanelia.github.io/panefold/previews/pr-${PREVIEW_NUMBER}/workbench/site/workbench/" pnpm exec playwright test --config playwright.audit.config.ts --project="${{ matrix.project }}" --workers=2 --retries=0 --reporter=json --output=artifacts/hosted-results > artifacts/hosted-audit.json
       - uses: actions/upload-artifact@v7
         if: always()

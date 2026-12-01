@@ -376,13 +376,13 @@ All JSON samples and source manifests are checked in under docs/benchmarks/2026-
 pnpm install --frozen-lockfile
 pnpm build:packages
 for repeat in 1 2 3; do
-  for benchmark in scripts/benchmark-*.mjs; do
+  for benchmark in scripts/benchmark-*.mts; do
     node "$benchmark"
   done
 done
 pnpm exec playwright install --with-deps chromium
-node scripts/benchmarks/drop-measurement-browser.mjs
-node scripts/update-performance-report.mjs --check
+node scripts/benchmarks/drop-measurement-browser.mts
+node scripts/update-performance-report.mts --check
 ```
 
 ## Audit decisions retained
