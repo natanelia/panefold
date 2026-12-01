@@ -1,0 +1,82 @@
+name: Motion interruption evidence
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/motion-stale-driver-rejection'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --init --ipc=host --user 1001
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 20
+    env:
+      VITEST_MAX_WORKERS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - name: Prove the regression against the original coordinator
+        run: |
+          mkdir -p artifacts
+          path=packages/motion/src/coordinator.ts
+          trap 'git restore -- "$path"' EXIT
+          git show e4721f2d03f9ab45582dd375aad4a9cf3551b718:"$path" > "$path"
+          if pnpm exec vitest run packages/motion/test/motion-interruption.test.ts --reporter=json --outputFile=artifacts/motion-baseline.json; then
+            echo 'Expected the original implementation to fail regression tests'
+            exit 1
+          fi
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("artifacts/motion-baseline.json","utf8")); assert.equal(r.numTotalTests,6); assert.equal(r.numFailedTests,5); assert.equal(r.numPassedTests,1); console.log(r.testResults.flatMap(f=>f.assertionResults.map(t=>({name:t.title,status:t.status,errors:t.failureMessages}))));'
+      - name: Execute complete unit suite on the candidate
+        run: |
+          git diff --exit-code -- packages/motion/src/coordinator.ts
+          pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("artifacts/preview-unit.json","utf8")); const f=r.testResults.find(x=>x.name.endsWith("/motion-interruption.test.ts")); assert.equal(f.assertionResults.length,6); assert.ok(f.assertionResults.every(x=>x.status==="passed")); console.log("All six motion regressions passed",r.numPassedTests);'
+      - name: Execute browser and performance evidence
+        run: |
+          pnpm exec playwright test --reporter=json > artifacts/preview-browser.json
+          node scripts/performance-smoke.mjs > artifacts/preview-node-smoke.json
+          node scripts/record-preview-evidence.mjs
+          pnpm conformance:data:generate
+          pnpm exec oxfmt --write docs/CONFORMANCE.md
+          pnpm conformance:check
+      - name: Preserve generated files for review
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          const paths = execFileSync("git", ["diff", "--name-only"], {encoding:"utf8"}).trim().split("\n").filter(Boolean);
+          for (const path of paths) {
+            const content = readFileSync(path, "utf8");
+            for (let i=0; i<content.length; i+=2000) console.log("EVIDENCE_CHUNK " + JSON.stringify({path, offset:i, content:content.slice(i,i+2000)}));
+          }
+          NODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: preview-executed-evidence
+          path: |
+            artifacts
+            conformance
+            docs/CONFORMANCE.md
+          if-no-files-found: error
+          retention-days: 30
