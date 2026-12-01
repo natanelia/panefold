@@ -33,7 +33,18 @@ jobs:
       - run: pnpm source:check
         if: ${{ !cancelled() }}
       - run: pnpm format:check
+        id: formatting
         if: ${{ !cancelled() }}
+      - name: Retain proposed formatting patch
+        if: ${{ !cancelled() && steps.formatting.outcome == 'failure' && matrix.node-version == 24 }}
+        run: |
+          # This job has read-only repository permissions. Retain a proposed
+          # patch without passing the failed check or modifying the tested tree.
+          git diff --exit-code
+          mkdir -p artifacts
+          pnpm format
+          git diff --binary > artifacts/format.patch
+          git restore --worktree -- .
       - name: Build workspace packages
         id: packages
         if: ${{ !cancelled() }}
