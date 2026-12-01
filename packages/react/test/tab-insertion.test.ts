@@ -170,7 +170,7 @@ describe("foreign tab insertion", () => {
       captureTabInsertionStrips(root, candidates, projection, layout, "ltr", 6, undefined),
     ).toEqual([]);
     expect(strips[0]?.isCurrent()).toBe(true);
-    vi.mocked(b.getBoundingClientRect).mockReturnValue(new DOMRect(399, 0, 100, 30));
+    vi.spyOn(b, "getBoundingClientRect").mockReturnValue(new DOMRect(399, 0, 100, 30));
     expect(strips[0]?.isCurrent()).toBe(false);
   });
 });

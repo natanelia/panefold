@@ -98,9 +98,10 @@ function setup({
     view.container.querySelector<HTMLElement>("[data-workspace-resize-preview]"),
   );
   let captured: number | undefined;
-  splitter.setPointerCapture = vi.fn((id) => {
+  const capture = vi.fn((id: number) => {
     captured = id;
   });
+  splitter.setPointerCapture = capture;
   splitter.hasPointerCapture = (id) => captured === id;
   splitter.releasePointerCapture = vi.fn((id) => {
     if (captured === id) captured = undefined;
@@ -118,6 +119,7 @@ function setup({
     view,
     surface,
     splitter,
+    capture,
     primary,
     marker,
     sample,
@@ -180,7 +182,7 @@ describe("disabled split resizing", () => {
           expect(fireEvent.keyDown(splitter, { key })).toBe(true);
         }
         expect(document.activeElement).toBe(input);
-        expect(splitter.setPointerCapture).not.toHaveBeenCalled();
+        expect(fixture.capture).not.toHaveBeenCalled();
         expect(resizeActors.size).toBe(0);
         expect(fixture.hasPending()).toBe(false);
         expect(fixture.values()).toEqual(values);
@@ -313,7 +315,9 @@ describe("disabled split resizing", () => {
       fireEvent.pointerUp(splitter, fixture.sample(30));
       fireEvent.keyDown(splitter, { key: "End" });
       expect(session.runtime.getSnapshot()).toBe(snapshot);
-      act(() => session.runtime.dispatch(session.commands.resizeSplit("root", [500_000, 500_000])));
+      act(() => {
+        session.runtime.dispatch(session.commands.resizeSplit("root", [500_000, 500_000]));
+      });
       expect(session.runtime.getSnapshot().revision).toBe(snapshot.revision + 1n);
       expect(fixture.size()).toBe(497);
       expect(splitter.getAttribute("aria-disabled")).toBe("true");

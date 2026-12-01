@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useId,
@@ -216,15 +217,15 @@ function Playground({
   const [message, setMessage] = useState("Drag a grip to move. Drop at an edge to split.");
   const [durable, setDurable] = useState(() => session?.durable.getStatus());
   const viewportRef = useRef<HTMLDivElement>(null);
+  const getViewport = useCallback(() => ({
+    inlineStart: 0,
+    blockStart: 0,
+    inlineSize: viewportRef.current?.clientWidth ?? 360,
+    blockSize: viewportRef.current?.clientHeight ?? 500,
+  }), []);
   const commands = useMemo(
-    () =>
-      createPlaygroundCommands(runtime.getSnapshot, () => ({
-        inlineStart: 0,
-        blockStart: 0,
-        inlineSize: viewportRef.current?.clientWidth ?? 360,
-        blockSize: viewportRef.current?.clientHeight ?? 500,
-      })),
-    [runtime],
+    () => createPlaygroundCommands(() => runtime.getSnapshot(), getViewport),
+    [runtime, getViewport],
   );
   const [viewport, setViewport] = useState({ width: 360, height: 500 });
   useLayoutEffect(() => {
@@ -261,7 +262,7 @@ function Playground({
   };
   const report = (receipt: RuntimeDispatchReceipt) => {
     if (receipt.status === "rejected")
-      setMessage(`Not changed. ${receipt.result.error.remediation}`);
+      setMessage(`Not changed. ${receipt.result.error.remediation ?? "The operation was rejected."}`);
     else if (receipt.status === "queued") setMessage("Waiting for the layout change.");
     else {
       setMessage("Layout changed. Undo is available below.");

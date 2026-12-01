@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Brand, GitHubIcon } from "./Brand";
 import { SiteLink } from "./SiteLink";
@@ -10,8 +10,9 @@ export function Header({
   readonly path: string;
   readonly navigate: (path: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
+  const [menu, setMenu] = useState({ path, open: false });
+  if (menu.path !== path) setMenu({ path, open: false });
+  const open = menu.path === path && menu.open;
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -27,7 +28,7 @@ export function Header({
           aria-label={open ? "Close navigation" : "Open navigation"}
           aria-expanded={open}
           aria-controls="site-navigation"
-          onClick={() => setOpen(!open)}
+          onClick={() => setMenu({ path, open: !open })}
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>

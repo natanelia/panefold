@@ -157,7 +157,10 @@ function CodeWorkspaceApp({ session }: { readonly session: DemoWorkspaceSession 
   const { theme, direction, motion, tabPlacement, tabContent } = preferences;
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [compactGroupId, setCompactGroupId] = useState("primary");
+  const [compactGroupId, setCompactGroupId] = useState(() => {
+    const active = snapshot.activation.activePanelId;
+    return snapshot.groups.ids.find((id) => active !== undefined && getEntity(snapshot.groups, id)?.panelIds.includes(active)) ?? "primary";
+  });
   const [focusMode, setFocusMode] = useState(false);
   const [resizePreviewMode, setResizePreviewMode] = useState<WorkspaceResizePreviewMode>("auto");
   const [splitResizeDisabled, setSplitResizeDisabled] = useState(false);
@@ -169,9 +172,15 @@ function CodeWorkspaceApp({ session }: { readonly session: DemoWorkspaceSession 
       snapshot.activation.activePanelId !== undefined &&
       getEntity(snapshot.groups, id)?.panelIds.includes(snapshot.activation.activePanelId),
   );
-  useEffect(() => {
+  const activePanelId = snapshot.activation.activePanelId;
+  const [previousActivation, setPreviousActivation] = useState({ activeGroupId, activePanelId });
+  if (
+    previousActivation.activeGroupId !== activeGroupId ||
+    previousActivation.activePanelId !== activePanelId
+  ) {
+    setPreviousActivation({ activeGroupId, activePanelId });
     if (activeGroupId !== undefined) setCompactGroupId(activeGroupId);
-  }, [activeGroupId, snapshot.activation.activePanelId]);
+  }
   const [surfaceStatus, setSurfaceStatus] = useState(
     "Drag a tab to reorder, dock, split, or open it beyond the workspace",
   );
@@ -282,7 +291,7 @@ function CodeWorkspaceApp({ session }: { readonly session: DemoWorkspaceSession 
       { origin: "menu", label: `Show ${label}` },
     );
     if (receipt.status === "rejected") {
-      setSurfaceStatus(`${label}: ${receipt.result.error.remediation}`);
+      setSurfaceStatus(`${label}: ${receipt.result.error.remediation ?? "The operation was rejected."}`);
       return;
     }
     // A panel can already be active while a different region is being viewed.
