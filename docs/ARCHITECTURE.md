@@ -47,10 +47,12 @@ operational/driver packages and do not appear in serialized state.
   progressive View Transition fallback, load-adaptive degradation, and the optional DOM driver.
 - `@panefold/adapter-contract` is the common immutable framework boundary. React, Vue, Svelte,
   Angular, and Web Components packages depend on it or implement the same projection contract.
-- `@panefold/react/model` is an opt-in entry point within the existing React package. It binds
-  canonical snapshots to the generic renderer through existing kernel planners and model geometry.
-  It adds no semantic authority or package; applications retain policy and runtime ownership. See
-  [ADR-0016](adr/0016-model-backed-react-integration.md).
+- `@panefold/react` is the default canonical-model integration. Its typed providers, hooks and
+  surface bind the runtime to the generic renderer using kernel planners and model geometry.
+  `@panefold/react/adapter` exposes the generic renderer, provider and hooks for custom snapshot
+  models; `@panefold/react/model` exposes explicit model bindings and planners. All three entry
+  points share the underlying contexts. See [ADR-0016](adr/0016-model-backed-react-integration.md)
+  and its entry-point revision in [ADR-0017](adr/0017-ergonomic-workspace-api.md).
 - `@panefold/ecosystem` contains trusted and isolated plugin hosts, bounded devtools and
   reproductions, authenticated single-writer coordination, and mobile data projection.
 - `@panefold/testkit` publishes workload, panel, lifecycle, action-parity, ownership-model, and
@@ -60,6 +62,34 @@ operational/driver packages and do not appear in serialized state.
 
 Dependency-cruiser enforces the headless boundaries. The complete package inventory is in the
 [README](../README.md#workspace-packages).
+
+## Workspace ownership
+
+The runtime owns the current snapshot, history and dispatch queue; the kernel defines which
+semantic transitions are valid. The model's compact layout builder compiles initial inputs into
+normalized records, and runtime creation checks the full invariants. Application action helpers
+dispatch existing commands; composable plans capture a runtime and revision, then prepare against
+staged state when batched. Neither path introduces another semantic authority.
+
+Choose one lifetime owner per workspace:
+
+- Headless applications call `createWorkspace` from `@panefold/runtime` and dispose the returned
+  runtime when their session ends.
+- React applications can use `Workspace` to create an in-memory session in an effect and dispose
+  that exact session on cleanup. Initial options are captured setup values; remounting with a new
+  key replaces the session. Before setup (including server rendering), only the fallback renders.
+- Applications that already own a runtime, including durable sessions, use `WorkspaceProvider`.
+  It shares model bindings without taking ownership of runtime disposal or persistence.
+
+`WorkspaceSurface` renders the provider's workspace; it does not own its runtime. The root adds
+no DOM wrapper or implicit surface. Controls can subscribe to selected snapshot values with
+`useWorkspaceSelector` and dispatch through typed actions without copying state into React.
+Keep the owning root outside React Activity if hiding a surface must preserve layout and history.
+
+Runtime policies govern shared authorization and command transformation. UI command overrides
+customize interaction planning, not application action helpers; placement-transforming policies
+need matching preview planners. See the [React integration guide](guides/react.md) for usage and
+the [accepted API decision](adr/0017-ergonomic-workspace-api.md) for the ownership contract.
 
 ## Canonical state and invariants
 
@@ -156,10 +186,11 @@ extreme numeric layouts may use a sparse set of verified states. A custom solver
 weight-based pointer and arrow path, with solver-probed Home/End endpoints. Metadata that no longer
 matches the requested child IDs, weights, adjacency or returned pane sizes uses that same fallback.
 
-For canonical model applications, `ModelWorkspaceSurface` installs the model-aware bridge together
-with the projector and command adapter, so the ordinary setup does not silently omit constraints.
-Its preview and committed layout use the same solver. The generic renderer remains available for
-other snapshot models and explicit integration choices.
+For canonical model applications, the default `WorkspaceSurface` reads the model-aware bridge
+from its provider, installing the projector, command adapter and solver together. Its preview and
+committed layout use the same solver. Advanced applications can use `ModelWorkspaceSurface` with
+explicit bindings from `@panefold/react/model`; the generic renderer remains available from
+`@panefold/react/adapter` for other snapshot models.
 
 Splitter and in-page floating gestures capture the relationship between screen coordinates and
 layout pixels at pointer-down. Positive axis-aligned CSS scaling (including different horizontal
@@ -352,3 +383,6 @@ review, real OS failure testing, or third-party pilots.
 - [ADR-0012: Bounded protocol and motion lifecycles](adr/0012-bounded-protocol-and-motion-lifecycles.md)
 - [ADR-0013: Direct placement, durable opening, and controlled popouts](adr/0013-direct-placement-durable-demo.md)
 - [ADR-0014: Correlate and deduplicate post-commit effects](adr/0014-post-commit-effect-delivery.md)
+- [ADR-0015: Linked panel context](adr/0015-linked-panel-context.md)
+- [ADR-0016: Opt-in model-backed React integration](adr/0016-model-backed-react-integration.md)
+- [ADR-0017: Canonical workspace API by default](adr/0017-ergonomic-workspace-api.md)
