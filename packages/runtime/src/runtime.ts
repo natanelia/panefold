@@ -162,8 +162,9 @@ export class InvalidInitialWorkspaceError extends Error {
 }
 
 export interface WorkspaceRuntime {
-  getSnapshot(): WorkspaceSnapshot;
-  subscribe(listener: () => void): () => void;
+  /** Bound callbacks suitable for useSyncExternalStore. */
+  readonly getSnapshot: () => WorkspaceSnapshot;
+  readonly subscribe: (listener: () => void) => () => void;
   subscribeTransactions(listener: (transaction: CommittedTransaction) => void): () => void;
   subscribeSelector<Value>(
     selector: WorkspaceSelector<Value>,

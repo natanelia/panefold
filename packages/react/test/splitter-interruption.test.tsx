@@ -283,7 +283,9 @@ describe("splitter pointer interruptions", () => {
           fireEvent.pointerCancel(fixture.splitter, { pointerId: 41 });
         else fireEvent.lostPointerCapture(fixture.splitter, { pointerId: 41 });
       } else if (ending === "revision") {
-        act(() => fixture.session.runtime.dispatch(fixture.session.commands.selectPanel("b")));
+        act(() => {
+          fixture.session.runtime.dispatch(fixture.session.commands.selectPanel("b"));
+        });
       } else if (ending === "geometry") fixture.view.rerender(fixture.surface(1100));
       else fixture.view.unmount();
 
@@ -314,7 +316,9 @@ describe("splitter keyboard event boundaries", () => {
       try {
         const { session, splitter, primary } = fixture;
         // Start inside both bounds so Home and End would each change the layout.
-        act(() => session.runtime.dispatch(session.commands.resizeSplit("root", [1, 1])));
+        act(() => {
+          session.runtime.dispatch(session.commands.resizeSplit("root", [1, 1]));
+        });
         const snapshot = session.runtime.getSnapshot();
         const values = fixture.values();
         expect(primary.dataset.inlineSize).toBe("497");
@@ -398,7 +402,9 @@ describe("splitter keyboard event boundaries", () => {
           const committed = session.runtime.getSnapshot();
           fireEvent.pointerUp(splitter, { pointerId: 41, clientX: start + 50 });
           expect(session.runtime.getSnapshot()).toBe(committed);
-          act(() => session.runtime.undo());
+          act(() => {
+            session.runtime.undo();
+          });
           expect(primary.dataset.inlineSize).toBe("420");
           expect(session.runtime.canUndo()).toBe(false);
         }

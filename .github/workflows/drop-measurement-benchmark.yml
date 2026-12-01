@@ -5,7 +5,7 @@ on:
     paths:
       - "packages/react/src/drop-preview.ts"
       - "packages/react/test/drop-header-index.test.ts"
-      - "scripts/benchmarks/drop-measurement-browser.mjs"
+      - "scripts/benchmarks/drop-measurement-browser.mts"
       - ".github/workflows/drop-measurement-benchmark.yml"
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p artifacts/drop-measurement
           for run in 1 2 3; do
-            node scripts/benchmarks/drop-measurement-browser.mjs > "artifacts/drop-measurement/run-${run}.json"
+            node scripts/benchmarks/drop-measurement-browser.mts > "artifacts/drop-measurement/run-${run}.json"
           done
       - uses: actions/upload-artifact@v7
         if: always()

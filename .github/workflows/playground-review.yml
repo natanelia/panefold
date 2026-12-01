@@ -8,7 +8,12 @@ on:
       - "packages/react/**"
       - "e2e/**"
       - "site-e2e/**"
-      - "scripts/record-preview-evidence.mjs"
+      - "scripts/record-preview-evidence.mts"
+      - "scripts/record-independent-semantic-evidence.mts"
+      - "scripts/run-independent-semantic-campaign.ts"
+      - "packages/kernel-optimized/**"
+      - "packages/kernel/**"
+      - "packages/model/**"
       - ".github/workflows/playground-review.yml"
 
 permissions:
@@ -56,17 +61,29 @@ jobs:
         run: pnpm exec playwright test --workers=2 --retries=0 --reporter=json > artifacts/preview-browser.json
       - name: Test the site and embedded playground
         run: pnpm exec playwright test --config playwright.site.config.ts --workers=2 --retries=0 --reporter=json --output=artifacts/site-results > artifacts/site-browser.json
+      - name: Execute the independent semantic campaign
+        run: |
+          pnpm exec tsup scripts/run-independent-semantic-campaign.ts --format esm --platform node --target node22 --out-dir artifacts/independent-review-audit --clean
+          node artifacts/independent-review-audit/run-independent-semantic-campaign.js --seed 20260812 --steps 10000 > artifacts/independent-review-campaign.json
+          pnpm exec vitest run packages/kernel-optimized/test/benchmark.test.ts packages/kernel-optimized/test/differential.test.ts packages/kernel-optimized/test/independent-reducer.test.ts packages/kernel-optimized/test/persistent-bucket-map.test.ts packages/kernel-optimized/test/projection.test.ts --reporter=json --outputFile=artifacts/independent-review-suite.json
+          node scripts/record-independent-semantic-evidence.mts
       - name: Export freshly executed evidence for review
         run: |
           pnpm performance:smoke > artifacts/preview-node-smoke.json
-          node scripts/record-preview-evidence.mjs
+          pnpm protocol:coverage:generate
+          node scripts/record-preview-evidence.mts
           pnpm exec oxfmt conformance/results docs/CONFORMANCE.md
           pnpm conformance:data:generate
           mkdir -p artifacts/generated/conformance/results artifacts/generated/docs
           cp conformance/results/*-2026-09-26.json artifacts/generated/conformance/results/
+          cp conformance/results/protocol-state-machine-coverage-2026-08-14.json artifacts/generated/conformance/results/
+          cp conformance/results/independent-semantic-oracle-2026-09-27.json artifacts/generated/conformance/results/
           cp conformance/evidence.json artifacts/generated/conformance/
           cp docs/CONFORMANCE.md artifacts/generated/docs/
           git diff --binary > artifacts/generated-evidence.patch
+          echo 'BEGIN GENERATED EVIDENCE PATCH'
+          cat artifacts/generated-evidence.patch
+          echo 'END GENERATED EVIDENCE PATCH'
       - name: Retain screenshots, traces, and test reports
         if: always()
         uses: actions/upload-artifact@v7
