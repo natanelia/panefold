@@ -22,6 +22,7 @@ import {
   type WorkspaceCommand,
   type WorkspaceSnapshot,
 } from "@panefold/model";
+import { registerDeferredTabDropPlanner } from "./deferred-tab-drop";
 import type {
   WorkspaceCommandAdapter,
   WorkspaceGroupDropRequest,
@@ -263,6 +264,26 @@ export function createModelWorkspaceCommands(
       planModelGroupDrop(getSnapshot(), request, context, modelSolver),
   };
   return Object.freeze({ ...commands, ...options.commands });
+}
+
+/** Internal model binding: defer only the library's pure default insertion planner. */
+export function createBoundModelWorkspaceCommands(
+  getSnapshot: () => WorkspaceSnapshot,
+  options: ModelWorkspaceOptions,
+): WorkspaceCommandAdapter<WorkspaceCommand> {
+  const commands = createModelWorkspaceCommands(getSnapshot, options);
+  const planner = commands.planPanelTabDrop;
+  if (
+    planner !== undefined &&
+    options.solveLayout === undefined &&
+    options.commands?.planPanelTabDrop === undefined
+  ) {
+    registerDeferredTabDropPlanner(planner, () => {
+      const snapshot = getSnapshot();
+      return (request, context) => planModelPanelDrop(snapshot, request, context, solveLayout);
+    });
+  }
+  return commands;
 }
 
 function createFloatingBatch(

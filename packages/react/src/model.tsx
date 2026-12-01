@@ -32,7 +32,7 @@ import {
 } from "./WorkspaceSurface";
 import type { WorkspaceLayoutSolver } from "./geometry";
 import {
-  createModelWorkspaceCommands,
+  createBoundModelWorkspaceCommands,
   projectModelWorkspace,
   type ModelWorkspaceOptions,
 } from "./model-adapter";
@@ -76,7 +76,7 @@ export function createModelWorkspaceBindings(
     actions: createWorkspaceActions(runtime),
     plan: createWorkspacePlans(runtime),
     projector: (snapshot: WorkspaceSnapshot) => projectModelWorkspace(snapshot, options),
-    commands: createModelWorkspaceCommands(() => runtime.getSnapshot(), options),
+    commands: createBoundModelWorkspaceCommands(() => runtime.getSnapshot(), options),
     layoutSolver,
   });
 }

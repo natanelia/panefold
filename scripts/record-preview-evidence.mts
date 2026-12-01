@@ -235,6 +235,8 @@ const sourceDigests = async (name: string) => {
     "packages/react/src/drop-preview.ts",
     "packages/react/src/drop-modifiers.ts",
     "packages/react/src/tab-insertion.ts",
+    "packages/react/src/deferred-tab-drop.ts",
+    "e2e/starter-tab-insertion.spec.ts",
     "packages/react/test/drag-parity.test.ts",
     "packages/react/test/tab-insertion.test.ts",
     "e2e/drag-parity.spec.ts",

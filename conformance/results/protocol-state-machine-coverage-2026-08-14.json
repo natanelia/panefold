@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "protocol-state-machine-coverage",
   "status": "passed",
-  "producedAt": "2026-12-01T10:36:17.156Z",
+  "producedAt": "2026-12-01T14:09:02.220Z",
   "scope": "twelve-headless-appendix-c-protocol-actors",
   "runner": {
     "command": "pnpm protocol:coverage:check",

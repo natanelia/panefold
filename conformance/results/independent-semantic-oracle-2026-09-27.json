@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "differential-model-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T10:36:00.060Z",
+  "producedAt": "2026-12-01T14:08:46.556Z",
   "status": "passed-with-thresholds-unmet",
   "runner": "panefold-differential-campaign",
   "commands": {
@@ -31,14 +31,14 @@
     "divergenceCount": 0,
     "finalHash": "fnv1a64-v1:a1f58a1b0c635ad1",
     "generatedCommandTypeCount": 36,
-    "elapsedMs": 29078
+    "elapsedMs": 27247
   },
   "suite": {
     "testFiles": 5,
     "tests": 25,
     "passed": 25,
     "failed": 0,
-    "durationMs": 9806.330322265625
+    "durationMs": 9083.649169921875
   },
   "checks": {
     "curatedCommandDiscriminants": 36,
@@ -124,14 +124,14 @@
   "rawReports": [
     {
       "path": "artifacts/independent-review-campaign.json",
-      "sha256": "98b7aa39cb1f67d6925f8f75df2d480f56751eaa7959dbb51c8aec09168b0567",
-      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46626956000",
+      "sha256": "5b6a0daa8401183bee6983715e6e793af5d533d12d243ef6c860f5799465459d",
+      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46662759473",
       "artifact": "preview-executed-evidence"
     },
     {
       "path": "artifacts/independent-review-suite.json",
-      "sha256": "1f85950b3c29f0732e46bef5ebb2d06441255607fbffe707dbffbe0e1470aaa4",
-      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46626956000",
+      "sha256": "e0ca1d97fd94200a51d834f28c0b885882c4b9ddd62b28c070ca6341b93ea3d4",
+      "runUrl": "https://github.com/natanelia/panefold/actions/runs/46662759473",
       "artifact": "preview-executed-evidence"
     }
   ]
