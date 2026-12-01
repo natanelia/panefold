@@ -219,12 +219,15 @@ function Playground({
   const [viewport, setViewport] = useState({ width: 360, height: 500 });
   const commands = useMemo(
     () =>
-      createPlaygroundCommands(() => runtime.getSnapshot(), () => ({
-        inlineStart: 0,
-        blockStart: 0,
-        inlineSize: viewport.width,
-        blockSize: viewport.height,
-      })),
+      createPlaygroundCommands(
+        () => runtime.getSnapshot(),
+        () => ({
+          inlineStart: 0,
+          blockStart: 0,
+          inlineSize: viewport.width,
+          blockSize: viewport.height,
+        }),
+      ),
     [runtime, viewport],
   );
   useLayoutEffect(() => {
