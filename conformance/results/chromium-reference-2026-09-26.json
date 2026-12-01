@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "browser-profile-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T17:37:39.309Z",
+  "producedAt": "2026-12-01T22:38:10.547Z",
   "status": "passed",
   "runner": "Playwright",
   "command": "pnpm exec playwright test --reporter=json",
@@ -17,7 +17,7 @@
     "passed": 146,
     "skipped": 0,
     "failed": 0,
-    "durationMs": 123722.91200000001
+    "durationMs": 146332.917
   },
   "tests": [
     {
@@ -753,8 +753,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "84ba566d295c4c42da886424ace760cac40583481172bf3432fa7670cbded928",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46704315491",
+    "sha256": "6d626c010db70783bfdcbc7692ac4388184800618a46eecb76c31becc3ffea0e",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46760757827",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -831,7 +831,7 @@
     "packages/react/src/drop-modifiers.ts": "542583898dfa7d121b0d91f51171df8a3db47a8e749422437da903372a60c6ee",
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
-    "packages/react/src/floating-surface.tsx": "e1328a6fd560afdcbd5e63d2d89474a96c2c345692cf4c3ed48e52ed9df1445a",
+    "packages/react/src/floating-surface.tsx": "63601d22436875ed6510c0a0d95ff377bd1a31436647a8b58f31c95195cfc13f",
     "packages/react/src/group-drag.tsx": "9ee0a6f777db23c614b1e2bd47706e428d8969759560cd62aca39955dcd8fc77",
     "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
