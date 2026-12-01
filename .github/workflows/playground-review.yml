@@ -59,14 +59,19 @@ jobs:
       - name: Export freshly executed evidence for review
         run: |
           pnpm performance:smoke > artifacts/preview-node-smoke.json
+          pnpm protocol:coverage:generate
           node scripts/record-preview-evidence.mts
           pnpm exec oxfmt conformance/results docs/CONFORMANCE.md
           pnpm conformance:data:generate
           mkdir -p artifacts/generated/conformance/results artifacts/generated/docs
           cp conformance/results/*-2026-09-26.json artifacts/generated/conformance/results/
+          cp conformance/results/protocol-state-machine-coverage-2026-08-14.json artifacts/generated/conformance/results/
           cp conformance/evidence.json artifacts/generated/conformance/
           cp docs/CONFORMANCE.md artifacts/generated/docs/
           git diff --binary > artifacts/generated-evidence.patch
+          echo 'BEGIN GENERATED EVIDENCE PATCH'
+          cat artifacts/generated-evidence.patch
+          echo 'END GENERATED EVIDENCE PATCH'
       - name: Retain screenshots, traces, and test reports
         if: always()
         uses: actions/upload-artifact@v7

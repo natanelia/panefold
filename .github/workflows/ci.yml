@@ -44,6 +44,11 @@ jobs:
           mkdir -p artifacts
           pnpm format
           git diff --binary > artifacts/format.patch
+          # Print the reviewed patch as well as retaining the artifact so it can
+          # be applied by maintainers without a writable CI token.
+          echo 'BEGIN FORMAT PATCH'
+          cat artifacts/format.patch
+          echo 'END FORMAT PATCH'
           git restore --worktree -- .
       - name: Build workspace packages
         id: packages

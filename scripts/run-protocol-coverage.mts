@@ -14,6 +14,14 @@ import {
 
 const resultPath = "conformance/results/protocol-state-machine-coverage-2026-08-14.json";
 const sourcePaths = PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS;
+const checking = process.argv.includes("--check");
+const current = checking ? await readFile(resultPath, "utf8") : undefined;
+const previous: unknown = current === undefined ? undefined : JSON.parse(current);
+const producedAt = checking
+  ? previous !== null && typeof previous === "object" && "producedAt" in previous && typeof previous.producedAt === "string"
+    ? previous.producedAt
+    : (() => { throw new Error("Existing protocol coverage result is missing its execution timestamp"); })()
+  : new Date().toISOString();
 
 const { protocols, totals } = runProtocolCoverage();
 const requireFromProtocolPackage = createRequire(
@@ -27,7 +35,7 @@ const result = {
   schemaVersion: 1,
   kind: "protocol-state-machine-coverage",
   status: "passed",
-  producedAt: "2026-08-14T01:12:00Z",
+  producedAt,
   scope: "twelve-headless-appendix-c-protocol-actors",
   runner: {
     command: "pnpm protocol:coverage:check",
@@ -70,8 +78,7 @@ if (failures.length > 0) {
     process.stdout.write(
       `Wrote ${resultPath}: ${String(totals.coveredTransitions)}/${String(totals.documentedTransitions)} transitions and ${String(totals.coveredObligations)}/${String(totals.obligations)} obligations covered.\n`,
     );
-  } else if (process.argv.includes("--check")) {
-    const current = await readFile(resultPath, "utf8").catch(() => undefined);
+  } else if (checking) {
     if (current !== serialized) {
       process.stderr.write(
         `${resultPath} is missing or stale. Run pnpm protocol:coverage:generate after building packages.\n`,
