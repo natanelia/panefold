@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "browser-profile-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T14:07:08.388Z",
+  "producedAt": "2026-12-01T17:37:39.309Z",
   "status": "passed",
   "runner": "Playwright",
   "command": "pnpm exec playwright test --reporter=json",
@@ -17,7 +17,7 @@
     "passed": 146,
     "skipped": 0,
     "failed": 0,
-    "durationMs": 128053.48800000001
+    "durationMs": 123722.91200000001
   },
   "tests": [
     {
@@ -753,8 +753,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "1b44b0b5e2a2ff45dcb0e7dff51dd3483e790b4946cdb4ad5c7e56f48885ca99",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46662759473",
+    "sha256": "84ba566d295c4c42da886424ace760cac40583481172bf3432fa7670cbded928",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46704315491",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -824,7 +824,7 @@
     "packages/motion/src/coordinator.ts": "95a9eeba7cfb4c1288c5a4ac5d9ec7738ab2e82938ee5ed89223b62b6ef8164c",
     "packages/motion/src/motion-dom-driver.ts": "57092ac380b7d666ed807c31d2f691fea906d63d9cdff9095f5c2bc32260323b",
     "packages/react/package.json": "168eb6699e244aea4ac6b86eb1f309be4fa5bd429f4735c79655043f3deca843",
-    "packages/react/src/WorkspaceSurface.tsx": "68591025dbc133750fd0c330c5412c662151ae5238fa9ea44e4604ab00d4e691",
+    "packages/react/src/WorkspaceSurface.tsx": "41c08dba8fd4ccc9f8bcc612aa2b544b61c48473a7921671219c4e58a81ca87e",
     "packages/react/src/adapter.ts": "06ac67797c26fc7981ed3d770465eb97bb45edfe5d28a4d787322e75e84a1143",
     "packages/react/src/client-coordinates.ts": "a384a2a0a4728a0846673f9500a2f6068e7436b0acdfcd9060531d0165a3923f",
     "packages/react/src/deferred-tab-drop.ts": "c68b067de053165661a37a29fafa06b2f6f15e4b9f7322a680d77206e55a45e7",
