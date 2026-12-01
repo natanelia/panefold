@@ -1075,8 +1075,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-motion-2026-09-26.json",
-      "sha256": "c6c905ef9cd5b095867e0077875fbb8196fc4a8754a856e49c8d288c42afb6d6",
-      "producedAt": "2026-12-01T04:25:37.343Z",
+      "sha256": "0b85f6575c8e51ba008677dccdcf43604048b7e85628ac97d6b7aff56832121c",
+      "producedAt": "2026-12-01T04:35:53.789Z",
       "requirementIds": [
         "A11Y-002",
         "ARC-002",
