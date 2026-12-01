@@ -2,23 +2,23 @@
   "schemaVersion": 1,
   "kind": "protocol-motion-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-11-30T19:34:00.618Z",
+  "producedAt": "2026-12-01T04:35:53.789Z",
   "status": "passed",
   "runner": "Vitest",
   "command": "pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json",
   "environment": {
-    "operatingSystem": "Linux 7.0.0-1020-azure x64",
+    "operatingSystem": "Linux 7.0.0-1018-aws x64",
     "node": "v24.22.3",
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 960,
-    "passed": 960,
+    "tests": 966,
+    "passed": 966,
     "failed": 0,
-    "files": 101,
-    "protocolMotionTestFiles": 9,
-    "protocolMotionTests": 86,
-    "protocolMotionPassed": 86,
+    "files": 102,
+    "protocolMotionTestFiles": 10,
+    "protocolMotionTests": 92,
+    "protocolMotionPassed": 92,
     "reactIntegrationTestFiles": 26,
     "reactIntegrationTests": 371,
     "reactIntegrationPassed": 371
@@ -115,56 +115,6 @@
       "passed": 35
     },
     {
-      "file": "packages/geometry/test/allocate-axis.test.ts",
-      "status": "passed",
-      "passed": 6
-    },
-    {
-      "file": "packages/geometry/test/bounded-rounding.test.ts",
-      "status": "passed",
-      "passed": 3
-    },
-    {
-      "file": "packages/geometry/test/bounded-waterfill.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/geometry/test/group-constraints.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/hit-test.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/geometry/test/invalidation-differential.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/geometry/test/invalidation.test.ts",
-      "status": "passed",
-      "passed": 6
-    },
-    {
-      "file": "packages/geometry/test/resize-axis.test.ts",
-      "status": "passed",
-      "passed": 22
-    },
-    {
-      "file": "packages/geometry/test/rounding-compatibility.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/solve-layout.test.ts",
-      "status": "passed",
-      "passed": 14
-    },
-    {
       "file": "packages/kernel/test/effects.test.ts",
       "status": "passed",
       "passed": 5
@@ -213,6 +163,56 @@
       "file": "packages/kernel/test/properties.test.ts",
       "status": "passed",
       "passed": 3
+    },
+    {
+      "file": "packages/geometry/test/allocate-axis.test.ts",
+      "status": "passed",
+      "passed": 6
+    },
+    {
+      "file": "packages/geometry/test/bounded-rounding.test.ts",
+      "status": "passed",
+      "passed": 3
+    },
+    {
+      "file": "packages/geometry/test/bounded-waterfill.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
+      "file": "packages/geometry/test/group-constraints.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/geometry/test/hit-test.test.ts",
+      "status": "passed",
+      "passed": 4
+    },
+    {
+      "file": "packages/geometry/test/invalidation-differential.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
+      "file": "packages/geometry/test/invalidation.test.ts",
+      "status": "passed",
+      "passed": 6
+    },
+    {
+      "file": "packages/geometry/test/resize-axis.test.ts",
+      "status": "passed",
+      "passed": 22
+    },
+    {
+      "file": "packages/geometry/test/rounding-compatibility.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/geometry/test/solve-layout.test.ts",
+      "status": "passed",
+      "passed": 14
     },
     {
       "file": "packages/kernel-optimized/test/benchmark.test.ts",
@@ -265,6 +265,11 @@
       "passed": 3
     },
     {
+      "file": "packages/motion/test/motion-interruption.test.ts",
+      "status": "passed",
+      "passed": 6
+    },
+    {
       "file": "packages/motion/test/motion-lifecycle.test.ts",
       "status": "passed",
       "passed": 13
@@ -278,36 +283,6 @@
       "file": "packages/protocol/test/protocol.test.ts",
       "status": "passed",
       "passed": 3
-    },
-    {
-      "file": "packages/protocol-xstate/test/catalog-machines.test.ts",
-      "status": "passed",
-      "passed": 10
-    },
-    {
-      "file": "packages/protocol-xstate/test/drag-machine.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/protocol-xstate/test/machine-corrections.test.ts",
-      "status": "passed",
-      "passed": 9
-    },
-    {
-      "file": "packages/protocol-xstate/test/protocol-coverage.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/protocol-xstate/test/protocol-machines.test.ts",
-      "status": "passed",
-      "passed": 15
-    },
-    {
-      "file": "packages/protocol-xstate/test/scoped-actor-deadline.test.ts",
-      "status": "passed",
-      "passed": 22
     },
     {
       "file": "packages/react/test/WorkspaceSurface.test.tsx",
@@ -440,6 +415,36 @@
       "passed": 5
     },
     {
+      "file": "packages/protocol-xstate/test/catalog-machines.test.ts",
+      "status": "passed",
+      "passed": 10
+    },
+    {
+      "file": "packages/protocol-xstate/test/drag-machine.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
+      "file": "packages/protocol-xstate/test/machine-corrections.test.ts",
+      "status": "passed",
+      "passed": 9
+    },
+    {
+      "file": "packages/protocol-xstate/test/protocol-coverage.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/protocol-xstate/test/protocol-machines.test.ts",
+      "status": "passed",
+      "passed": 15
+    },
+    {
+      "file": "packages/protocol-xstate/test/scoped-actor-deadline.test.ts",
+      "status": "passed",
+      "passed": 22
+    },
+    {
       "file": "packages/runtime/test/actions-review.test.ts",
       "status": "passed",
       "passed": 8
@@ -485,6 +490,16 @@
       "passed": 17
     },
     {
+      "file": "packages/runtime-effect/test/persistence.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
+      "file": "packages/svelte/test/svelte.test.ts",
+      "status": "passed",
+      "passed": 1
+    },
+    {
       "file": "packages/surfaces/test/browser-adapter.test.ts",
       "status": "passed",
       "passed": 14
@@ -493,11 +508,6 @@
       "file": "packages/surfaces/test/surfaces.test.ts",
       "status": "passed",
       "passed": 40
-    },
-    {
-      "file": "packages/svelte/test/svelte.test.ts",
-      "status": "passed",
-      "passed": 1
     },
     {
       "file": "packages/testkit/test/browser-fixtures.test.ts",
@@ -510,16 +520,6 @@
       "passed": 6
     },
     {
-      "file": "packages/runtime-effect/test/persistence.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/vue/test/vue.test.ts",
-      "status": "passed",
-      "passed": 1
-    },
-    {
       "file": "packages/web-components/test/ssr-import.test.ts",
       "status": "passed",
       "passed": 1
@@ -528,12 +528,17 @@
       "file": "packages/web-components/test/web-components.test.ts",
       "status": "passed",
       "passed": 2
+    },
+    {
+      "file": "packages/vue/test/vue.test.ts",
+      "status": "passed",
+      "passed": 1
     }
   ],
   "rawReport": {
     "path": "artifacts/preview-unit.json",
-    "sha256": "b9ff60aa7788e66e45145e8006a37ef5d2f3cc274732930feb6c13bf853163b8",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46495717990",
+    "sha256": "7652a8154abbc6240c451338cd738f914d406727ff27996ef7ef24e0235c1d3a",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46576448950",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -600,7 +605,7 @@
     "packages/model/test/panel-input.test.ts": "562e9d22ff731ea8e370395b90c4cf3d0cc0ba6dcbb1e5be7dae4f81fe4b40a6",
     "packages/model/tsconfig.json": "49477f7be8bc9f2976c250a0297c34809aed00c7d9e57115eaa4ad1722897e9c",
     "packages/motion/package.json": "39e7fa3a01054566b9eba9eebfc304aca294f877c9f39fe396d2fc4bfd321caf",
-    "packages/motion/src/coordinator.ts": "50eff7dd6a1b8f6433ac3f5bfc5f8d74b99a501e43e712ccb3e1a82520574c6d",
+    "packages/motion/src/coordinator.ts": "95a9eeba7cfb4c1288c5a4ac5d9ec7738ab2e82938ee5ed89223b62b6ef8164c",
     "packages/motion/src/flip.ts": "ecb248cc9808cda1d88af5946ae372b4d963dca3bdabc323ac04c84704e663f6",
     "packages/motion/src/frame-scheduler.ts": "771f904842a92844ade055cf7a83a889f315cf0b58d2403723e3ab9e8ab5d8ee",
     "packages/motion/src/index.ts": "9b5437973670c5babd001d2c05b9c7d487e67a7a8989e4e8af14db8a7a17fa70",
