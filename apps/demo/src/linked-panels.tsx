@@ -1,7 +1,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -189,21 +188,33 @@ function isSelection(value: unknown): value is LinkedContexts["selection"] {
     (typeof value === "object" && "roadId" in value && roadIds.some((id) => id === value.roadId))
   );
 }
+function createLinkedSessionSource() {
+  let current: Session | undefined;
+  return {
+    getSnapshot: () => current,
+    getServerSnapshot: () => undefined,
+    subscribe(listener: () => void) {
+      const runtime = createWorkspaceRuntime({ initialSnapshot, historyLimit: 50 });
+      const hub = createPanelContextHub<LinkedContexts>({ channels: { selection: isSelection } });
+      const connections = new Map<string, PanelContextConnection<LinkedContexts>>(
+        descriptions.map(({ id }) => [id, hub.connect({ panelId: id, groupId: "review-a" })]),
+      );
+      connections.get("linked-map")?.publish("selection", { roadId: "road-1" });
+      const next = { runtime, connections };
+      current = next;
+      listener();
+      return () => {
+        if (current === next) current = undefined;
+        hub.dispose();
+        runtime.dispose();
+      };
+    },
+  };
+}
+
 export default function LinkedPanelsWorkspace() {
-  const [session, setSession] = useState<Session>();
-  useEffect(() => {
-    const runtime = createWorkspaceRuntime({ initialSnapshot, historyLimit: 50 });
-    const hub = createPanelContextHub<LinkedContexts>({ channels: { selection: isSelection } });
-    const connections = new Map<string, PanelContextConnection<LinkedContexts>>(
-      descriptions.map(({ id }) => [id, hub.connect({ panelId: id, groupId: "review-a" })]),
-    );
-    connections.get("linked-map")?.publish("selection", { roadId: "road-1" });
-    setSession({ runtime, connections });
-    return () => {
-      hub.dispose();
-      runtime.dispose();
-    };
-  }, []);
+  const [source] = useState(createLinkedSessionSource);
+  const session = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
   return (
     <main className="starter-app">
       <div className="starter-container">

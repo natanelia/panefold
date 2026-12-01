@@ -2004,6 +2004,16 @@ function Splitter({
     [publishResizeState],
   );
 
+  const releaseActor = useCallback(
+    (actor: ResizeActor) => {
+      if (actorRef.current !== actor) return;
+      actorRef.current = null;
+      actor.stop();
+      publishResizeState("idle");
+    },
+    [publishResizeState],
+  );
+
   const { start: observeInterruption, stop: stopInterruption } = usePointerInterruption(() => {
     const session = sessionRef.current;
     if (session === null) return;
@@ -2018,7 +2028,7 @@ function Splitter({
         session.captureElement.releasePointerCapture?.(session.pointerId);
       }
       if (state === "cancelling") send(session.actor, { type: "RETURNED" });
-      disposeActor(session.actor);
+      releaseActor(session.actor);
     }
   });
 
@@ -2026,11 +2036,9 @@ function Splitter({
     (actor: ResizeActor) => {
       if (actorRef.current !== actor) return;
       stopInterruption();
-      actorRef.current = null;
-      actor.stop();
-      publishResizeState("idle");
+      releaseActor(actor);
     },
-    [publishResizeState, stopInterruption],
+    [releaseActor, stopInterruption],
   );
 
   useEffect(

@@ -21,9 +21,10 @@ test("Retry save preserves the in-memory change and writes the recovered layout"
   page,
 }) => {
   await page.evaluate(() => {
-    const original = IDBObjectStore.prototype.put;
+    const original = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, "put");
+    if (!original) throw new Error("Missing IndexedDB put method");
     IDBObjectStore.prototype.put = function () {
-      IDBObjectStore.prototype.put = original;
+      Object.defineProperty(IDBObjectStore.prototype, "put", original);
       throw new DOMException("Simulated full storage", "QuotaExceededError");
     };
   });
