@@ -208,7 +208,7 @@ describe("splitter session ownership when replacing the frame scheduler", () => 
 });
 
 describe("floating session ownership when replacing the frame scheduler", () => {
-  it.each(["armed", "move", "resize"] as const)(
+  it.each(["armed", "move", "resize", "move with updated bounds"] as const)(
     "cancels %s manipulation and restores committed bounds",
     (phase) => {
       const first = manualFrames();
@@ -218,12 +218,18 @@ describe("floating session ownership when replacing the frame scheduler", () => 
       const onMove = vi.fn(() => ({ status: "unknown" as const }));
       const onResize = vi.fn(() => ({ status: "unknown" as const }));
 
-      function App({ scheduler }: { readonly scheduler: SurfaceFrameScheduler }) {
+      function App({
+        scheduler,
+        committedBounds = bounds,
+      }: {
+        readonly scheduler: SurfaceFrameScheduler;
+        readonly committedBounds?: typeof bounds;
+      }) {
         return (
           <FloatingSurfaceFrame
-            surface={surface}
-            bounds={bounds}
-            projectionRevision="0"
+            surface={{ ...surface, bounds: committedBounds }}
+            bounds={committedBounds}
+            projectionRevision={committedBounds === bounds ? "0" : "1"}
             title="Floating"
             active
             frontmost
@@ -267,12 +273,15 @@ describe("floating session ownership when replacing the frame scheduler", () => 
       fireEvent.pointerMove(source, { pointerId: 41, clientX: 540, clientY: 260 });
       expect(first.hasPendingFrame()).toBe(true);
 
-      view.rerender(<App scheduler={second.scheduler} />);
+      const updatedBounds = phase === "move with updated bounds" ? { ...bounds, y: 120 } : bounds;
+      const expectedCommitted =
+        phase === "move with updated bounds" ? ["100px", "120px", "320px", "240px"] : committed;
+      view.rerender(<App scheduler={second.scheduler} committedBounds={updatedBounds} />);
 
       expect(first.hasPendingFrame()).toBe(false);
       expect(source.hasPointerCapture(41)).toBe(false);
       expect(frame.dataset.floatingManipulation).toBe("idle");
-      expect(geometry()).toEqual(committed);
+      expect(geometry()).toEqual(expectedCommitted);
       act(() => first.flush());
       fireEvent.pointerUp(source, { pointerId: 41, clientX: 540, clientY: 260 });
       expect(onMove).not.toHaveBeenCalled();
@@ -283,11 +292,11 @@ describe("floating session ownership when replacing the frame scheduler", () => 
       fireEvent.pointerMove(source, { pointerId: 42, clientX: 500, clientY: 240 });
       expect(second.hasPendingFrame()).toBe(true);
       act(() => second.flush());
-      expect(geometry()).not.toEqual(committed);
+      expect(geometry()).not.toEqual(expectedCommitted);
       fireEvent.pointerCancel(source, { pointerId: 42 });
       expect(source.hasPointerCapture(42)).toBe(false);
       expect(frame.dataset.floatingManipulation).toBe("idle");
-      expect(geometry()).toEqual(committed);
+      expect(geometry()).toEqual(expectedCommitted);
       expect(onMove).not.toHaveBeenCalled();
       expect(onResize).not.toHaveBeenCalled();
       view.unmount();
