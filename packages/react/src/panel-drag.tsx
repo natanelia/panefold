@@ -37,10 +37,7 @@ import {
   type TabReorderShift,
   type TabStripOrientation,
 } from "./tab-reorder";
-import {
-  ENGLISH_WORKSPACE_MESSAGES,
-  type ResolvedWorkspaceInteractionMessages,
-} from "./messages";
+import { ENGLISH_WORKSPACE_MESSAGES, type ResolvedWorkspaceInteractionMessages } from "./messages";
 import type {
   WorkspaceDirection,
   WorkspaceDropBehavior,

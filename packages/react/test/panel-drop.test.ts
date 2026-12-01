@@ -323,10 +323,21 @@ describe("editor-style planned panel destinations", () => {
   it("defers only edge plans, resolves hits once, and preserves eager results", () => {
     const eager = vi.fn(exactFixturePlanner);
     const deferred = vi.fn(exactFixturePlanner);
-    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] = [];
+    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
     const centers = createPanelDropCandidates(
-      projection, layout, "alpha", "ltr", undefined, undefined, undefined, undefined, eager,
-      {}, undefined, { planner: deferred, candidates: edges },
+      projection,
+      layout,
+      "alpha",
+      "ltr",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      eager,
+      {},
+      undefined,
+      { planner: deferred, candidates: edges },
     );
     expect(centers.map((candidate) => candidate.id)).toEqual(["center:right-node"]);
     expect(eager).toHaveBeenCalledTimes(1);
@@ -334,7 +345,9 @@ describe("editor-style planned panel destinations", () => {
     expect(deferred).not.toHaveBeenCalled();
     const targets = [...centers, ...edges];
     expect(hitTestPanelDropCandidates(targets, { inline: 600, block: 170 })).toBe(centers[0]);
-    expect(hitTestPanelDropCandidates(targets, { inline: 401, block: 170 }, false)).toBe(centers[0]);
+    expect(hitTestPanelDropCandidates(targets, { inline: 401, block: 170 }, false)).toBe(
+      centers[0],
+    );
     expect(deferred).not.toHaveBeenCalled();
     const point = { inline: 401, block: 170 };
     const hit = hitTestPanelDropCandidates(targets, point);
@@ -343,7 +356,15 @@ describe("editor-style planned panel destinations", () => {
     expect(deferred).toHaveBeenCalledTimes(1);
 
     const reference = createPanelDropCandidates(
-      projection, layout, "alpha", "ltr", undefined, undefined, undefined, undefined, exactFixturePlanner,
+      projection,
+      layout,
+      "alpha",
+      "ltr",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      exactFixturePlanner,
     );
     for (const inline of [1, 190, 390, 401, 460, 600, 799]) {
       for (const block of [21, 170, 319]) {
@@ -358,10 +379,21 @@ describe("editor-style planned panel destinations", () => {
 
   it("caches rejected edge hits and never falls back to the center action", () => {
     const deferred = vi.fn(() => undefined);
-    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] = [];
+    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
     const centers = createPanelDropCandidates(
-      projection, layout, "alpha", "ltr", undefined, undefined, undefined, undefined,
-      exactFixturePlanner, {}, undefined, { planner: deferred, candidates: edges },
+      projection,
+      layout,
+      "alpha",
+      "ltr",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      exactFixturePlanner,
+      {},
+      undefined,
+      { planner: deferred, candidates: edges },
     );
     const targets = [...centers, ...edges];
     const point = { inline: 401, block: 170 };

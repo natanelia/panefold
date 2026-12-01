@@ -129,3 +129,78 @@ describe("drag session ownership when replacing the frame scheduler", () => {
     );
   }
 });
+
+describe("splitter session ownership when replacing the frame scheduler", () => {
+  it.each(["armed", "separator", "live"] as const)(
+    "cancels %s resize without committing and allows another gesture",
+    (phase) => {
+      const workspace = createWorkspace({ initialSnapshot: modelFixture() });
+      const first = manualFrames();
+      const second = manualFrames();
+      const initial = workspace.getSnapshot();
+      function App({ scheduler }: { readonly scheduler: SurfaceFrameScheduler }) {
+        return (
+          <WorkspaceProvider workspace={workspace}>
+            <WorkspaceSurface
+              panels={panels}
+              layoutBounds={modelBounds}
+              workspaceLabel="Resize workspace"
+              motion="off"
+              resizePreviewMode={phase === "live" ? "live" : "separator"}
+              frameScheduler={scheduler}
+            />
+          </WorkspaceProvider>
+        );
+      }
+      try {
+        const view = render(<App scheduler={first.scheduler} />);
+        const splitter = screen.getByRole("separator");
+        const marker = view.container.querySelector<HTMLDivElement>(
+          "[data-workspace-resize-preview]",
+        );
+        if (!marker) throw new Error("Missing resize preview");
+        const initialPosition = splitter.dataset.inlineStart;
+        installPointerCapture(splitter);
+
+        fireEvent.pointerDown(splitter, { button: 0, pointerId: 31, clientX: 420, clientY: 200 });
+        expect(splitter.dataset.resizeState).not.toBe("idle");
+        expect(splitter.hasPointerCapture(31)).toBe(true);
+        if (phase !== "armed") {
+          fireEvent.pointerMove(splitter, { pointerId: 31, clientX: 620, clientY: 200 });
+          act(() => first.flush());
+          expect(splitter.dataset.resizeState).toBe("resizing");
+          if (phase === "separator") {
+            expect(marker.hidden).toBe(false);
+          } else {
+            expect(splitter.dataset.inlineStart).not.toBe(initialPosition);
+          }
+        }
+        fireEvent.pointerMove(splitter, { pointerId: 31, clientX: 650, clientY: 200 });
+        expect(first.hasPendingFrame()).toBe(true);
+
+        view.rerender(<App scheduler={second.scheduler} />);
+
+        expect(first.hasPendingFrame()).toBe(false);
+        expect(splitter.hasPointerCapture(31)).toBe(false);
+        expect({
+          state: splitter.dataset.resizeState,
+          markerHidden: marker.hidden,
+          position: splitter.dataset.inlineStart,
+        }).toEqual({ state: "idle", markerHidden: true, position: initialPosition });
+        act(() => first.flush());
+        fireEvent.pointerUp(splitter, { pointerId: 31, clientX: 650, clientY: 200 });
+        expect(workspace.getSnapshot()).toBe(initial);
+
+        fireEvent.pointerDown(splitter, { button: 0, pointerId: 32, clientX: 420, clientY: 200 });
+        expect(splitter.dataset.resizeState).not.toBe("idle");
+        expect(splitter.hasPointerCapture(32)).toBe(true);
+        fireEvent.pointerCancel(splitter, { pointerId: 32 });
+        expect(splitter.dataset.resizeState).toBe("idle");
+        expect(workspace.getSnapshot()).toBe(initial);
+        view.unmount();
+      } finally {
+        workspace.dispose();
+      }
+    },
+  );
+});

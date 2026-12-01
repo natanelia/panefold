@@ -236,7 +236,9 @@ describe("model-backed React integration", () => {
         captureDeferredTabDropPlanner(required(custom.commands.planPanelTabDrop)),
       ).toBeUndefined();
       for (const binding of [session, custom, customEdge]) {
-        expect(captureDeferredTabDropPlanner(required(binding.commands.planPanelDrop))).toBeUndefined();
+        expect(
+          captureDeferredTabDropPlanner(required(binding.commands.planPanelDrop)),
+        ).toBeUndefined();
       }
       const standalone = createModelWorkspaceCommands(() => session.runtime.getSnapshot());
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelTabDrop))).toBeUndefined();

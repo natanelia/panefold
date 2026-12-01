@@ -249,7 +249,14 @@ export function createPanelDropCandidates<TCommand = unknown>(
       };
       const edge = target.edge;
       const resolve = (planner: typeof planDrop): PanelDropCandidate<TCommand> | undefined => {
-        const plan = planPanelDrop(planner, request, rect, layout, splitterSize, targetSurfaceBounds);
+        const plan = planPanelDrop(
+          planner,
+          request,
+          rect,
+          layout,
+          splitterSize,
+          targetSurfaceBounds,
+        );
         if (plan === undefined) return undefined;
         return {
           ...geometry,
