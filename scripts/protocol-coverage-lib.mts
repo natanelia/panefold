@@ -1,21 +1,89 @@
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { URL } from "node:url";
+import assert from "node:assert/strict";
+import { revision } from "../packages/model/dist/index.js";
 
 import {
   PROTOCOL_ACTOR_CATALOG,
   PROTOCOL_COVERAGE_CONTRACT,
+  type ProtocolCoverageContractEntry,
+  type ProtocolCoverageObligation,
+  type ProtocolCoverageTimeoutScenario,
+  type ProtocolIdentity,
+  type WorkspaceProtocolKind,
 } from "../packages/protocol/dist/index.js";
 import * as protocolXstate from "../packages/protocol-xstate/dist/index.js";
 
 const requireFromProtocolPackage = createRequire(
   new URL("../packages/protocol-xstate/package.json", import.meta.url),
 );
-const { createActor } = requireFromProtocolPackage("xstate");
+// The coverage runner intentionally sends synthetic and impossible events to
+// heterogeneous machines. Keep the dynamic XState boundary structural, with
+// precise graph, snapshot and inspection contracts, rather than widening
+// the production actor event types.
+interface CoverageTransition {
+  readonly source: { readonly key: string };
+  readonly target?: readonly { readonly key: string }[] | undefined;
+  readonly eventType: string;
+  readonly guard?: unknown;
+}
+interface CoverageStateNode {
+  readonly key: string;
+  readonly transitions: ReadonlyMap<string, readonly CoverageTransition[]>;
+  readonly always?: readonly CoverageTransition[] | undefined;
+}
+interface CoverageMachine {
+  readonly id: string;
+  readonly root: { readonly states: Readonly<Record<string, CoverageStateNode>> };
+}
+interface CoverageSnapshot {
+  readonly status: string;
+  readonly value: unknown;
+  readonly context: unknown;
+}
+type CoverageEvent = Readonly<{ type: string } & Record<string, unknown>>;
+type CoverageInput = Readonly<Record<string, unknown>>;
+interface CoverageSample {
+  readonly id: string;
+  readonly event: CoverageEvent;
+}
+interface CoverageDefinition {
+  readonly machine: CoverageMachine;
+  readonly inputs: readonly CoverageInput[];
+  readonly samples: readonly CoverageSample[];
+  readonly witnesses: readonly CoverageSample[];
+  readonly deadlineInput: CoverageInput | undefined;
+}
+interface CoverageActor {
+  start(): unknown;
+  stop(): unknown;
+  send(event: CoverageEvent): unknown;
+  getPersistedSnapshot(): CoverageSnapshot;
+  getSnapshot(): protocolXstate.ProtocolActorSnapshot;
+}
+interface CoverageActorOptions {
+  readonly input: CoverageInput;
+  readonly snapshot?: CoverageSnapshot;
+  readonly inspect?: (event: { readonly type: string; readonly _transitions?: readonly CoverageTransition[] }) => void;
+}
+const xstate: unknown = requireFromProtocolPackage("xstate");
+assert.ok(typeof xstate === "object" && xstate !== null && "createActor" in xstate && typeof xstate.createActor === "function");
+const createActor = xstate.createActor as (machine: CoverageMachine, options: CoverageActorOptions) => CoverageActor;
+function at<T>(values: readonly T[], index: number): T {
+  const value = values[index];
+  if (value === undefined) throw new Error(`Missing coverage entry at index ${String(index)}`);
+  return value;
+}
+function captureTransitions(selected: CoverageTransition[], inspection: Parameters<NonNullable<CoverageActorOptions["inspect"]>>[0]): void {
+  if (inspection.type !== "@xstate.microstep") return;
+  assert.ok(Array.isArray(inspection._transitions), "Microstep must expose its selected transitions");
+  selected.push(...inspection._transitions);
+}
 const MAX_SNAPSHOTS_PER_PROTOCOL_INPUT = 1_000;
 const MAX_EXPLORED_SNAPSHOTS = 20_000;
 
-const machineDefinitions = Object.freeze({
+const machineDefinitions: Readonly<Record<WorkspaceProtocolKind, CoverageDefinition>> = Object.freeze({
   drag: definition(protocolXstate.dragMachine, [{}], dragSamples()),
   "splitter-resize": definition(protocolXstate.resizeMachine, [{}], resizeSamples()),
   "floating-manipulation": definition(
@@ -54,8 +122,8 @@ const machineDefinitions = Object.freeze({
 });
 
 export function runProtocolCoverage() {
-  const protocols = Object.entries(machineDefinitions).map(([kind, machineDefinition]) =>
-    coverProtocol(kind, machineDefinition),
+  const protocols = (Object.keys(machineDefinitions) as WorkspaceProtocolKind[]).map((kind) =>
+    coverProtocol(kind, machineDefinitions[kind]),
   );
   const totals = sumProtocolTotals(protocols);
   if (totals.exploredSnapshots > MAX_EXPLORED_SNAPSHOTS) {
@@ -66,8 +134,8 @@ export function runProtocolCoverage() {
   return { protocols, totals };
 }
 
-export function canonicalMachineGraph(machine) {
-  const rows = [];
+export function canonicalMachineGraph(machine: CoverageMachine) {
+  const rows: string[] = [];
   for (const [state, stateNode] of Object.entries(machine.root.states)) {
     for (const [eventType, transitions] of stateNode.transitions) {
       transitions.forEach((transition, branch) => {
@@ -81,7 +149,7 @@ export function canonicalMachineGraph(machine) {
   return Object.freeze(rows);
 }
 
-function coverProtocol(kind, machineDefinition) {
+function coverProtocol(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition) {
   const { machine, inputs, samples } = machineDefinition;
   const contract = PROTOCOL_COVERAGE_CONTRACT[kind];
   if (contract === undefined) throw new Error(`Missing protocol coverage contract for ${kind}`);
@@ -101,11 +169,11 @@ function coverProtocol(kind, machineDefinition) {
     throw new Error(`${kind} guarded transition count changed`);
   }
 
-  const coveredTransitions = new Set();
-  const reachedStates = new Set();
-  const guardPasses = new Set();
-  const guardRejections = new Set();
-  const consideredWitnesses = new Set();
+  const coveredTransitions = new Set<string>();
+  const reachedStates = new Set<string>();
+  const guardPasses = new Set<string>();
+  const guardRejections = new Set<string>();
+  const consideredWitnesses = new Set<string>();
   let exploredSnapshots = 0;
   let impossibleEventChecks = 0;
 
@@ -124,7 +192,7 @@ function coverProtocol(kind, machineDefinition) {
           `${kind} exceeded the ${String(MAX_SNAPSHOTS_PER_PROTOCOL_INPUT)}-snapshot per-input budget`,
         );
       }
-      const snapshot = queue[cursor];
+      const snapshot = at(queue, cursor);
       exploredSnapshots += 1;
       for (const sample of samples) {
         const observation = executeSample(machine, input, snapshot, sample, graph);
@@ -189,7 +257,7 @@ function coverProtocol(kind, machineDefinition) {
   });
 }
 
-function executeSample(machine, input, snapshot, sample, graph) {
+function executeSample(machine: CoverageMachine, input: CoverageInput, snapshot: CoverageSnapshot, sample: CoverageSample, graph: ReturnType<typeof inspectMachineGraph>) {
   if (snapshot.status === "done" || snapshot.status === "stopped" || snapshot.status === "error") {
     return {
       snapshot,
@@ -201,13 +269,11 @@ function executeSample(machine, input, snapshot, sample, graph) {
       witnessSelected: false,
     };
   }
-  const selected = [];
+  const selected: CoverageTransition[] = [];
   const actor = createActor(machine, {
     input,
     snapshot,
-    inspect: (inspection) => {
-      if (inspection.type === "@xstate.microstep") selected.push(...inspection._transitions);
-    },
+    inspect: (inspection) => captureTransitions(selected, inspection),
   });
   actor.start();
   const sourceState = stateValue(snapshot.value);
@@ -215,11 +281,11 @@ function executeSample(machine, input, snapshot, sample, graph) {
   const nextSnapshot = actor.getPersistedSnapshot();
   actor.stop();
 
-  const selectedIds = selected.map((transition) => graph.idByTransition.get(transition));
-  if (selectedIds.some((id) => id === undefined)) {
-    throw new Error(`Coverage observed an unknown transition for ${machine.id}`);
-  }
-  const selectedTransitionIds = selectedIds;
+  const selectedTransitionIds = selected.map((transition) => {
+    const id = graph.idByTransition.get(transition);
+    if (id === undefined) throw new Error(`Coverage observed an unknown transition for ${machine.id}`);
+    return id;
+  });
   const sourceNode = machine.root.states[sourceState];
   const matching = sourceNode?.transitions.get(sample.event.type) ?? [];
   const selectedEventTransition = selected.find(
@@ -230,7 +296,7 @@ function executeSample(machine, input, snapshot, sample, graph) {
   const guardPasses = [];
   const guardRejections = [];
   for (let index = 0; index < matching.length; index += 1) {
-    const transition = matching[index];
+    const transition = at(matching, index);
     if (transition.guard === undefined) continue;
     const id = graph.idByTransition.get(transition);
     if (id === undefined) throw new Error(`Missing guarded transition ID for ${machine.id}`);
@@ -251,7 +317,7 @@ function executeSample(machine, input, snapshot, sample, graph) {
   };
 }
 
-function coverDeadline(kind, machineDefinition, contract, graph) {
+function coverDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, contract: ProtocolCoverageContractEntry, graph: ReturnType<typeof inspectMachineGraph>) {
   const primary = contract.timeoutScenarios.map((scenario) =>
     runDeadlineScenario(kind, machineDefinition, scenario, graph),
   );
@@ -259,11 +325,11 @@ function coverDeadline(kind, machineDefinition, contract, graph) {
     runDeadlineScenario(kind, machineDefinition, scenario, graph),
   );
   const replayMatches = primary.map(
-    (result, index) => JSON.stringify(result.outcome) === JSON.stringify(replay[index].outcome),
+    (result, index) => JSON.stringify(result.outcome) === JSON.stringify(at(replay, index).outcome),
   );
   const coveredIds = contract.timeoutScenarios
     .filter(
-      (scenario, index) => primary[index].covered && replay[index].covered && replayMatches[index],
+      (scenario, index) => at(primary, index).covered && at(replay, index).covered && at(replayMatches, index),
     )
     .map((scenario) => scenario.id);
   const coveredIdSet = new Set(coveredIds);
@@ -305,28 +371,26 @@ function coverDeadline(kind, machineDefinition, contract, graph) {
   };
 }
 
-function runDeadlineScenario(kind, machineDefinition, scenario, graph) {
+function runDeadlineScenario(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, scenario: ProtocolCoverageTimeoutScenario, graph: ReturnType<typeof inspectMachineGraph>) {
   const scheduler = new DeterministicScheduler();
   const parent = new globalThis.AbortController();
-  const input = machineDefinition.deadlineInput ?? machineDefinition.inputs[0];
-  const selected = [];
+  const input = machineDefinition.deadlineInput ?? at(machineDefinition.inputs, 0);
+  const selected: CoverageTransition[] = [];
   const raw = createActor(machineDefinition.machine, {
     input,
-    inspect: (inspection) => {
-      if (inspection.type === "@xstate.microstep") selected.push(...inspection._transitions);
-    },
+    inspect: (inspection) => captureTransitions(selected, inspection),
   });
   const port = {
     start: () => raw.start(),
     stop: () => raw.stop(),
-    send: (event) => raw.send(event),
+    send: (event: CoverageEvent) => raw.send(event),
     getSnapshot: () => raw.getSnapshot(),
   };
-  const identity = {
+  const identity: ProtocolIdentity = {
     protocolId: `coverage:${kind}`,
     kind,
-    baseRevision: 0,
-    coordinatorEpoch: kind === "coordinator-election" ? 1 : undefined,
+    baseRevision: revision(0),
+    ...(kind === "coordinator-election" ? { coordinatorEpoch: 1 } : {}),
     transactionId: `coverage:${kind}:transaction`,
   };
   const deadlineSample = sampleById(machineDefinition.witnesses, scenario.eventWitness);
@@ -420,11 +484,11 @@ function runDeadlineScenario(kind, machineDefinition, scenario, graph) {
   };
 }
 
-function runCancelledDeadline(kind, machineDefinition, scenario) {
+function runCancelledDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, scenario: ProtocolCoverageTimeoutScenario | undefined) {
   if (scenario === undefined) throw new Error(`${kind} has no deadline scenario to cancel`);
   const scheduler = new DeterministicScheduler();
   const parent = new globalThis.AbortController();
-  const input = machineDefinition.deadlineInput ?? machineDefinition.inputs[0];
+  const input = machineDefinition.deadlineInput ?? at(machineDefinition.inputs, 0);
   const raw = createActor(machineDefinition.machine, { input });
   let stopCount = 0;
   const port = {
@@ -433,14 +497,14 @@ function runCancelledDeadline(kind, machineDefinition, scenario) {
       stopCount += 1;
       raw.stop();
     },
-    send: (event) => raw.send(event),
+    send: (event: CoverageEvent) => raw.send(event),
     getSnapshot: () => raw.getSnapshot(),
   };
-  const identity = {
+  const identity: ProtocolIdentity = {
     protocolId: `coverage:${kind}`,
     kind,
-    baseRevision: 0,
-    coordinatorEpoch: kind === "coordinator-election" ? 1 : undefined,
+    baseRevision: revision(0),
+    ...(kind === "coordinator-election" ? { coordinatorEpoch: 1 } : {}),
     transactionId: `coverage:${kind}:transaction`,
   };
   const deadlineSample = sampleById(machineDefinition.witnesses, scenario.eventWitness);
@@ -487,7 +551,7 @@ function runCancelledDeadline(kind, machineDefinition, scenario) {
   };
 }
 
-function expectedDeadlineTransition(machine, scenario, event) {
+function expectedDeadlineTransition(machine: CoverageMachine, scenario: ProtocolCoverageTimeoutScenario, event: CoverageEvent) {
   const sourceNode = machine.root.states[scenario.sourceState];
   if (sourceNode === undefined) {
     throw new Error(
@@ -504,10 +568,10 @@ function expectedDeadlineTransition(machine, scenario, event) {
       `${machine.id}:${scenario.id} expected one ${event.type} transition from ${scenario.sourceState} to ${scenario.expectedState}, found ${String(expected.length)}`,
     );
   }
-  return expected[0];
+  return at(expected, 0);
 }
 
-function sumResults(results, key) {
+function sumResults(results: readonly Pick<ReturnType<typeof runDeadlineScenario>, "scheduled" | "fired" | "cancelled" | "pending">[], key: "scheduled" | "fired" | "cancelled" | "pending") {
   return results.reduce((total, result) => total + result[key], 0);
 }
 
@@ -515,7 +579,7 @@ class DeterministicScheduler {
   #time = 0;
   #nextHandle = 0;
   #nextOrder = 0;
-  #timers = new Map();
+  #timers = new Map<number, { at: number; order: number; callback: () => void }>();
   scheduled = 0;
   fired = 0;
   cancelled = 0;
@@ -524,7 +588,7 @@ class DeterministicScheduler {
     return this.#time;
   }
 
-  setTimeout(callback, delayMs) {
+  setTimeout(callback: () => void, delayMs: number) {
     const handle = this.#nextHandle++;
     this.#timers.set(handle, {
       at: this.#time + delayMs,
@@ -535,8 +599,8 @@ class DeterministicScheduler {
     return handle;
   }
 
-  clearTimeout(handle) {
-    if (this.#timers.delete(handle)) {
+  clearTimeout(handle: unknown) {
+    if (typeof handle === "number" && this.#timers.delete(handle)) {
       this.cancelled += 1;
     }
   }
@@ -545,7 +609,7 @@ class DeterministicScheduler {
     return this.#timers.size;
   }
 
-  advanceTo(time) {
+  advanceTo(time: number) {
     if (!Number.isSafeInteger(time) || time < this.#time) throw new RangeError("Invalid time");
     while (true) {
       const due = [...this.#timers.entries()]
@@ -562,11 +626,11 @@ class DeterministicScheduler {
   }
 }
 
-function inspectMachineGraph(kind, machine) {
+function inspectMachineGraph(kind: WorkspaceProtocolKind, machine: CoverageMachine) {
   const rows = canonicalMachineGraph(machine);
-  const ids = [];
-  const guardedIds = new Set();
-  const idByTransition = new WeakMap();
+  const ids: string[] = [];
+  const guardedIds = new Set<string>();
+  const idByTransition = new WeakMap<CoverageTransition, string>();
   for (const [state, stateNode] of Object.entries(machine.root.states)) {
     for (const [eventType, transitions] of stateNode.transitions) {
       transitions.forEach((transition, branch) => {
@@ -586,12 +650,12 @@ function inspectMachineGraph(kind, machine) {
   return { rows, ids: Object.freeze(ids), guardedIds, idByTransition };
 }
 
-function summarizeObligations(documented, witnesses) {
+function summarizeObligations(documented: readonly ProtocolCoverageObligation[], witnesses: ReadonlySet<string>) {
   const rows = documented.map((obligation) => ({
     ...obligation,
     covered: witnesses.has(obligation.witness),
   }));
-  const byKind = {};
+  const byKind: Record<string, { readonly documented: number; readonly covered: number }> = {};
   for (const kind of [
     "adversarial",
     "interruption",
@@ -614,7 +678,7 @@ function summarizeObligations(documented, witnesses) {
   });
 }
 
-function exactCoverage(documented, machine, covered, missing, unexpected) {
+function exactCoverage(documented: readonly string[], machine: readonly string[], covered: readonly string[], missing: readonly string[], unexpected: readonly string[]) {
   return Object.freeze({
     documented: documented.length,
     machine: machine.length,
@@ -625,7 +689,7 @@ function exactCoverage(documented, machine, covered, missing, unexpected) {
   });
 }
 
-function sumProtocolTotals(protocols) {
+function sumProtocolTotals(protocols: readonly ReturnType<typeof coverProtocol>[]) {
   const totals = {
     protocols: protocols.length,
     documentedStates: 0,
@@ -672,7 +736,7 @@ function sumProtocolTotals(protocols) {
   return Object.freeze(totals);
 }
 
-function assertCatalogParity(kind, contract) {
+function assertCatalogParity(kind: WorkspaceProtocolKind, contract: ProtocolCoverageContractEntry) {
   const descriptor = PROTOCOL_ACTOR_CATALOG[kind];
   const documentedAdversarial = contract.obligations
     .filter((obligation) => obligation.kind === "adversarial")
@@ -687,7 +751,7 @@ function assertCatalogParity(kind, contract) {
   }
 }
 
-function definition(machine, inputs, samples, options = {}) {
+function definition(machine: CoverageMachine, inputs: readonly CoverageInput[], samples: readonly CoverageSample[], options: { readonly deadlineSamples?: readonly CoverageSample[]; readonly deadlineInput?: CoverageInput } = {}): CoverageDefinition {
   const traversalSamples = Object.freeze([
     ...samples,
     sample("impossible:event-ignored", { type: "__PANEFOLD_IMPOSSIBLE__" }),
@@ -706,37 +770,39 @@ function definition(machine, inputs, samples, options = {}) {
   });
 }
 
-function sample(id, event) {
+function sample(id: string, event: CoverageEvent): CoverageSample {
   return Object.freeze({ id, event: Object.freeze(event) });
 }
 
-function sampleById(samples, id) {
+function sampleById(samples: readonly CoverageSample[], id: string) {
   const found = samples.find((candidate) => candidate.id === id);
   if (found === undefined) throw new Error(`Missing protocol coverage sample ${id}`);
   return found;
 }
 
-function canonicalTransitionRow(state, eventType, branch, transition) {
+function canonicalTransitionRow(state: string, eventType: string, branch: number, transition: CoverageTransition) {
   const targets = transition.target?.map((target) => target.key).join("+") ?? state;
-  const guard =
-    typeof transition.guard === "string" ? transition.guard : (transition.guard?.type ?? "");
+  const rawGuard = transition.guard;
+  const guard = typeof rawGuard === "string" ? rawGuard :
+    (rawGuard !== null && (typeof rawGuard === "object" || typeof rawGuard === "function") && "type" in rawGuard ? rawGuard.type ?? "" : "");
+  assert.equal(typeof guard, "string", "Unexpected guard type in machine graph");
   return `${state}|${eventType}|${String(branch)}|${targets}|${guard}`;
 }
 
-function transitionId(kind, state, eventType, branch) {
+function transitionId(kind: WorkspaceProtocolKind, state: string, eventType: string, branch: number) {
   return `${kind}:${state}:${eventType}:${String(branch)}`;
 }
 
-function stateValue(value) {
+function stateValue(value: unknown) {
   if (typeof value !== "string") throw new Error("Coverage runner expects flat protocol states");
   return value;
 }
 
-function snapshotKey(snapshot) {
+function snapshotKey(snapshot: CoverageSnapshot) {
   return JSON.stringify(normalizeSnapshot(snapshot));
 }
 
-function normalizeSnapshot(snapshot) {
+function normalizeSnapshot(snapshot: CoverageSnapshot) {
   return {
     status: snapshot.status,
     value: snapshot.value,
@@ -744,11 +810,11 @@ function normalizeSnapshot(snapshot) {
   };
 }
 
-function sameSet(left, right) {
+function sameSet(left: readonly string[], right: readonly string[]) {
   return left.length === right.length && left.every((value) => right.includes(value));
 }
 
-function sha256(value) {
+function sha256(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
@@ -1113,10 +1179,10 @@ function electionSamples() {
   ];
 }
 
-function point(x, y) {
+function point(x: number, y: number) {
   return { x, y };
 }
 
-function rectangle(x, y, width, height) {
+function rectangle(x: number, y: number, width: number, height: number) {
   return { x, y, width, height };
 }
