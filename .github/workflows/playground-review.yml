@@ -1,15 +1,8 @@
 name: Touch playground review
 
 on:
-  pull_request:
-    paths:
-      - "apps/demo/src/**"
-      - "apps/site/**"
-      - "packages/react/**"
-      - "e2e/**"
-      - "site-e2e/**"
-      - "scripts/record-preview-evidence.mjs"
-      - ".github/workflows/playground-review.yml"
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,8 +23,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Include the PR merge commit's parents for the changed-path comparison.
+          fetch-depth: 2
           persist-credentials: false
+      - name: Determine whether to collect conformance evidence
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          evidence=false
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            evidence=true
+          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
+            # A missing base or failed diff must conservatively run the full review.
+            if ! git diff --quiet "$BASE_SHA" HEAD -- apps packages e2e site-e2e \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml vitest.config.ts \
+              playwright.config.ts playwright.site.config.ts \
+              scripts/record-preview-evidence.mjs scripts/run-protocol-coverage.mjs \
+              scripts/verify-protocol-coverage.mjs .github/workflows/playground-review.yml; then
+              evidence=true
+            fi
+          fi
+          echo "evidence=$evidence" >> "$GITHUB_OUTPUT"
       - name: Preserve the reviewed source
+        if: steps.scope.outputs.evidence == 'true'
         run: |
           mkdir -p artifacts
           git archive --format=tar.gz HEAD -o artifacts/review-source.tar.gz
@@ -43,32 +59,56 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Run standard reference browser tests
+        if: steps.scope.outputs.evidence != 'true'
+        run: pnpm test:e2e
+      - name: Run standard site browser tests
+        if: steps.scope.outputs.evidence != 'true'
+        run: pnpm test:site:e2e
       - name: Test the actual phone interactions without retries
+        if: steps.scope.outputs.evidence == 'true' && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-touch-review'))
         run: |
           pnpm exec playwright test e2e/touch-playground-ux.spec.ts e2e/touch-tap-diagnostic.spec.ts --workers=1 --retries=0 --reporter=json --output=artifacts/phone-results > artifacts/phone-browser.json
       - name: Run full unit and application suites
+        if: steps.scope.outputs.evidence == 'true'
         run: |
           pnpm build:packages
           pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json
           pnpm --filter @panefold/demo test
           pnpm --filter @panefold/site test
       - name: Run all reference browser tests without retries
+        if: steps.scope.outputs.evidence == 'true'
         run: pnpm exec playwright test --workers=2 --retries=0 --reporter=json > artifacts/preview-browser.json
       - name: Test the site and embedded playground
+        if: steps.scope.outputs.evidence == 'true'
         run: pnpm exec playwright test --config playwright.site.config.ts --workers=2 --retries=0 --reporter=json --output=artifacts/site-results > artifacts/site-browser.json
       - name: Export freshly executed evidence for review
+        if: steps.scope.outputs.evidence == 'true'
         run: |
           pnpm performance:smoke > artifacts/preview-node-smoke.json
           node scripts/record-preview-evidence.mjs
           pnpm exec oxfmt conformance/results docs/CONFORMANCE.md
+          # Dependency upgrades invalidate protocol coverage as well as browser evidence.
+          pnpm protocol:coverage:generate
           pnpm conformance:data:generate
           mkdir -p artifacts/generated/conformance/results artifacts/generated/docs
           cp conformance/results/*-2026-09-26.json artifacts/generated/conformance/results/
+          cp conformance/results/protocol-state-machine-coverage-2026-08-14.json artifacts/generated/conformance/results/
           cp conformance/evidence.json artifacts/generated/conformance/
           cp docs/CONFORMANCE.md artifacts/generated/docs/
           git diff --binary > artifacts/generated-evidence.patch
+      - name: Upload standard browser evidence
+        if: always() && steps.scope.outputs.evidence != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-evidence
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: warn
+          retention-days: 30
       - name: Retain screenshots, traces, and test reports
-        if: always()
+        if: always() && steps.scope.outputs.evidence == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: preview-executed-evidence

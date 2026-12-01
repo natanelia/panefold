@@ -4,9 +4,19 @@ on:
     paths:
       - "apps/demo/**"
       - "packages/**"
+      - "!packages/**/test/**"
+      - "!packages/**/README.md"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig*.json"
       - "audit-e2e/**"
       - "playwright.audit.config.ts"
       - ".github/workflows/playground-audit.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
@@ -67,7 +77,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [desktop-chromium, phone-chromium, phone-webkit, desktop-firefox]
+        # All four browser profiles already run against the local workbench.
+        # A single hosted profile verifies the deployed URL and asset delivery by default.
+        # Apply full-hosted-audit before a PR update to opt into the entire hosted matrix.
+        project: ${{ fromJSON(contains(github.event.pull_request.labels.*.name, 'full-hosted-audit') && '["desktop-chromium","phone-chromium","phone-webkit","desktop-firefox"]' || '["desktop-chromium"]') }}
     env:
       PREVIEW_NUMBER: ${{ github.event.pull_request.number }}
       PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
