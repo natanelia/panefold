@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "kind": "browser-profile-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T04:35:53.789Z",
+  "producedAt": "2026-12-01T07:08:14.162Z",
   "status": "passed",
   "runner": "Playwright",
   "command": "pnpm exec playwright test --reporter=json",
   "project": "chromium",
   "environment": {
-    "operatingSystem": "Linux 7.0.0-1018-aws x64",
+    "operatingSystem": "Linux 7.0.0-1020-azure x64",
     "node": "v24.22.3",
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 144,
-    "passed": 144,
+    "tests": 146,
+    "passed": 146,
     "skipped": 0,
     "failed": 0,
-    "durationMs": 100581.24399999999
+    "durationMs": 138238.36000000002
   },
   "tests": [
     {
@@ -651,6 +651,16 @@
       "ok": true
     },
     {
+      "file": "starter-tab-insertion.spec.ts",
+      "title": "canonical starter inserts a foreign tab before and undoes once",
+      "ok": true
+    },
+    {
+      "file": "starter-tab-insertion.spec.ts",
+      "title": "canonical starter inserts a foreign tab after and undoes once",
+      "ok": true
+    },
+    {
       "file": "touch-layout.spec.ts",
       "title": "native touch docks between groups in ltr, preserving the host and one undo step",
       "ok": true
@@ -743,8 +753,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "bb39ee8e824182b9df7fcfaf0ed3112792a02e346db76bf4d00cb7cc901464e1",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46576448950",
+    "sha256": "36a1b900b9d0e9d9df75274ffac1a11d9bcb4db5417da39357f3a81915c37e30",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46595248664",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -783,6 +793,7 @@
     "e2e/scaled-coordinates.spec.ts": "5a086a41e1494cca8ca29f6d3d2acdc9dae5df138e07ee16f492bc37136d0630",
     "e2e/splitter-accessibility.spec.ts": "a3d3b3695bb49d999e47c39d7673432c8b887d53012efbf2ef5bc85e2f0292de",
     "e2e/splitter-disabled.spec.ts": "bd08d36628c855cbeaab886ff04fb03dae46eb8900cfa610d2d028151de6fde4",
+    "e2e/starter-tab-insertion.spec.ts": "84e1d9d161e7126461587c9890eafa2378989897663c179b197163175d1b53a6",
     "e2e/touch-helpers.ts": "bf7072e192e7395fb26f23d2f172669a8790063f26c35a8442eb1d2c1d77c511",
     "e2e/touch-layout.spec.ts": "15a09005c8bcc752b1520d30b619c257912a60fa518066b5392a0c9853dc8eef",
     "e2e/touch-playground-operations.spec.ts": "d594a5a80b176d7be8c721d13546aede0b69e7ce72dea879d59498dc69123d5b",
@@ -816,6 +827,7 @@
     "packages/react/src/WorkspaceSurface.tsx": "a3bb381553235397da50b82acb5c9e9e603ca81299663afeb1fbd4e773de99b3",
     "packages/react/src/adapter.ts": "06ac67797c26fc7981ed3d770465eb97bb45edfe5d28a4d787322e75e84a1143",
     "packages/react/src/client-coordinates.ts": "a384a2a0a4728a0846673f9500a2f6068e7436b0acdfcd9060531d0165a3923f",
+    "packages/react/src/deferred-tab-drop.ts": "c68b067de053165661a37a29fafa06b2f6f15e4b9f7322a680d77206e55a45e7",
     "packages/react/src/drop-modifiers.ts": "542583898dfa7d121b0d91f51171df8a3db47a8e749422437da903372a60c6ee",
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
@@ -825,8 +837,8 @@
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
     "packages/react/src/messages.ts": "b6ddb245d6f42d3054c50c2eede24814261649ab3464e55131bed934cb09eb30",
-    "packages/react/src/model-adapter.ts": "2be5ef2f4d8518ed9686d219dbbcb707a3da36a7c7e3bf225956995695847813",
-    "packages/react/src/model.tsx": "0a6d5c99d8dcd1c9525ea1872c707998a07413afbc803dac244c9800ff93504f",
+    "packages/react/src/model-adapter.ts": "fd09208eb3954024064da8bc01da219bd0cb515b9b071457fbb5c30a6c03d317",
+    "packages/react/src/model.tsx": "fba7c989575fb852c160f0bae3ac77e98190823bce0463975e36b84d83768f3b",
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
@@ -836,7 +848,7 @@
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
     "packages/react/src/runtime-context.tsx": "5fff7bd46c33ba3f140cc7a0449e92e3795afdf65924220259740302e9361291",
     "packages/react/src/styles.css": "9f188b1a7b506887b3291b179a03611100d9eccdb783d01cc7df48c9204decd5",
-    "packages/react/src/tab-insertion.ts": "e611ecfe7cb4b0b9fb7e748a747f2584e35dbaa72111a907008f6dc6b11f1670",
+    "packages/react/src/tab-insertion.ts": "f8bdb33571090566d11c3320c76ff9fad771d60c40f71c9225552f57a75cd6dd",
     "packages/react/src/tab-reorder.ts": "c139803bc37c5f2c6fc6a17eb836784ff8d203b7bae8acebedcbf290cdabc599",
     "packages/react/src/types.ts": "57a6a85a949b64b1b7059b28b94a9a20c65b32a919de154671c8efe0ec6519eb",
     "packages/react/test/client-coordinates.test.ts": "71c0b6798cafc8ffee375e023652ad9dc9a6ef298587910edc2677fd9f5d9e99",
@@ -847,7 +859,7 @@
     "packages/react/test/floating-input.test.tsx": "86b232301fe85ab6f00a755197026e310ddc00e9b950fab299db818d6e2c6bfa",
     "packages/react/test/floating-interruption.test.tsx": "5d82e59712d1c91559f0927fbe3059f4cacf3092e58a6eddd59c54604bbdfd24",
     "packages/react/test/keyboard-policy.test.ts": "e49df04f68afd3169563de65c154c1c6077f6c91987a2cc62deb8687c03019a4",
-    "packages/react/test/model-adapter.test.ts": "acd32cb92b421b5a2a32b8a4e96593e0c184f2a5dc7ee9be0264075afd4721a3",
+    "packages/react/test/model-adapter.test.ts": "75487dbcb5bdc883689439ca41736523ae9fb8fc2e8ea4010f2f8e2b267bb46a",
     "packages/react/test/model-fixture.ts": "9fd3c285f89007849386489fd52353a50bceb310125c17d65fc6e32dcae70a58",
     "packages/react/test/model-hooks.test.tsx": "22cf7def1c3b15f28e3daa393fd6dbc40df716d65da22cd80e3bd65238207d53",
     "packages/react/test/model-surface.test.tsx": "b8e7c81df840378560618b039cfbfc486ae387bc1e364a077b2053e4ca6b5007",
@@ -856,7 +868,7 @@
     "packages/react/test/runtime-context.test.tsx": "3c159d45023564205deb47f61101ef3e031c0b7f78bd6d8484e5ab5e143e13ff",
     "packages/react/test/splitter-disabled.test.tsx": "bb6f127625e59fc2231bc693b6e2bf2d41da2fd6cc88f290088fe4d6aeb73754",
     "packages/react/test/splitter-interruption.test.tsx": "b31656bb2a197bb21b748c6dc9e8ced39f38ff6436c2c5c20f83253cd3bc73df",
-    "packages/react/test/tab-insertion.test.ts": "5c65997257abdca9b2605b13ed733bc9670991b962cd3096674d503f2ed77960",
+    "packages/react/test/tab-insertion.test.ts": "6c30fa24b09abba1798b950d6097ac4596e129e6d9fec77a839163479eaf72f0",
     "packages/react/test/touch-drop-policy.test.ts": "b58dba1e8cc540085ddde1e90538ccecbaaaef9a1fa519331d71399293d538f5",
     "packages/react/test/workspace-activity.test.tsx": "c50d61ce27aff6baec63626e3b6b858c4209ba68a8dccab9612c7fe38182230b",
     "packages/react/test/workspace-api.test.tsx": "527e6ea279952c80630bc8c87e58bd6adda2970bf8c5a377fd9bc27c3d8f8da6",
@@ -872,7 +884,7 @@
     "packages/surfaces/src/types.ts": "119ae61f47124f0d7bb4c9f2b74afd3fa5510f27cb3e928fe328590488b029e6",
     "playwright.config.ts": "1488b4ef7257ef5a6dc5505148550cbb6ed89e9488b2c9e39e874f15469cc245",
     "pnpm-lock.yaml": "6f188132c287b0b7a559b11ac5d247f28252d473cee2a6abd3468d64f92959ba",
-    "scripts/record-preview-evidence.mjs": "3c932406983bf2b57196c2592ab70322784cc3d06fd8a8a43898192976b127ad",
+    "scripts/record-preview-evidence.mjs": "11040dc49cbcc6711e2c97fbc6dde7562ed5836a63c192ab7c723a201e7e5f98",
     "site-e2e/developer-docs.spec.ts": "55230a7d0cc509d700254697cec3d4a74ec3b04cedec0a06987be7fc2354e153",
     "vitest.config.ts": "6f743b2639e8e091bdc454a4aaa6336a538b889e70af8814ee7d1f27c7a8769e"
   },
