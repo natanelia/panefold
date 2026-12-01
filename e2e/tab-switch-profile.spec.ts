@@ -105,7 +105,8 @@ for (const fixture of ["starter", "code"] as const) {
     for (let index = 0; index < measuredSwitches; index += 1) {
       await switchTab(index);
       await page.waitForFunction(
-        (count) => performance.getEntriesByName("pf-switch-second-frame", "measure").length === count,
+        (count) =>
+          performance.getEntriesByName("pf-switch-second-frame", "measure").length === count,
         index + 1,
       );
     }
