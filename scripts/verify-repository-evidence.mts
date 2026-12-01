@@ -26,7 +26,7 @@ interface SourceVerification {
 
 const SHA_256 = /^[a-f0-9]{64}$/u;
 
-const REQUIRED_RESULT_SOURCE_PATHS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+export const REQUIRED_RESULT_SOURCE_PATHS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   "independent-semantic-oracle-result": Object.freeze([
     "package.json",
     "pnpm-lock.yaml",
@@ -36,6 +36,8 @@ const REQUIRED_RESULT_SOURCE_PATHS: Readonly<Record<string, readonly string[]>> 
     "vitest.config.ts",
     "scripts/model-dist.d.ts",
     "scripts/run-independent-semantic-campaign.ts",
+    "scripts/record-independent-semantic-evidence.mts",
+    ".github/workflows/playground-review.yml",
     "packages/kernel-optimized/package.json",
     "packages/kernel-optimized/tsconfig.json",
     "packages/kernel-optimized/src/benchmark.ts",
