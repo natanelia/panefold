@@ -22,7 +22,15 @@ const OBLIGATION_KINDS = Object.freeze([
   "impossible-event",
 ]);
 
-const EXPECTED_PROTOCOL_COUNTS = Object.freeze({
+interface ProtocolCounts {
+  readonly states: number;
+  readonly transitions: number;
+  readonly guards: number;
+  readonly obligations: number;
+  readonly timeoutScenarios: number;
+}
+
+const EXPECTED_PROTOCOL_COUNTS: Readonly<Record<string, ProtocolCounts>> = Object.freeze({
   drag: Object.freeze({
     states: 7,
     transitions: 24,
@@ -176,7 +184,6 @@ export const PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS = Object.freeze([
   "scripts/protocol-coverage-lib.d.mts",
   "scripts/protocol-coverage-lib.mts",
   "scripts/run-protocol-coverage.mts",
-  "scripts/verify-protocol-coverage.d.mts",
   "scripts/verify-protocol-coverage.mts",
   "pnpm-lock.yaml",
 ]);
@@ -185,8 +192,8 @@ export const PROTOCOL_COVERAGE_SOURCE_DIGEST_PATHS = Object.freeze([
  * Performs semantic validation of the checked-in TST-003 result. Repository
  * source hashes are verified separately by verify-repository-evidence.mts.
  */
-export function verifyProtocolCoverageResult(result) {
-  const failures = [];
+export function verifyProtocolCoverageResult(result: unknown): string[] {
+  const failures: string[] = [];
   if (!isRecord(result)) return ["Protocol coverage result must be a JSON object."];
   if (result.schemaVersion !== 1) failures.push("Protocol coverage schemaVersion must be 1.");
   if (result.kind !== "protocol-state-machine-coverage") {
@@ -201,13 +208,13 @@ export function verifyProtocolCoverageResult(result) {
   }
   validateRunner(result.runner, failures);
 
-  const protocols = Array.isArray(result.protocols) ? result.protocols : [];
+  const protocols: unknown[] = Array.isArray(result.protocols) ? result.protocols : [];
   if (!Array.isArray(result.protocols))
     failures.push("Protocol coverage protocols must be an array.");
   const actualKinds = protocols
     .filter(isRecord)
     .map((protocol) => protocol.kind)
-    .filter((kind) => typeof kind === "string");
+    .filter((kind): kind is string => typeof kind === "string");
   if (!sameStringSet(actualKinds, PROTOCOL_KINDS)) {
     failures.push("Protocol coverage must contain each of the 12 protocol kinds exactly once.");
   }
@@ -215,7 +222,7 @@ export function verifyProtocolCoverageResult(result) {
     failures.push("Protocol coverage protocol kinds must be unique.");
   }
 
-  const sums = {
+  const sums: CoverageSums = {
     documentedStates: 0,
     machineStates: 0,
     reachableStates: 0,
@@ -311,7 +318,22 @@ export function verifyProtocolCoverageResult(result) {
   return failures;
 }
 
-function validateExactCoverage(value, label, sums, failures, keys) {
+type CoverageSums = { -readonly [K in keyof typeof EXPECTED_TOTALS]: number };
+
+interface CoverageKeys {
+  readonly expected: keyof CoverageSums;
+  readonly actual: keyof CoverageSums;
+  readonly covered: keyof CoverageSums;
+  readonly requiredCount: number | undefined;
+}
+
+function validateExactCoverage(
+  value: unknown,
+  label: string,
+  sums: CoverageSums,
+  failures: string[],
+  keys: CoverageKeys,
+): void {
   if (!isRecord(value)) {
     failures.push(`${label} must be an object.`);
     return;
@@ -333,13 +355,20 @@ function validateExactCoverage(value, label, sums, failures, keys) {
     failures.push(`${label}.documented must equal ${String(keys.requiredCount)}.`);
   }
   for (const listName of ["missing", "unexpected", "unreachable"]) {
-    if (!Array.isArray(value[listName]) || value[listName].length !== 0) {
+    const list = value[listName];
+    if (!Array.isArray(list) || list.length !== 0) {
       failures.push(`${label}.${listName} must be an empty array.`);
     }
   }
 }
 
-function validateGuardCoverage(value, label, sums, failures, requiredCount) {
+function validateGuardCoverage(
+  value: unknown,
+  label: string,
+  sums: CoverageSums,
+  failures: string[],
+  requiredCount: number | undefined,
+): void {
   if (!isRecord(value)) {
     failures.push(`${label} guards must be an object.`);
     return;
@@ -361,20 +390,21 @@ function validateGuardCoverage(value, label, sums, failures, requiredCount) {
     failures.push(`${label} guards.documented must equal ${String(requiredCount)}.`);
   }
   for (const listName of ["missingPass", "missingReject"]) {
-    if (!Array.isArray(value[listName]) || value[listName].length !== 0) {
+    const list = value[listName];
+    if (!Array.isArray(list) || list.length !== 0) {
       failures.push(`${label} guards.${listName} must be an empty array.`);
     }
   }
 }
 
 function validateObligations(
-  value,
-  label,
-  sums,
-  failures,
-  requiredCount,
-  requiredTimeoutScenarios,
-) {
+  value: unknown,
+  label: string,
+  sums: CoverageSums,
+  failures: string[],
+  requiredCount: number | undefined,
+  requiredTimeoutScenarios: number | undefined,
+): void {
   if (!isRecord(value)) {
     failures.push(`${label} obligations must be an object.`);
     return;
@@ -427,16 +457,14 @@ function validateObligations(
     const counts = byKind[kind];
     return (
       total +
-      (isRecord(counts) && nonNegativeInteger(counts.documented) !== undefined
-        ? counts.documented
-        : 0)
+      (isRecord(counts) ? (nonNegativeInteger(counts.documented) ?? 0) : 0)
     );
   }, 0);
   const byKindCovered = OBLIGATION_KINDS.reduce((total, kind) => {
     const counts = byKind[kind];
     return (
       total +
-      (isRecord(counts) && nonNegativeInteger(counts.covered) !== undefined ? counts.covered : 0)
+      (isRecord(counts) ? (nonNegativeInteger(counts.covered) ?? 0) : 0)
     );
   }, 0);
   if (documented !== undefined && documented !== byKindDocumented) {
@@ -447,7 +475,13 @@ function validateObligations(
   }
 }
 
-function validateDeadlines(value, label, sums, failures, requiredTimeoutScenarios) {
+function validateDeadlines(
+  value: unknown,
+  label: string,
+  sums: CoverageSums,
+  failures: string[],
+  requiredTimeoutScenarios: number | undefined,
+): void {
   if (!isRecord(value)) {
     failures.push(`${label} deadline must be an object.`);
     return;
@@ -472,18 +506,18 @@ function validateDeadlines(value, label, sums, failures, requiredTimeoutScenario
   if (!Array.isArray(value.missing) || value.missing.length !== 0) {
     failures.push(`${label} deadline.missing must be an empty array.`);
   }
-  for (const key of ["scheduled", "fired", "cancelled", "pendingHandles"]) {
+  for (const key of ["scheduled", "fired", "cancelled", "pendingHandles"] as const) {
     const count = nonNegativeInteger(value[key]);
     if (count === undefined) {
       failures.push(`${label} deadline.${key} must be a non-negative integer.`);
       continue;
     }
-    const sumKey = {
+    const sumKey = ({
       scheduled: "deadlinesScheduled",
       fired: "deadlinesFired",
       cancelled: "deadlinesCancelled",
       pendingHandles: "pendingDeadlineHandles",
-    }[key];
+    } as const)[key];
     sums[sumKey] += count;
   }
   const expectedScenarioCount = requiredTimeoutScenarios ?? 0;
@@ -511,25 +545,25 @@ function validateDeadlines(value, label, sums, failures, requiredTimeoutScenario
   }
 }
 
-function validateFinalizer(value, label, failures) {
+function validateFinalizer(value: unknown, label: string, failures: string[]): void {
   if (!isRecord(value) || value.scopeAbortStopsOnce !== true || value.lateEventIgnored !== true) {
     failures.push(`${label} must prove exactly-once scope finalization and late-event rejection.`);
   }
 }
 
-function isRecord(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function nonNegativeInteger(value) {
-  return Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+function nonNegativeInteger(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
-function sameStringSet(actual, expected) {
+function sameStringSet(actual: readonly string[], expected: readonly string[]): boolean {
   return actual.length === expected.length && actual.every((value) => expected.includes(value));
 }
 
-function validateRunner(value, failures) {
+function validateRunner(value: unknown, failures: string[]): void {
   if (!isRecord(value)) {
     failures.push("Protocol coverage runner must be an object.");
     return;
@@ -554,7 +588,7 @@ function validateRunner(value, failures) {
   }
 }
 
-function validateSourceDigests(value, failures) {
+function validateSourceDigests(value: unknown, failures: string[]): void {
   if (!isRecord(value)) {
     failures.push("Protocol coverage sourceDigests must be an object.");
     return;
@@ -570,7 +604,7 @@ function validateSourceDigests(value, failures) {
   }
 }
 
-function validateLimitations(value, failures) {
+function validateLimitations(value: unknown, failures: string[]): void {
   if (
     !Array.isArray(value) ||
     value.length < 3 ||
@@ -603,7 +637,7 @@ function validateLimitations(value, failures) {
   }
 }
 
-function isRfc3339(value) {
+function isRfc3339(value: string): boolean {
   return (
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) &&
     !Number.isNaN(Date.parse(value))

@@ -7,13 +7,13 @@ import { generateConformanceReport } from "../packages/conformance/dist/index.js
 import { WORKSPACE_COMMAND_TYPES } from "../packages/model/dist/index.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const traceStatuses = ["verified", "unresolved", "blocked", "not-applicable"];
+const traceStatuses = ["verified", "unresolved", "blocked", "not-applicable"] as const;
 const verificationClasses = [
   "code-verifiable",
   "environment-verifiable",
   "manual-external",
   "future-scope",
-];
+] as const;
 
 const resultEvidenceIds = {
   chromium: "chromium-reference-result",
@@ -22,30 +22,38 @@ const resultEvidenceIds = {
   protocolCoverage: "protocol-state-machine-coverage-result",
 };
 
-const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
+const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, "utf8"));
 
-function isRecord(value) {
+type TraceStatus = (typeof traceStatuses)[number];
+type VerificationClass = (typeof verificationClasses)[number];
+type TraceCounts = Record<TraceStatus, number>;
+
+function includesLiteral<T>(values: readonly T[], value: unknown): value is T {
+  return values.some((candidate) => candidate === value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function requireRecord(value, label) {
+function requireRecord(value: unknown, label: string): Record<string, unknown> {
   if (!isRecord(value)) throw new TypeError(`${label} must be a JSON object.`);
   return value;
 }
 
-function requireArray(value, label) {
+function requireArray(value: unknown, label: string): unknown[] {
   if (!Array.isArray(value)) throw new TypeError(`${label} must be a JSON array.`);
   return value;
 }
 
-function requireInteger(value, label) {
-  if (!Number.isSafeInteger(value) || value < 0) {
+function requireInteger(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw new TypeError(`${label} must be a non-negative safe integer.`);
   }
   return value;
 }
 
-function emptyCounts() {
+function emptyCounts(): TraceCounts {
   return {
     verified: 0,
     unresolved: 0,
@@ -54,21 +62,24 @@ function emptyCounts() {
   };
 }
 
-function collectTraceClaims(traceDocument) {
+function collectTraceClaims(traceDocument: unknown) {
   const traces = requireArray(requireRecord(traceDocument, "traces document").traces, "traces");
   const totals = emptyCounts();
-  const byClass = Object.fromEntries(
-    verificationClasses.map((verificationClass) => [verificationClass, emptyCounts()]),
-  );
+  const byClass: Record<VerificationClass, TraceCounts> = {
+    "code-verifiable": emptyCounts(),
+    "environment-verifiable": emptyCounts(),
+    "manual-external": emptyCounts(),
+    "future-scope": emptyCounts(),
+  };
 
   traces.forEach((candidate, index) => {
     const trace = requireRecord(candidate, `traces[${String(index)}]`);
     const status = trace.status;
     const verificationClass = trace.verificationClass;
-    if (!traceStatuses.includes(status)) {
+    if (!includesLiteral(traceStatuses, status)) {
       throw new TypeError(`traces[${String(index)}].status is not recognized.`);
     }
-    if (!verificationClasses.includes(verificationClass)) {
+    if (!includesLiteral(verificationClasses, verificationClass)) {
       throw new TypeError(`traces[${String(index)}].verificationClass is not recognized.`);
     }
     totals[status] += 1;
@@ -78,7 +89,7 @@ function collectTraceClaims(traceDocument) {
   return { cells: traces.length, totals, byClass };
 }
 
-function repositoryPathFromUri(uri, evidenceId) {
+function repositoryPathFromUri(uri: unknown, evidenceId: string): string {
   const prefix = "repo://";
   if (typeof uri !== "string" || !uri.startsWith(prefix)) {
     throw new TypeError(`${evidenceId} must identify a repository-local result.`);
@@ -91,7 +102,7 @@ function repositoryPathFromUri(uri, evidenceId) {
   return path;
 }
 
-async function readEvidenceResult(evidenceDocument, evidenceId) {
+async function readEvidenceResult(evidenceDocument: unknown, evidenceId: string) {
   const evidence = requireArray(
     requireRecord(evidenceDocument, "evidence document").evidence,
     "evidence",
@@ -102,7 +113,7 @@ async function readEvidenceResult(evidenceDocument, evidenceId) {
   if (matches.length !== 1) {
     throw new TypeError(`${evidenceId} must occur exactly once in conformance/evidence.json.`);
   }
-  const record = matches[0];
+  const record = requireRecord(matches[0], `${evidenceId} evidence record`);
   if (record.status !== "verified" || record.artifactRole !== "result") {
     throw new TypeError(`${evidenceId} must be a verified result record.`);
   }
@@ -112,7 +123,12 @@ async function readEvidenceResult(evidenceDocument, evidenceId) {
   );
 }
 
-function captureSingle(markdown, pattern, label, failures) {
+function captureSingle(
+  markdown: string,
+  pattern: RegExp,
+  label: string,
+  failures: string[],
+): number[] | undefined {
   const matches = [...markdown.matchAll(pattern)];
   if (matches.length !== 1) {
     failures.push(
@@ -120,10 +136,17 @@ function captureSingle(markdown, pattern, label, failures) {
     );
     return undefined;
   }
-  return matches[0].slice(1).map((value) => Number(value.replaceAll(",", "")));
+  const match = matches[0];
+  if (match === undefined) return undefined;
+  return match.slice(1).map((value) => Number(value.replaceAll(",", "")));
 }
 
-function compareClaim(actual, expected, label, failures) {
+function compareClaim(
+  actual: readonly number[] | undefined,
+  expected: readonly number[],
+  label: string,
+  failures: string[],
+): void {
   if (actual === undefined) return;
   if (
     actual.length !== expected.length ||
@@ -135,15 +158,47 @@ function compareClaim(actual, expected, label, failures) {
   }
 }
 
-function taxonomyPattern(label) {
+function taxonomyPattern(label: string): RegExp {
   return new RegExp(
     String.raw`^\|\s*${label}\s*\|[^\n]*\|\s*(\d+) verified,\s*(\d+) unresolved,\s*(\d+) blocked,\s*(\d+) N\/A\s*\|$`,
     "gim",
   );
 }
 
-function validatePublishedClaims(markdown, claims) {
-  const failures = [];
+interface PublishedClaims {
+  readonly traces: ReturnType<typeof collectTraceClaims>;
+  readonly aggregate: { readonly blocked: number; readonly unresolved: number };
+  readonly results: {
+    readonly chromium: { readonly passed: number; readonly tests: number };
+    readonly framework: { readonly passed: number; readonly tests: number };
+    readonly protocolMotion: {
+      readonly protocolMotionPassed: number;
+      readonly protocolMotionTests: number;
+      readonly reactIntegrationPassed: number;
+      readonly reactIntegrationTests: number;
+    };
+    readonly protocolCoverage: {
+      readonly reachableStates: number;
+      readonly documentedStates: number;
+      readonly coveredTransitions: number;
+      readonly documentedTransitions: number;
+      readonly coveredGuardPasses: number;
+      readonly coveredGuardRejections: number;
+      readonly guardedTransitions: number;
+      readonly coveredObligations: number;
+      readonly obligations: number;
+      readonly exploredSnapshots: number;
+      readonly impossibleEventChecks: number;
+      readonly uniqueTimeoutScenarios: number;
+      readonly deadlinesScheduled: number;
+      readonly deadlinesFired: number;
+      readonly deadlinesCancelled: number;
+    };
+  };
+}
+
+function validatePublishedClaims(markdown: string, claims: PublishedClaims): string[] {
+  const failures: string[] = [];
   const traceTotals = captureSingle(
     markdown,
     /the\s+(\d+)\s+trace cells currently\s+contain\s+(\d+) verified,\s+(\d+) unresolved,\s+(\d+) blocked,\s+and\s+(\d+) not applicable results/gi,
@@ -262,9 +317,9 @@ function validatePublishedClaims(markdown, claims) {
   return failures;
 }
 
-function parseDocumentArgument(arguments_) {
+function parseDocumentArgument(arguments_: readonly string[]): string {
   if (arguments_.length === 0) return resolve(repositoryRoot, "docs/CONFORMANCE.md");
-  if (arguments_.length === 2 && arguments_[0] === "--document") {
+  if (arguments_.length === 2 && arguments_[0] === "--document" && arguments_[1] !== undefined) {
     return resolve(process.cwd(), arguments_[1]);
   }
   throw new TypeError("Usage: node scripts/check-docs-claims.mts [--document <path>]");
@@ -296,12 +351,12 @@ async function main() {
     generatedAt: "2026-08-12T00:00:00Z",
     manifest,
     authoritativeCommandTypes: WORKSPACE_COMMAND_TYPES,
-    commandRegistry: requireArray(commandDocument.commands, "commands"),
-    capabilities: requireArray(capabilityDocument.capabilities, "capabilities"),
-    evidence: requireArray(evidenceDocument.evidence, "evidence"),
-    requirements: requireArray(requirementDocument.requirements, "requirements"),
-    traces: requireArray(traceDocument.traces, "traces"),
-    hardGates: requireArray(gateDocument.hardGates, "hardGates"),
+    commandRegistry: requireArray(requireRecord(commandDocument, "commands document").commands, "commands"),
+    capabilities: requireArray(requireRecord(capabilityDocument, "capabilities document").capabilities, "capabilities"),
+    evidence: requireArray(requireRecord(evidenceDocument, "evidence document").evidence, "evidence"),
+    requirements: requireArray(requireRecord(requirementDocument, "requirements document").requirements, "requirements"),
+    traces: requireArray(requireRecord(traceDocument, "traces document").traces, "traces"),
+    hardGates: requireArray(requireRecord(gateDocument, "hardGates document").hardGates, "hardGates"),
   });
   const [chromium, framework, protocolMotion, protocolCoverage] = await Promise.all([
     readEvidenceResult(evidenceDocument, resultEvidenceIds.chromium),
