@@ -12,14 +12,54 @@ type ReportResult = {
   readonly candidateMedianUs: number;
   readonly pairedMedianSpeedup: number;
   readonly speedupCI95: readonly number[];
-  readonly rawSamples: { readonly baselineUs: readonly number[]; readonly candidateUs: readonly number[] };
+  readonly rawSamples: {
+    readonly baselineUs: readonly number[];
+    readonly candidateUs: readonly number[];
+  };
 };
 type SampleReport = { readonly schemaVersion: number; readonly results: readonly ReportResult[] };
-type BenchmarkReport = SampleReport & { readonly baseline: string; readonly environment: { readonly node: string; readonly browser?: string } };
-type RunManifest = { readonly candidate: string; readonly baseline: string; readonly tree: string; readonly repeats: number; readonly sourceDigests: Readonly<Record<string, string>>; readonly producedAt: string; readonly runUrl: string; readonly node: string; readonly cpu: string; readonly os: string };
-type UnitReport = { readonly success: boolean; readonly numFailedTests: number; readonly numPendingTests: number; readonly numPassedTests: number; readonly numTotalTests: number; readonly testResults: readonly unknown[] };
-type BrowserReport = { readonly stats: { readonly unexpected: number; readonly flaky: number; readonly expected: number; readonly skipped: number }; readonly errors: readonly unknown[] };
-type SmokeReport = { readonly invariantViolations: number; readonly kernel: { readonly elapsedMs: number }; readonly reorderProfiles: readonly { readonly panelCount: number; readonly p95Ms: number }[]; readonly hitTestProfiles: readonly { readonly nodeCount: number; readonly meanMicroseconds: number }[] };
+type BenchmarkReport = SampleReport & {
+  readonly baseline: string;
+  readonly environment: { readonly node: string; readonly browser?: string };
+};
+type RunManifest = {
+  readonly candidate: string;
+  readonly baseline: string;
+  readonly tree: string;
+  readonly repeats: number;
+  readonly sourceDigests: Readonly<Record<string, string>>;
+  readonly producedAt: string;
+  readonly runUrl: string;
+  readonly node: string;
+  readonly cpu: string;
+  readonly os: string;
+};
+type UnitReport = {
+  readonly success: boolean;
+  readonly numFailedTests: number;
+  readonly numPendingTests: number;
+  readonly numPassedTests: number;
+  readonly numTotalTests: number;
+  readonly testResults: readonly unknown[];
+};
+type BrowserReport = {
+  readonly stats: {
+    readonly unexpected: number;
+    readonly flaky: number;
+    readonly expected: number;
+    readonly skipped: number;
+  };
+  readonly errors: readonly unknown[];
+};
+type SmokeReport = {
+  readonly invariantViolations: number;
+  readonly kernel: { readonly elapsedMs: number };
+  readonly reorderProfiles: readonly { readonly panelCount: number; readonly p95Ms: number }[];
+  readonly hitTestProfiles: readonly {
+    readonly nodeCount: number;
+    readonly meanMicroseconds: number;
+  }[];
+};
 function required<T>(value: T | undefined, message: string): T {
   assert.ok(value !== undefined, message);
   return value;
@@ -33,17 +73,20 @@ export const suites = [
   ["benchmark-invalidation-batch", "Invalidation batches"],
   ["benchmark-persistence-bytes", "Bounded persistence validation"],
   ["benchmark-envelope", "Persistence envelope creation"],
- ] as const;
+] as const;
 const median = (values: readonly number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const i = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sampleAt(sorted, i) : (sampleAt(sorted, i - 1) + sampleAt(sorted, i)) / 2;
+  return sorted.length % 2
+    ? sampleAt(sorted, i)
+    : (sampleAt(sorted, i - 1) + sampleAt(sorted, i)) / 2;
 };
 const finitePositive = (value: number) => assert.ok(Number.isFinite(value) && value > 0);
 const near = (left: number, right: number) =>
   assert.ok(Math.abs(left - right) <= Math.max(1, Math.abs(right)) * 1e-8);
 const format = (value: number) => value.toFixed(3);
-const range = (values: readonly number[]) => `${format(Math.min(...values))}–${format(Math.max(...values))}`;
+const range = (values: readonly number[]) =>
+  `${format(Math.min(...values))}–${format(Math.max(...values))}`;
 const hash = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
 
 export function summarizeReports(reports: readonly SampleReport[]) {
@@ -68,7 +111,9 @@ export function summarizeReports(reports: readonly SampleReport[]) {
       near(
         result.pairedMedianSpeedup,
         median(
-          result.rawSamples.baselineUs.map((value, i) => value / sampleAt(result.rawSamples.candidateUs, i)),
+          result.rawSamples.baselineUs.map(
+            (value, i) => value / sampleAt(result.rawSamples.candidateUs, i),
+          ),
         ),
       );
       assert.equal(result.speedupCI95.length, 2);
@@ -100,7 +145,8 @@ export function summarizeReports(reports: readonly SampleReport[]) {
 }
 
 export async function generateReport(directory: string) {
-  const read = async <T,>(path: string): Promise<T> => JSON.parse(await readFile(resolve(directory, path), "utf8")) as T;
+  const read = async <T,>(path: string): Promise<T> =>
+    JSON.parse(await readFile(resolve(directory, path), "utf8")) as T;
   const manifests = await Promise.all(
     [22, 24].map((version) => read<RunManifest>(`node-${version}/manifest.json`)),
   );
@@ -147,7 +193,9 @@ export async function generateReport(directory: string) {
       });
     }
   }
-  const unit = await Promise.all([22, 24].map((version) => read<UnitReport>(`node-${version}/unit.json`)));
+  const unit = await Promise.all(
+    [22, 24].map((version) => read<UnitReport>(`node-${version}/unit.json`)),
+  );
   for (const report of unit) {
     assert.equal(report.success, true);
     assert.equal(report.numFailedTests, 0);
@@ -190,7 +238,13 @@ export async function generateReport(directory: string) {
       (entry) => `| ${entry.node} | ${entry.cpu} | ${entry.os} | ${entry.producedAt} |`,
     ),
     "",
-    `Browser: Chromium ${required(required(sections.find((section) => section.file === "drop-measurement"), "Missing browser benchmark").environment.browser, "Missing browser version")}, in the Node 24 job. Runtime rows use separate runners. Do not compare their absolute speeds as a Node-version test.`,
+    `Browser: Chromium ${required(
+      required(
+        sections.find((section) => section.file === "drop-measurement"),
+        "Missing browser benchmark",
+      ).environment.browser,
+      "Missing browser version",
+    )}, in the Node 24 job. Runtime rows use separate runners. Do not compare their absolute speeds as a Node-version test.`,
     "",
     "## Selected workloads",
     "",
@@ -219,7 +273,10 @@ export async function generateReport(directory: string) {
     ["drop-measurement", "unique/50-groups", "DOM drop measurement, 50 groups"],
     ["drop-measurement", "unique/500-groups", "DOM drop measurement, 500 groups"],
   ]) {
-    const section = required(sections.find((section) => section.version === 24 && section.file === file), `Missing suite: ${file}`);
+    const section = required(
+      sections.find((section) => section.version === 24 && section.file === file),
+      `Missing suite: ${file}`,
+    );
     const row = section.rows.find((row) => row.name === name);
     assert.ok(row, `Missing required workload: ${file}/${name}`);
     lines.push(
@@ -270,11 +327,27 @@ export async function generateReport(directory: string) {
     );
     for (const count of [50, 500])
       lines.push(
-        `| Node ${version} / reorder ${count} panels, p95 | ${range(reports.map((report) => required(report.reorderProfiles.find((profile) => profile.panelCount === count), `Missing reorder profile ${count}`).p95Ms))} ms |`,
+        `| Node ${version} / reorder ${count} panels, p95 | ${range(
+          reports.map(
+            (report) =>
+              required(
+                report.reorderProfiles.find((profile) => profile.panelCount === count),
+                `Missing reorder profile ${count}`,
+              ).p95Ms,
+          ),
+        )} ms |`,
       );
     for (const count of [100, 500, 1000])
       lines.push(
-        `| Node ${version} / hit test ${count} nodes, mean | ${range(reports.map((report) => required(report.hitTestProfiles.find((profile) => profile.nodeCount === count), `Missing hit test profile ${count}`).meanMicroseconds))} µs |`,
+        `| Node ${version} / hit test ${count} nodes, mean | ${range(
+          reports.map(
+            (report) =>
+              required(
+                report.hitTestProfiles.find((profile) => profile.nodeCount === count),
+                `Missing hit test profile ${count}`,
+              ).meanMicroseconds,
+          ),
+        )} µs |`,
       );
   }
   lines.push(

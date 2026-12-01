@@ -21,7 +21,12 @@ function recordIds(document: unknown, field: string): { readonly id: string }[] 
   const records = (document as Record<string, unknown>)[field];
   if (!Array.isArray(records)) throw new TypeError(`Expected a conformance ${field} array`);
   return records.map((record: unknown) => {
-    if (typeof record !== "object" || record === null || !("id" in record) || typeof record.id !== "string") {
+    if (
+      typeof record !== "object" ||
+      record === null ||
+      !("id" in record) ||
+      typeof record.id !== "string"
+    ) {
       throw new TypeError(`Invalid conformance ${field} entry`);
     }
     return { id: record.id };
@@ -972,10 +977,7 @@ for (const profileId of profileIds) {
             : "The framework store/lifecycle contract profile does not publish rendering, interaction, surface, or persistence support."
           : "The current profile does not publish the product capability governed by this requirement.",
       });
-    } else if (
-      verified.has(requirement.id) &&
-      matchingVerifiedEvidence.length > 0
-    ) {
+    } else if (verified.has(requirement.id) && matchingVerifiedEvidence.length > 0) {
       traces.push({
         requirementId: requirement.id,
         profileId,

@@ -65,7 +65,9 @@ type ListPulls = Repository & { base: string; state: "open"; per_page: number };
 interface PlanningGithub {
   readonly rest: {
     readonly repos: {
-      getBranch(params: Repository & { branch: string }): Promise<{ data: { commit: { sha: string } } }>;
+      getBranch(
+        params: Repository & { branch: string },
+      ): Promise<{ data: { commit: { sha: string } } }>;
     };
     readonly pulls: { readonly list: ListEndpoint<ListPulls, PullRequest> };
   };
@@ -88,7 +90,10 @@ interface CommentGithub {
       get(params: Repository & { pull_number: number }): Promise<{ data: PullRequest }>;
     };
     readonly issues: {
-      readonly listComments: ListEndpoint<Repository & { issue_number: number; per_page: number }, Comment>;
+      readonly listComments: ListEndpoint<
+        Repository & { issue_number: number; per_page: number },
+        Comment
+      >;
       createComment(params: Repository & CommentWrite & { issue_number: number }): Promise<unknown>;
       updateComment(params: Repository & CommentWrite & { comment_id: number }): Promise<unknown>;
     };

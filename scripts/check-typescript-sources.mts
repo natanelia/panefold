@@ -11,8 +11,6 @@ const paths = execFileSync(
 const javascriptExtensions = new Set([".js", ".jsx", ".cjs", ".mjs"]);
 const violations = [...new Set(paths.filter((path) => javascriptExtensions.has(extname(path))))];
 if (violations.length > 0) {
-  throw new Error(
-    `Repository source must be TypeScript; found:\n${violations.sort().join("\n")}`,
-  );
+  throw new Error(`Repository source must be TypeScript; found:\n${violations.sort().join("\n")}`);
 }
 process.stdout.write("TypeScript-only source boundary verified.\n");

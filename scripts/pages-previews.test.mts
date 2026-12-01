@@ -24,26 +24,27 @@ const pr = (number = 33, head = sha) => ({
   head: { sha: head, repo: { full_name: repository } },
 });
 const plan = { repository, main: sha, previews: [{ number: 33, sha }] };
-const core = () => ({
-  outputs: {} as Record<string, string | boolean>,
-  notice() {},
-  warning() {},
-  setOutput(key: string, value: string | boolean) {
-    this.outputs[key] = value;
-  },
-  summary: {
-    addHeading() {
-      return this;
+const core = () =>
+  ({
+    outputs: {} as Record<string, string | boolean>,
+    notice() {},
+    warning() {},
+    setOutput(key: string, value: string | boolean) {
+      this.outputs[key] = value;
     },
-    addRaw() {
-      return this;
+    summary: {
+      addHeading() {
+        return this;
+      },
+      addRaw() {
+        return this;
+      },
+      addLink() {
+        return this;
+      },
+      async write() {},
     },
-    addLink() {
-      return this;
-    },
-    async write() {},
-  },
-} satisfies WorkflowCore & { outputs: Record<string, string | boolean> });
+  }) satisfies WorkflowCore & { outputs: Record<string, string | boolean> };
 
 const paginate = async <P, T>(endpoint: (params: P) => Promise<{ data: T[] }>, params: P) =>
   (await endpoint(params)).data;
@@ -117,7 +118,10 @@ await test("copies production unchanged and gives the PR its own assets and comm
     "preview code",
   );
   assert.equal(manifest.previews[0]?.status, "ready");
-  assert.equal(JSON.parse(await readFile(join(f.output, "previews/pr-33/preview.json"), "utf8")).sha, sha);
+  assert.equal(
+    JSON.parse(await readFile(join(f.output, "previews/pr-33/preview.json"), "utf8")).sha,
+    sha,
+  );
   assert.match(
     await readFile(join(f.output, "previews/index.html"), "utf8"),
     /separate private browser window/u,
@@ -206,7 +210,8 @@ await test("posts one bot-owned preview link, updates it, and never edits user c
       pulls: { get: async () => ({ data: pr() }) },
       issues: {
         listComments: async () => ({ data: comments }),
-        createComment: async (args: { body: string }) => calls.push({ kind: "create", body: args.body }),
+        createComment: async (args: { body: string }) =>
+          calls.push({ kind: "create", body: args.body }),
         updateComment: async (args: { body: string; comment_id: number }) =>
           calls.push({ kind: "update", body: args.body, commentId: args.comment_id }),
       },
@@ -217,7 +222,10 @@ await test("posts one bot-owned preview link, updates it, and never edits user c
     github,
     context,
     core: core(),
-    manifest: { ...plan, previews: [{ number: 33, sha, status: "ready" }] } satisfies PreviewManifest,
+    manifest: {
+      ...plan,
+      previews: [{ number: 33, sha, status: "ready" }],
+    } satisfies PreviewManifest,
     siteUrl: "https://natanelia.github.io/panefold/",
   };
   await publishComments(args);
@@ -228,7 +236,9 @@ await test("posts one bot-owned preview link, updates it, and never edits user c
   comments = [{ id: 2, user: { login: "github-actions[bot]" }, body: created.body }];
   await publishComments(args);
   assert.equal(calls.length, 1);
-  comments = [{ id: 2, user: { login: "github-actions[bot]" }, body: "<!-- panefold-pages-preview --> old" }];
+  comments = [
+    { id: 2, user: { login: "github-actions[bot]" }, body: "<!-- panefold-pages-preview --> old" },
+  ];
   await publishComments(args);
   assert.equal(calls[1]?.kind, "update");
   assert.equal(calls[1]?.commentId, 2);
@@ -239,8 +249,12 @@ await test("does not post a ready link when the PR has changed or closed", async
       pulls: { get: async () => ({ data: { ...pr(), state: "closed" } }) },
       issues: {
         listComments: async () => ({ data: [] }),
-        createComment: async () => { throw new Error("Unexpected comment creation"); },
-        updateComment: async () => { throw new Error("Unexpected comment update"); },
+        createComment: async () => {
+          throw new Error("Unexpected comment creation");
+        },
+        updateComment: async () => {
+          throw new Error("Unexpected comment update");
+        },
       },
     },
     paginate,

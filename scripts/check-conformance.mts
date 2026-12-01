@@ -73,11 +73,13 @@ process.stdout.write(
   ].join(" ") + "\n",
 );
 
-const artifactFailures = [...await verifyRepositoryEvidence(report.evidence, {
-  // The historical projection result records that exact source provenance was not retained.
-  // Every other currently referenced result must bind the source tree it executed.
-  allowMissingResultSourceDigestIds: ["model-campaign-50000-result"],
-})];
+const artifactFailures = [
+  ...(await verifyRepositoryEvidence(report.evidence, {
+    // The historical projection result records that exact source provenance was not retained.
+    // Every other currently referenced result must bind the source tree it executed.
+    allowMissingResultSourceDigestIds: ["model-campaign-50000-result"],
+  })),
+];
 artifactFailures.push(...verifyProtocolCoverageResult(protocolCoverageResult));
 artifactFailures.forEach((failure) => process.stderr.write(`${failure}\n`));
 

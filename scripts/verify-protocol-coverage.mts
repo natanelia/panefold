@@ -454,17 +454,11 @@ function validateObligations(
   }
   const byKindDocumented = OBLIGATION_KINDS.reduce((total, kind) => {
     const counts = byKind[kind];
-    return (
-      total +
-      (isRecord(counts) ? (nonNegativeInteger(counts.documented) ?? 0) : 0)
-    );
+    return total + (isRecord(counts) ? (nonNegativeInteger(counts.documented) ?? 0) : 0);
   }, 0);
   const byKindCovered = OBLIGATION_KINDS.reduce((total, kind) => {
     const counts = byKind[kind];
-    return (
-      total +
-      (isRecord(counts) ? (nonNegativeInteger(counts.covered) ?? 0) : 0)
-    );
+    return total + (isRecord(counts) ? (nonNegativeInteger(counts.covered) ?? 0) : 0);
   }, 0);
   if (documented !== undefined && documented !== byKindDocumented) {
     failures.push(`${label} obligations.documented must equal its by-kind sum.`);
@@ -511,12 +505,14 @@ function validateDeadlines(
       failures.push(`${label} deadline.${key} must be a non-negative integer.`);
       continue;
     }
-    const sumKey = ({
-      scheduled: "deadlinesScheduled",
-      fired: "deadlinesFired",
-      cancelled: "deadlinesCancelled",
-      pendingHandles: "pendingDeadlineHandles",
-    } as const)[key];
+    const sumKey = (
+      {
+        scheduled: "deadlinesScheduled",
+        fired: "deadlinesFired",
+        cancelled: "deadlinesCancelled",
+        pendingHandles: "pendingDeadlineHandles",
+      } as const
+    )[key];
     sums[sumKey] += count;
   }
   const expectedScenarioCount = requiredTimeoutScenarios ?? 0;

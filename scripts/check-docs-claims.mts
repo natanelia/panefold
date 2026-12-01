@@ -351,12 +351,27 @@ async function main() {
     generatedAt: "2026-08-12T00:00:00Z",
     manifest,
     authoritativeCommandTypes: WORKSPACE_COMMAND_TYPES,
-    commandRegistry: requireArray(requireRecord(commandDocument, "commands document").commands, "commands"),
-    capabilities: requireArray(requireRecord(capabilityDocument, "capabilities document").capabilities, "capabilities"),
-    evidence: requireArray(requireRecord(evidenceDocument, "evidence document").evidence, "evidence"),
-    requirements: requireArray(requireRecord(requirementDocument, "requirements document").requirements, "requirements"),
+    commandRegistry: requireArray(
+      requireRecord(commandDocument, "commands document").commands,
+      "commands",
+    ),
+    capabilities: requireArray(
+      requireRecord(capabilityDocument, "capabilities document").capabilities,
+      "capabilities",
+    ),
+    evidence: requireArray(
+      requireRecord(evidenceDocument, "evidence document").evidence,
+      "evidence",
+    ),
+    requirements: requireArray(
+      requireRecord(requirementDocument, "requirements document").requirements,
+      "requirements",
+    ),
     traces: requireArray(requireRecord(traceDocument, "traces document").traces, "traces"),
-    hardGates: requireArray(requireRecord(gateDocument, "hardGates document").hardGates, "hardGates"),
+    hardGates: requireArray(
+      requireRecord(gateDocument, "hardGates document").hardGates,
+      "hardGates",
+    ),
   });
   const [chromium, framework, protocolMotion, protocolCoverage] = await Promise.all([
     readEvidenceResult(evidenceDocument, resultEvidenceIds.chromium),

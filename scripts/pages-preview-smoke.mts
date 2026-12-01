@@ -88,7 +88,9 @@ export async function servePreview(directory: string, prefix: string) {
 
 async function main() {
   const directory = resolve(process.argv[2] ?? "published");
-  const manifest: PreviewManifest = JSON.parse(await readFile(resolve(directory, "previews/index.json"), "utf8"));
+  const manifest: PreviewManifest = JSON.parse(
+    await readFile(resolve(directory, "previews/index.json"), "utf8"),
+  );
   assert.ok(process.env.PREVIEW_MANIFEST, "The trusted assembly manifest is required");
   const prefix = validateManifest(
     manifest,
@@ -123,7 +125,9 @@ async function main() {
         results.push({ ...target, checked: "unavailable page only" });
         continue;
       }
-      const context: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const context: BrowserContext = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+      });
       try {
         const page: Page = await context.newPage();
         const errors: string[] = [];

@@ -29,7 +29,10 @@ await test("validation rejects missing, failed, stale, and untrusted current-PR 
   const { validateManifest } = await import("./pages-preview-smoke.mts");
   const ready: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "ready" }] };
   assert.equal(validateManifest(ready, ready, "33", sha), "/panefold/");
-  const failed: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
+  const failed: PreviewManifest = {
+    ...plan,
+    previews: [{ number: 33, sha, status: "unavailable" }],
+  };
   assert.throws(() => validateManifest(failed, failed, "33", sha), /successfully/u);
   assert.throws(() => validateManifest(ready, ready, "34", sha), /present/u);
   assert.throws(() => validateManifest(ready, ready, "33", "b".repeat(40)), /commit/u);
@@ -108,6 +111,9 @@ await test("an optional failed preview cannot upload an artifact or hide a curre
   );
   assert.match(previews, /::warning::PR/u);
   const { validateManifest } = await import("./pages-preview-smoke.mts");
-  const unavailable: PreviewManifest = { ...plan, previews: [{ number: 33, sha, status: "unavailable" }] };
+  const unavailable: PreviewManifest = {
+    ...plan,
+    previews: [{ number: 33, sha, status: "unavailable" }],
+  };
   assert.throws(() => validateManifest(unavailable, unavailable, "33", sha), /successfully/u);
 });

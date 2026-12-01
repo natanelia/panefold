@@ -18,9 +18,14 @@ const checking = process.argv.includes("--check");
 const current = checking ? await readFile(resultPath, "utf8") : undefined;
 const previous: unknown = current === undefined ? undefined : JSON.parse(current);
 const producedAt = checking
-  ? previous !== null && typeof previous === "object" && "producedAt" in previous && typeof previous.producedAt === "string"
+  ? previous !== null &&
+    typeof previous === "object" &&
+    "producedAt" in previous &&
+    typeof previous.producedAt === "string"
     ? previous.producedAt
-    : (() => { throw new Error("Existing protocol coverage result is missing its execution timestamp"); })()
+    : (() => {
+        throw new Error("Existing protocol coverage result is missing its execution timestamp");
+      })()
   : new Date().toISOString();
 
 const { protocols, totals } = runProtocolCoverage();

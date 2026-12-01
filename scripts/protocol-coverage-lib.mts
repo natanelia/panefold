@@ -65,61 +65,79 @@ interface CoverageActor {
 interface CoverageActorOptions {
   readonly input: CoverageInput;
   readonly snapshot?: CoverageSnapshot;
-  readonly inspect?: (event: { readonly type: string; readonly _transitions?: readonly CoverageTransition[] }) => void;
+  readonly inspect?: (event: {
+    readonly type: string;
+    readonly _transitions?: readonly CoverageTransition[];
+  }) => void;
 }
 const xstate: unknown = requireFromProtocolPackage("xstate");
-assert.ok(typeof xstate === "object" && xstate !== null && "createActor" in xstate && typeof xstate.createActor === "function");
-const createActor = xstate.createActor as (machine: CoverageMachine, options: CoverageActorOptions) => CoverageActor;
+assert.ok(
+  typeof xstate === "object" &&
+    xstate !== null &&
+    "createActor" in xstate &&
+    typeof xstate.createActor === "function",
+);
+const createActor = xstate.createActor as (
+  machine: CoverageMachine,
+  options: CoverageActorOptions,
+) => CoverageActor;
 function at<T>(values: readonly T[], index: number): T {
   const value = values[index];
   if (value === undefined) throw new Error(`Missing coverage entry at index ${String(index)}`);
   return value;
 }
-function captureTransitions(selected: CoverageTransition[], inspection: Parameters<NonNullable<CoverageActorOptions["inspect"]>>[0]): void {
+function captureTransitions(
+  selected: CoverageTransition[],
+  inspection: Parameters<NonNullable<CoverageActorOptions["inspect"]>>[0],
+): void {
   if (inspection.type !== "@xstate.microstep") return;
-  assert.ok(Array.isArray(inspection._transitions), "Microstep must expose its selected transitions");
+  assert.ok(
+    Array.isArray(inspection._transitions),
+    "Microstep must expose its selected transitions",
+  );
   selected.push(...inspection._transitions);
 }
 const MAX_SNAPSHOTS_PER_PROTOCOL_INPUT = 1_000;
 const MAX_EXPLORED_SNAPSHOTS = 20_000;
 
-const machineDefinitions: Readonly<Record<WorkspaceProtocolKind, CoverageDefinition>> = Object.freeze({
-  drag: definition(protocolXstate.dragMachine, [{}], dragSamples()),
-  "splitter-resize": definition(protocolXstate.resizeMachine, [{}], resizeSamples()),
-  "floating-manipulation": definition(
-    protocolXstate.floatingManipulationMachine,
-    [{}],
-    floatingSamples(),
-  ),
-  "keyboard-move": definition(protocolXstate.keyboardMoveMachine, [{}], keyboardSamples()),
-  close: definition(protocolXstate.closeMachine, [{}], closeSamples()),
-  "suspend-resume": definition(protocolXstate.suspendResumeMachine, [{}], suspendSamples()),
-  "surface-transfer": definition(protocolXstate.surfaceTransferMachine, [{}], transferSamples(), {
-    deadlineSamples: transferDeadlineSamples(),
-  }),
-  "surface-recovery": definition(
-    protocolXstate.surfaceRecoveryMachine,
-    [{ coordinatorEpoch: 1 }],
-    recoverySamples(),
-  ),
-  "persistence-worker": definition(
-    protocolXstate.persistenceWorkerMachine,
-    [{ queueLimit: 0 }, { queueLimit: 2 }],
-    persistenceSamples(),
-    { deadlineInput: { queueLimit: 2 } },
-  ),
-  "plugin-load": definition(protocolXstate.pluginLoadMachine, [{}], pluginSamples()),
-  "view-transition": definition(
-    protocolXstate.viewTransitionMachine,
-    [{}],
-    viewTransitionSamples(),
-  ),
-  "coordinator-election": definition(
-    protocolXstate.coordinatorElectionMachine,
-    [{ epoch: 1 }],
-    electionSamples(),
-  ),
-});
+const machineDefinitions: Readonly<Record<WorkspaceProtocolKind, CoverageDefinition>> =
+  Object.freeze({
+    drag: definition(protocolXstate.dragMachine, [{}], dragSamples()),
+    "splitter-resize": definition(protocolXstate.resizeMachine, [{}], resizeSamples()),
+    "floating-manipulation": definition(
+      protocolXstate.floatingManipulationMachine,
+      [{}],
+      floatingSamples(),
+    ),
+    "keyboard-move": definition(protocolXstate.keyboardMoveMachine, [{}], keyboardSamples()),
+    close: definition(protocolXstate.closeMachine, [{}], closeSamples()),
+    "suspend-resume": definition(protocolXstate.suspendResumeMachine, [{}], suspendSamples()),
+    "surface-transfer": definition(protocolXstate.surfaceTransferMachine, [{}], transferSamples(), {
+      deadlineSamples: transferDeadlineSamples(),
+    }),
+    "surface-recovery": definition(
+      protocolXstate.surfaceRecoveryMachine,
+      [{ coordinatorEpoch: 1 }],
+      recoverySamples(),
+    ),
+    "persistence-worker": definition(
+      protocolXstate.persistenceWorkerMachine,
+      [{ queueLimit: 0 }, { queueLimit: 2 }],
+      persistenceSamples(),
+      { deadlineInput: { queueLimit: 2 } },
+    ),
+    "plugin-load": definition(protocolXstate.pluginLoadMachine, [{}], pluginSamples()),
+    "view-transition": definition(
+      protocolXstate.viewTransitionMachine,
+      [{}],
+      viewTransitionSamples(),
+    ),
+    "coordinator-election": definition(
+      protocolXstate.coordinatorElectionMachine,
+      [{ epoch: 1 }],
+      electionSamples(),
+    ),
+  });
 
 export function runProtocolCoverage() {
   const protocols = (Object.keys(machineDefinitions) as WorkspaceProtocolKind[]).map((kind) =>
@@ -257,7 +275,13 @@ function coverProtocol(kind: WorkspaceProtocolKind, machineDefinition: CoverageD
   });
 }
 
-function executeSample(machine: CoverageMachine, input: CoverageInput, snapshot: CoverageSnapshot, sample: CoverageSample, graph: ReturnType<typeof inspectMachineGraph>) {
+function executeSample(
+  machine: CoverageMachine,
+  input: CoverageInput,
+  snapshot: CoverageSnapshot,
+  sample: CoverageSample,
+  graph: ReturnType<typeof inspectMachineGraph>,
+) {
   if (snapshot.status === "done" || snapshot.status === "stopped" || snapshot.status === "error") {
     return {
       snapshot,
@@ -283,7 +307,8 @@ function executeSample(machine: CoverageMachine, input: CoverageInput, snapshot:
 
   const selectedTransitionIds = selected.map((transition) => {
     const id = graph.idByTransition.get(transition);
-    if (id === undefined) throw new Error(`Coverage observed an unknown transition for ${machine.id}`);
+    if (id === undefined)
+      throw new Error(`Coverage observed an unknown transition for ${machine.id}`);
     return id;
   });
   const sourceNode = machine.root.states[sourceState];
@@ -317,7 +342,12 @@ function executeSample(machine: CoverageMachine, input: CoverageInput, snapshot:
   };
 }
 
-function coverDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, contract: ProtocolCoverageContractEntry, graph: ReturnType<typeof inspectMachineGraph>) {
+function coverDeadline(
+  kind: WorkspaceProtocolKind,
+  machineDefinition: CoverageDefinition,
+  contract: ProtocolCoverageContractEntry,
+  graph: ReturnType<typeof inspectMachineGraph>,
+) {
   const primary = contract.timeoutScenarios.map((scenario) =>
     runDeadlineScenario(kind, machineDefinition, scenario, graph),
   );
@@ -329,7 +359,8 @@ function coverDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageD
   );
   const coveredIds = contract.timeoutScenarios
     .filter(
-      (scenario, index) => at(primary, index).covered && at(replay, index).covered && at(replayMatches, index),
+      (scenario, index) =>
+        at(primary, index).covered && at(replay, index).covered && at(replayMatches, index),
     )
     .map((scenario) => scenario.id);
   const coveredIdSet = new Set(coveredIds);
@@ -371,7 +402,12 @@ function coverDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageD
   };
 }
 
-function runDeadlineScenario(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, scenario: ProtocolCoverageTimeoutScenario, graph: ReturnType<typeof inspectMachineGraph>) {
+function runDeadlineScenario(
+  kind: WorkspaceProtocolKind,
+  machineDefinition: CoverageDefinition,
+  scenario: ProtocolCoverageTimeoutScenario,
+  graph: ReturnType<typeof inspectMachineGraph>,
+) {
   const scheduler = new DeterministicScheduler();
   const parent = new globalThis.AbortController();
   const input = machineDefinition.deadlineInput ?? at(machineDefinition.inputs, 0);
@@ -484,7 +520,11 @@ function runDeadlineScenario(kind: WorkspaceProtocolKind, machineDefinition: Cov
   };
 }
 
-function runCancelledDeadline(kind: WorkspaceProtocolKind, machineDefinition: CoverageDefinition, scenario: ProtocolCoverageTimeoutScenario | undefined) {
+function runCancelledDeadline(
+  kind: WorkspaceProtocolKind,
+  machineDefinition: CoverageDefinition,
+  scenario: ProtocolCoverageTimeoutScenario | undefined,
+) {
   if (scenario === undefined) throw new Error(`${kind} has no deadline scenario to cancel`);
   const scheduler = new DeterministicScheduler();
   const parent = new globalThis.AbortController();
@@ -551,7 +591,11 @@ function runCancelledDeadline(kind: WorkspaceProtocolKind, machineDefinition: Co
   };
 }
 
-function expectedDeadlineTransition(machine: CoverageMachine, scenario: ProtocolCoverageTimeoutScenario, event: CoverageEvent) {
+function expectedDeadlineTransition(
+  machine: CoverageMachine,
+  scenario: ProtocolCoverageTimeoutScenario,
+  event: CoverageEvent,
+) {
   const sourceNode = machine.root.states[scenario.sourceState];
   if (sourceNode === undefined) {
     throw new Error(
@@ -571,7 +615,13 @@ function expectedDeadlineTransition(machine: CoverageMachine, scenario: Protocol
   return at(expected, 0);
 }
 
-function sumResults(results: readonly Pick<ReturnType<typeof runDeadlineScenario>, "scheduled" | "fired" | "cancelled" | "pending">[], key: "scheduled" | "fired" | "cancelled" | "pending") {
+function sumResults(
+  results: readonly Pick<
+    ReturnType<typeof runDeadlineScenario>,
+    "scheduled" | "fired" | "cancelled" | "pending"
+  >[],
+  key: "scheduled" | "fired" | "cancelled" | "pending",
+) {
   return results.reduce((total, result) => total + result[key], 0);
 }
 
@@ -650,7 +700,10 @@ function inspectMachineGraph(kind: WorkspaceProtocolKind, machine: CoverageMachi
   return { rows, ids: Object.freeze(ids), guardedIds, idByTransition };
 }
 
-function summarizeObligations(documented: readonly ProtocolCoverageObligation[], witnesses: ReadonlySet<string>) {
+function summarizeObligations(
+  documented: readonly ProtocolCoverageObligation[],
+  witnesses: ReadonlySet<string>,
+) {
   const rows = documented.map((obligation) => ({
     ...obligation,
     covered: witnesses.has(obligation.witness),
@@ -678,7 +731,13 @@ function summarizeObligations(documented: readonly ProtocolCoverageObligation[],
   });
 }
 
-function exactCoverage(documented: readonly string[], machine: readonly string[], covered: readonly string[], missing: readonly string[], unexpected: readonly string[]) {
+function exactCoverage(
+  documented: readonly string[],
+  machine: readonly string[],
+  covered: readonly string[],
+  missing: readonly string[],
+  unexpected: readonly string[],
+) {
   return Object.freeze({
     documented: documented.length,
     machine: machine.length,
@@ -751,7 +810,15 @@ function assertCatalogParity(kind: WorkspaceProtocolKind, contract: ProtocolCove
   }
 }
 
-function definition(machine: CoverageMachine, inputs: readonly CoverageInput[], samples: readonly CoverageSample[], options: { readonly deadlineSamples?: readonly CoverageSample[]; readonly deadlineInput?: CoverageInput } = {}): CoverageDefinition {
+function definition(
+  machine: CoverageMachine,
+  inputs: readonly CoverageInput[],
+  samples: readonly CoverageSample[],
+  options: {
+    readonly deadlineSamples?: readonly CoverageSample[];
+    readonly deadlineInput?: CoverageInput;
+  } = {},
+): CoverageDefinition {
   const traversalSamples = Object.freeze([
     ...samples,
     sample("impossible:event-ignored", { type: "__PANEFOLD_IMPOSSIBLE__" }),
@@ -780,16 +847,32 @@ function sampleById(samples: readonly CoverageSample[], id: string) {
   return found;
 }
 
-function canonicalTransitionRow(state: string, eventType: string, branch: number, transition: CoverageTransition) {
+function canonicalTransitionRow(
+  state: string,
+  eventType: string,
+  branch: number,
+  transition: CoverageTransition,
+) {
   const targets = transition.target?.map((target) => target.key).join("+") ?? state;
   const rawGuard = transition.guard;
-  const guard = typeof rawGuard === "string" ? rawGuard :
-    (rawGuard !== null && (typeof rawGuard === "object" || typeof rawGuard === "function") && "type" in rawGuard ? rawGuard.type ?? "" : "");
+  const guard =
+    typeof rawGuard === "string"
+      ? rawGuard
+      : rawGuard !== null &&
+          (typeof rawGuard === "object" || typeof rawGuard === "function") &&
+          "type" in rawGuard
+        ? (rawGuard.type ?? "")
+        : "";
   if (typeof guard !== "string") throw new Error("Unexpected guard type in machine graph");
   return `${state}|${eventType}|${String(branch)}|${targets}|${guard}`;
 }
 
-function transitionId(kind: WorkspaceProtocolKind, state: string, eventType: string, branch: number) {
+function transitionId(
+  kind: WorkspaceProtocolKind,
+  state: string,
+  eventType: string,
+  branch: number,
+) {
   return `${kind}:${state}:${eventType}:${String(branch)}`;
 }
 
@@ -1031,7 +1114,11 @@ function suspendSamples() {
 }
 
 function transferSamples() {
-  const failure = (id: string, stage: protocolXstate.TransferProtocolStage, cause: protocolXstate.TransferFailureCause) => sample(id, { type: "FAILED", stage, cause, message: id });
+  const failure = (
+    id: string,
+    stage: protocolXstate.TransferProtocolStage,
+    cause: protocolXstate.TransferFailureCause,
+  ) => sample(id, { type: "FAILED", stage, cause, message: id });
   return [
     sample("transfer:start", { type: "START", token: "transfer:a" }),
     sample("transfer:prepared", { type: "PREPARED" }),
