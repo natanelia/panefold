@@ -1,0 +1,93 @@
+name: Temporary paired tab insertion browser evidence
+
+on:
+  pull_request:
+    paths:
+      - "packages/react/src/deferred-tab-drop.ts"
+      - "packages/react/src/tab-insertion.ts"
+      - "packages/react/src/model-adapter.ts"
+      - "packages/react/src/model.tsx"
+      - "scripts/benchmarks/deferred-tab-insertion-browser.ts"
+      - ".github/workflows/deferred-tab-insertion-evidence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  paired-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Prepare matched builds
+        env:
+          PF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$PF_BASE_SHA" HEAD
+          git worktree add --detach "$RUNNER_TEMP/pf-baseline" "$PF_BASE_SHA"
+          # Apply the identical, test-only 32-tab expansion to both builds.
+          # The regular starter and Code workbench stay unchanged.
+          python3 - "$RUNNER_TEMP/pf-baseline" "$GITHUB_WORKSPACE" <<'PY'
+          import pathlib, sys
+          for root in sys.argv[1:]:
+              path = pathlib.Path(root) / "apps/demo/src/docs-starter.tsx"
+              source = path.read_text()
+              edits = [
+                  ('export const initialSnapshot = createWorkspaceLayout({', 'const benchmarkIds = typeof location !== "undefined" && new URLSearchParams(location.search).get("benchmarkTabs") === "32" ? Array.from({ length: 31 }, (_, index) => `benchmark-inspector-${index}`) : [];\nexport const initialSnapshot = createWorkspaceLayout({'),
+                  ('    panel("feature-inspector", "starter.inspector", "Inspector"),', '    panel("feature-inspector", "starter.inspector", "Inspector"),\n    ...benchmarkIds.map((id, index) => panel(id, "starter.inspector", `Inspector ${index + 2}`)),'),
+                  ('panels: ["feature-inspector"],', 'panels: ["feature-inspector", ...benchmarkIds],'),
+              ]
+              for before, after in edits:
+                  assert source.count(before) == 1, before
+                  source = source.replace(before, after)
+              path.write_text(source)
+          PY
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          (cd "$RUNNER_TEMP/pf-baseline" && pnpm install --frozen-lockfile && pnpm --filter @panefold/demo... build)
+          pnpm --filter @panefold/demo... build
+          mkdir -p artifacts/deferred-tab-insertion
+          python3 - "$RUNNER_TEMP/pf-baseline" "$GITHUB_WORKSPACE" <<'PY' > artifacts/deferred-tab-insertion/bundles.json
+          import gzip, json, pathlib, sys
+          results = {}
+          for name, root in zip(("baseline", "candidate"), sys.argv[1:]):
+              assets = list((pathlib.Path(root) / "apps/demo/dist/assets").glob("*.js"))
+              assert assets
+              results[name] = {"files": len(assets), "rawBytes": sum(p.stat().st_size for p in assets), "gzipBytes": sum(len(gzip.compress(p.read_bytes(), mtime=0)) for p in assets)}
+          print(json.dumps(results, indent=2))
+          PY
+      - name: Alternate production-browser samples
+        env:
+          PF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PF_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          (cd "$RUNNER_TEMP/pf-baseline" && pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4174 --strictPort) > artifacts/deferred-tab-insertion/baseline-server.log 2>&1 &
+          pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4173 --strictPort > artifacts/deferred-tab-insertion/candidate-server.log 2>&1 &
+          for port in 4173 4174; do
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent "http://127.0.0.1:$port/" > /dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail --silent "http://127.0.0.1:$port/" > /dev/null
+          done
+          node scripts/benchmarks/deferred-tab-insertion-browser.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: paired-tab-insertion-browser
+          path: artifacts/deferred-tab-insertion
+          if-no-files-found: error
+          retention-days: 30

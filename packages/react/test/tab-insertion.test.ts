@@ -54,7 +54,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fixture(mode: "ltr" | "rtl" | "vertical", rejectFirst = false, deferred = false) {
+function fixture(
+  mode: "ltr" | "rtl" | "vertical",
+  rejectFirst = false,
+  deferred: boolean | "failed" = false,
+) {
   const root = document.createElement("div");
   root.className = "pf-workspace";
   const group = document.createElement("section");
@@ -101,7 +105,10 @@ function fixture(mode: "ltr" | "rtl" | "vertical", rejectFirst = false, deferred
     undefined,
     planner,
   );
-  const capture = vi.fn(() => plan);
+  const capture = vi.fn(() => {
+    if (deferred === "failed") throw new Error("Snapshot unavailable");
+    return plan;
+  });
   if (deferred) registerDeferredTabDropPlanner(plan, capture);
   const strips = captureTabInsertionStrips(
     root,
@@ -174,6 +181,14 @@ describe("foreign tab insertion", () => {
     const last = hitTestTabInsertion(strips, "right", { x: 695, y: 15 });
     expect(last?.candidate?.request.target).toMatchObject({ afterPanelId: "c" });
     expect(plan).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to eager planning if snapshot capture fails", () => {
+    const { strips, plan, capture } = fixture("ltr", false, "failed");
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(plan).toHaveBeenCalledTimes(3);
+    expect(hitTestTabInsertion(strips, "right", { x: 401, y: 15 })?.candidate).toBeDefined();
+    expect(plan).toHaveBeenCalledTimes(3);
   });
 
   it("caches deferred rejections and checks stale geometry without planning", () => {

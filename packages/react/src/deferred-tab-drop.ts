@@ -18,5 +18,11 @@ export function captureDeferredTabDropPlanner<TCommand>(
 ): TabDropPlanner<TCommand> | undefined {
   // Registration ties the capture's command type to the same function identity.
   const capture = captures.get(planner) as (() => TabDropPlanner<TCommand>) | undefined;
-  return capture?.();
+  // An unavailable snapshot must follow the existing eager planner's
+  // rejection path rather than throwing from pointer-down.
+  try {
+    return capture?.();
+  } catch {
+    return undefined;
+  }
 }

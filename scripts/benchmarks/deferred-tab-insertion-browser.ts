@@ -1,0 +1,209 @@
+// Paired browser experiment. Both URLs must serve production builds with the
+// identical benchmark-only starter expansion from the workflow.
+import { chromium, expect, type Browser, type Locator } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { cpus, platform, release } from "node:os";
+
+const urls = {
+  baseline: process.env.PF_BASELINE_URL ?? "http://127.0.0.1:4174",
+  candidate: process.env.PF_CANDIDATE_URL ?? "http://127.0.0.1:4173",
+};
+const workloads = [
+  { name: "starter", path: "/?fixture=starter", first: "notes", second: "map-canvas", undo: "Undo layout" },
+  { name: "starter-32", path: "/?fixture=starter&benchmarkTabs=32", first: "notes", second: "map-canvas", undo: "Undo layout" },
+  { name: "code-control", path: "/?fixture=code", first: "map-canvas", second: "notes", undo: "Undo layout change" },
+] as const;
+type Workload = (typeof workloads)[number];
+type Variant = keyof typeof urls;
+const clickSamples = 30;
+const dragSamples = 6;
+const rounds = 6;
+
+async function box(locator: Locator) {
+  const rect = await locator.boundingBox();
+  if (rect === null) throw new Error("Missing tab geometry");
+  return rect;
+}
+
+async function run(browser: Browser, variant: Variant, workload: Workload, round: number) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  try {
+    const page = await context.newPage();
+    await page.goto(urls[variant] + workload.path);
+    const group = page.locator('[data-workspace-group="primary"]');
+    const tab = (id: string) => group.locator(`[data-workspace-panel-tab="${id}"]`);
+    await expect(tab(workload.first)).toBeVisible();
+    await expect(tab(workload.second)).toBeVisible();
+    if (workload.name === "starter-32") {
+      await expect(page.locator('[data-workspace-group="inspector"] [role="tab"]')).toHaveCount(32);
+    }
+    const switchTab = async (index: number) => {
+      const selected = tab(index % 2 === 0 ? workload.second : workload.first);
+      await selected.click();
+      await expect(selected).toHaveAttribute("aria-selected", "true");
+    };
+    await tab(workload.first).click();
+    for (let index = 0; index < 6; index += 1) await switchTab(index);
+    await page.evaluate((count) => {
+      let remaining = count;
+      let downStart: number | undefined;
+      const tabEvent = (event: MouseEvent) =>
+        event.isTrusted &&
+        event.target instanceof Element &&
+        event.target.closest("[data-workspace-panel-tab]") !== null;
+      const down = (event: PointerEvent) => {
+        if (tabEvent(event)) downStart = performance.now();
+      };
+      const bubble = (event: PointerEvent) => {
+        if (tabEvent(event) && downStart !== undefined) {
+          performance.measure("down-handler", { start: downStart, end: performance.now() });
+        }
+      };
+      const click = (event: MouseEvent) => {
+        if (!tabEvent(event)) return;
+        const start = performance.now();
+        const pointerStart = downStart;
+        downStart = undefined;
+        requestAnimationFrame(() => {
+          performance.measure("click-first-frame", { start, end: performance.now() });
+          requestAnimationFrame(() => {
+            const end = performance.now();
+            performance.measure("click-second-frame", { start, end });
+            if (pointerStart !== undefined) {
+              performance.measure("down-second-frame", { start: pointerStart, end });
+            }
+          });
+        });
+        remaining -= 1;
+        if (remaining === 0) {
+          document.removeEventListener("pointerdown", down, true);
+          document.removeEventListener("pointerdown", bubble);
+          document.removeEventListener("click", click, true);
+        }
+      };
+      document.addEventListener("pointerdown", down, true);
+      document.addEventListener("pointerdown", bubble);
+      document.addEventListener("click", click, true);
+    }, clickSamples);
+    for (let index = 0; index < clickSamples; index += 1) {
+      await switchTab(index);
+      await page.waitForFunction(
+        (count) => performance.getEntriesByName("click-second-frame", "measure").length === count,
+        index + 1,
+      );
+    }
+    const source = tab("notes");
+    const target = page.locator(
+      '[data-workspace-group="inspector"] [data-workspace-panel-tab="feature-inspector"]',
+    );
+    const revision = page.locator("[data-workspace-revision]");
+    const host = page.locator('[data-workspace-panel-host="notes"]');
+    const hostId = await host.getAttribute("id");
+    for (let index = -2; index < dragSamples; index += 1) {
+      await source.scrollIntoViewIfNeeded();
+      await target.scrollIntoViewIfNeeded();
+      const origin = await box(source);
+      const destination = await box(target);
+      const initial = Number(await revision.getAttribute("data-workspace-revision"));
+      if (index >= 0) {
+        await page.evaluate(() => {
+          let moveStart: number | undefined;
+          const move = (event: PointerEvent) => {
+            if (event.isTrusted && event.buttons === 1) moveStart ??= performance.now();
+          };
+          document.addEventListener("pointermove", move, true);
+          const observer = new MutationObserver(() => {
+            if (
+              moveStart !== undefined &&
+              document.querySelector('[data-workspace-drop-kind="tab-insert"]') !== null
+            ) {
+              performance.measure("drag-preview", { start: moveStart, end: performance.now() });
+              document.removeEventListener("pointermove", move, true);
+              observer.disconnect();
+            }
+          });
+          observer.observe(document.body, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["data-workspace-drop-kind"],
+          });
+          document.addEventListener("pointerup", () => {
+            const start = performance.now();
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                performance.measure("drag-commit-second-frame", { start, end: performance.now() });
+              });
+            });
+          }, { capture: true, once: true });
+        });
+      }
+      await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(destination.x + 3, destination.y + destination.height / 2);
+      await expect(page.locator("[data-workspace-panel-drag]")).toHaveAttribute(
+        "data-workspace-drop-kind",
+        "tab-insert",
+      );
+      await page.mouse.up();
+      await expect(revision).toHaveAttribute("data-workspace-revision", String(initial + 1));
+      const tabs = page.locator('[data-workspace-group="inspector"] [role="tab"]');
+      await expect.poll(() => tabs.evaluateAll((items) => items.slice(0, 2).map((item) => item.getAttribute("data-workspace-panel-tab")))).toEqual(["notes", "feature-inspector"]);
+      await expect(host).toHaveAttribute("id", hostId ?? "");
+      if (index >= 0) {
+        await page.waitForFunction(
+          (count) => performance.getEntriesByName("drag-commit-second-frame", "measure").length === count,
+          index + 1,
+        );
+      }
+      await page.getByRole("button", { name: workload.undo, exact: true }).click();
+      await expect(source).toBeVisible();
+      await expect(page.locator("[data-workspace-panel-drag]")).toHaveCount(0);
+    }
+    const result = await page.evaluate(() => {
+      const metrics = ["down-handler", "click-first-frame", "click-second-frame", "down-second-frame", "drag-preview", "drag-commit-second-frame"];
+      return {
+        environment: { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency, viewport: { width: innerWidth, height: innerHeight }, visibility: document.visibilityState },
+        timings: Object.fromEntries(metrics.map((name) => [name, performance.getEntriesByName(name, "measure").map((entry) => entry.duration)])),
+      };
+    });
+    for (const [name, samples] of Object.entries(result.timings)) {
+      if (samples.length !== (name.startsWith("drag-") ? dragSamples : clickSamples)) {
+        throw new Error(`Missing samples: ${workload.name} ${variant} ${name}: ${samples.length}`);
+      }
+    }
+    // Separate from latency samples. A forced GC reports retained, not peak, heap.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("HeapProfiler.collectGarbage");
+    const heap = await cdp.send("Runtime.getHeapUsage");
+    await cdp.detach();
+    return { variant, workload: workload.name, round, ...result, retainedHeapBytes: heap.usedSize };
+  } finally {
+    await context.close();
+  }
+}
+
+await mkdir("artifacts/deferred-tab-insertion", { recursive: true });
+const browser = await chromium.launch();
+const results: Awaited<ReturnType<typeof run>>[] = [];
+try {
+  for (let round = 0; round < rounds; round += 1) {
+    for (const workload of workloads) {
+      const order: Variant[] = round % 2 === 0 ? ["baseline", "candidate"] : ["candidate", "baseline"];
+      for (const variant of order) {
+        results.push(await run(browser, variant, workload, round));
+        await writeFile("artifacts/deferred-tab-insertion/raw.json", JSON.stringify({
+          baseline: process.env.PF_BASE_SHA,
+          candidate: process.env.PF_HEAD_SHA,
+          browser: browser.version(),
+          node: process.version,
+          os: { platform: platform(), release: release(), cpu: cpus()[0]?.model, logicalCpus: cpus().length },
+          rounds, clickSamples, dragSamples, results,
+        }, null, 2));
+        console.log(`${round + 1}/${rounds} ${workload.name} ${variant} complete`);
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}
