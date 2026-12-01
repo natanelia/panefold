@@ -6,12 +6,77 @@ import os from "node:os";
 import process from "node:process";
 import { chromium } from "@playwright/test";
 
-const readJson = async (path: string) => JSON.parse(await readFile(path, "utf8"));
+interface BrowserAttachment {
+  readonly name: string;
+  readonly body?: string;
+  readonly path?: string;
+}
+
+interface BrowserResult {
+  readonly status: string;
+  readonly attachments: readonly BrowserAttachment[];
+}
+
+interface BrowserSpec {
+  readonly file: string;
+  readonly title: string;
+  readonly ok: boolean;
+  readonly tests: readonly { readonly results: readonly BrowserResult[] }[];
+}
+
+interface BrowserSuite {
+  readonly specs?: readonly BrowserSpec[];
+  readonly suites?: readonly BrowserSuite[];
+}
+
+interface BrowserReport {
+  readonly stats: {
+    readonly unexpected: number;
+    readonly flaky: number;
+    readonly skipped: number;
+    readonly expected: number;
+    readonly startTime: string;
+    readonly duration: number;
+  };
+  readonly errors: readonly unknown[];
+  readonly suites: readonly BrowserSuite[];
+}
+
+interface UnitFile {
+  readonly name: string;
+  readonly status: string;
+  readonly assertionResults: readonly { readonly status: string }[];
+}
+
+interface UnitReport {
+  readonly success: boolean;
+  readonly numFailedTests: number;
+  readonly numPendingTests: number;
+  readonly numPassedTests: number;
+  readonly numTotalTests: number;
+  readonly testResults: readonly UnitFile[];
+}
+
+interface InteractionPerformance {
+  readonly environment: Readonly<Record<string, unknown>>;
+  readonly sampleCount: number;
+  readonly rawFrameDeltasMs: readonly number[];
+  readonly longTasks: readonly unknown[];
+  readonly summary: { readonly p95: number; readonly p99: number };
+  readonly baseline: {
+    readonly minimumSamples: number;
+    readonly frameP95MaximumMs: number;
+    readonly frameP99MaximumMs: number;
+    readonly longTaskMaximumCount: number;
+  };
+}
+
+const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, "utf8"));
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const date = "2026-09-26";
-const browser = await readJson("artifacts/preview-browser.json");
-const unit = await readJson("artifacts/preview-unit.json");
-const nodeSmoke = await readJson("artifacts/preview-node-smoke.json");
+const browser = await readJson<BrowserReport>("artifacts/preview-browser.json");
+const unit = await readJson<UnitReport>("artifacts/preview-unit.json");
+const nodeSmoke = await readJson<unknown>("artifacts/preview-node-smoke.json");
 assert.equal(browser.stats.unexpected, 0, "Browser failures cannot become passing evidence");
 assert.equal(browser.stats.flaky, 0, "Flaky results need investigation before recording");
 assert.equal(browser.stats.skipped, 0, "All reference browser tests must execute");
@@ -21,7 +86,10 @@ assert.equal(unit.success, true);
 assert.equal(unit.numFailedTests, 0);
 assert.equal(unit.numPendingTests, 0);
 assert.ok(unit.numPassedTests >= 542, "The full unit suite must execute");
-const specs = (suite) => [...(suite.specs ?? []), ...(suite.suites ?? []).flatMap(specs)];
+const specs = (suite: BrowserSuite): BrowserSpec[] => [
+  ...(suite.specs ?? []),
+  ...(suite.suites ?? []).flatMap(specs),
+];
 const browserSpecs = browser.suites.flatMap(specs);
 const performanceTest = browserSpecs.find((spec) => spec.file.endsWith("performance.spec.ts"));
 const performanceResult = performanceTest?.tests
@@ -31,11 +99,14 @@ const attachment = performanceResult?.attachments.find(
   (item) => item.name === "interaction-performance.json",
 );
 assert.ok(attachment, "The measured performance attachment is required");
-const performance = JSON.parse(
-  attachment.body === undefined
-    ? await readFile(attachment.path, "utf8")
-    : Buffer.from(attachment.body, "base64").toString("utf8"),
-);
+let attachmentText: string;
+if (attachment.body === undefined) {
+  assert.ok(attachment.path, "The measured performance attachment requires a file path");
+  attachmentText = await readFile(attachment.path, "utf8");
+} else {
+  attachmentText = Buffer.from(attachment.body, "base64").toString("utf8");
+}
+const performance: InteractionPerformance = JSON.parse(attachmentText);
 assert.ok(performance.sampleCount >= performance.baseline.minimumSamples);
 assert.equal(performance.sampleCount, performance.rawFrameDeltasMs.length);
 assert.ok(performance.summary.p95 <= performance.baseline.frameP95MaximumMs);
@@ -62,7 +133,9 @@ const rawReport = async (path: string) => ({
   artifact: "preview-executed-evidence",
 });
 const sourceDigests = async (name: string) => {
-  const previous = await readJson(`conformance/results/${name}-2026-08-14.json`);
+  const previous = await readJson<{ readonly sourceDigests: Readonly<Record<string, string>> }>(
+    `conformance/results/${name}-2026-08-14.json`,
+  );
   const paths = new Set([
     ...Object.keys(previous.sourceDigests),
     "package.json",
@@ -176,7 +249,7 @@ const limits = [
   "The performance fixture measures splitter frames, not panel-drag latency or physical 60 Hz/120 Hz guarantees.",
   "Raw reports are also retained in the workflow artifact; artifact retention is 30 days.",
 ];
-const write = async (name, result) =>
+const write = async (name: string, result: unknown) =>
   writeFile(`conformance/results/${name}-${date}.json`, `${JSON.stringify(result, null, 2)}\n`);
 await write("chromium-reference", {
   schemaVersion: 1,
@@ -215,7 +288,7 @@ const focusedResults = unit.testResults.filter((result) =>
 const reactResults = unit.testResults.filter((result) =>
   result.name.includes("/packages/react/test/"),
 );
-const countPassed = (results) =>
+const countPassed = (results: readonly UnitFile[]) =>
   results.flatMap((result) => result.assertionResults).filter((item) => item.status === "passed")
     .length;
 await write("protocol-motion", {

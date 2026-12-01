@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import ts from "typescript";
 
 import { createWorkspaceLayout } from "../packages/model/dist/index.js";
-import type { PanelInput, WorkspaceGroupLayout, WorkspaceLayoutNode, GroupRecord } from "../packages/model/src/index.ts";
+import type { PanelInput, WorkspaceGroupLayout, WorkspaceLayoutNode } from "../packages/model/src/index.ts";
 import { projectModelWorkspace } from "../packages/react/dist/model.js";
 import { pairedBenchmark, reportBenchmarks } from "./benchmarks/paired.mts";
 
@@ -64,7 +64,9 @@ for (const [groupCount, tabs] of [
   const candidate = projectModelWorkspace(snapshot);
   assert.deepEqual(candidate, original);
   assert.deepEqual(Object.keys(candidate.nodes), Object.keys(original.nodes));
-  const options = { groupLabel: (group: GroupRecord) => String(group.id) };
+  const options: NonNullable<Parameters<typeof projectModelWorkspace>[1]> = {
+    groupLabel: (group) => String(group.id),
+  };
   assert.deepEqual(projectModelWorkspace(snapshot, options), baseline(snapshot, options));
   results.push(
     pairedBenchmark(

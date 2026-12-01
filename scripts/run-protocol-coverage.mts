@@ -53,7 +53,14 @@ if (failures.length > 0) {
   failures.forEach((failure) => process.stderr.write(`${failure}\n`));
   process.exitCode = 1;
 } else {
-  const formatted = await format(resultPath, JSON.stringify(result, null, 2), oxfmtConfig);
+  const { trailingComma } = oxfmtConfig;
+  if (trailingComma !== "all" && trailingComma !== "es5" && trailingComma !== "none") {
+    throw new Error("Invalid trailing comma configuration");
+  }
+  const formatted = await format(resultPath, JSON.stringify(result, null, 2), {
+    ...oxfmtConfig,
+    trailingComma,
+  });
   if (formatted.errors.length > 0) {
     throw new Error(formatted.errors.map((error) => error.message).join("\n"));
   }
