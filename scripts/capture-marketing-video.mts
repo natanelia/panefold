@@ -147,12 +147,10 @@ try {
   await delay(1300);
   capturePage = page;
   await page.bringToFront();
-  await popup
-    .getByRole("button", { name: "Return to main window" })
-    .evaluate((element) => {
-      if (!(element instanceof HTMLElement)) throw new Error("Expected an HTML return button");
-      element.click();
-    });
+  await popup.getByRole("button", { name: "Return to main window" }).evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error("Expected an HTML return button");
+    element.click();
+  });
   await page.locator('[data-workspace-panel-tab="notes"]').waitFor();
   await delay(800);
 

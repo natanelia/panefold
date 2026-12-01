@@ -61,7 +61,11 @@ function fixture(count: number) {
 }
 for (const count of [2, 16, 128]) {
   const { input, before, root } = fixture(count);
-  const scenarios: { name: string; after: WorkspaceSnapshot; patches: Parameters<typeof planLayoutInvalidation>[2] }[] = [{ name: "empty", after: before, patches: [] }];
+  const scenarios: {
+    name: string;
+    after: WorkspaceSnapshot;
+    patches: Parameters<typeof planLayoutInvalidation>[2];
+  }[] = [{ name: "empty", after: before, patches: [] }];
   for (const [name, table, kind, oldRecord, newRecord] of [
     [
       "panel-parameters",
@@ -92,11 +96,12 @@ for (const count of [2, 16, 128]) {
       { ...root, weights: root.weights.map((_, index) => index + 1) },
     ],
   ] as const) {
-    const patch: WorkspacePatch = kind === "panel"
-      ? { kind, id: oldRecord.id, before: oldRecord, after: newRecord }
-      : kind === "group"
+    const patch: WorkspacePatch =
+      kind === "panel"
         ? { kind, id: oldRecord.id, before: oldRecord, after: newRecord }
-        : { kind, id: oldRecord.id, before: oldRecord, after: newRecord };
+        : kind === "group"
+          ? { kind, id: oldRecord.id, before: oldRecord, after: newRecord }
+          : { kind, id: oldRecord.id, before: oldRecord, after: newRecord };
     scenarios.push({
       name,
       after: createWorkspaceSnapshot({

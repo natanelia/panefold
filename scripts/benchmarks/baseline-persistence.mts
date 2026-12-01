@@ -20,7 +20,4 @@ const linked = outputText.replace(
 );
 export const baselineCodec = (await import(
   `data:text/javascript;base64,${Buffer.from(linked).toString("base64")}`
-)) as Pick<
-  typeof RuntimeExports,
-  "assertBoundedValue" | "createWorkspaceEnvelope"
->;
+)) as Pick<typeof RuntimeExports, "assertBoundedValue" | "createWorkspaceEnvelope">;

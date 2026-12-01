@@ -78,7 +78,15 @@ describe("durable system-design audit", () => {
       (match) => match[1],
     );
     const compare = (left: string | undefined, right: string | undefined) =>
-      left === right ? 0 : left === undefined ? 1 : right === undefined ? -1 : left < right ? -1 : 1;
+      left === right
+        ? 0
+        : left === undefined
+          ? 1
+          : right === undefined
+            ? -1
+            : left < right
+              ? -1
+              : 1;
     expect(documentedIds.sort(compare)).toEqual([...correctedOverclaims].sort(compare));
 
     for (const requirementId of correctedOverclaims) {

@@ -3,7 +3,11 @@ import { execFileSync } from "node:child_process";
 import ts from "typescript";
 
 import { createWorkspaceLayout } from "../packages/model/dist/index.js";
-import type { PanelInput, WorkspaceGroupLayout, WorkspaceLayoutNode } from "../packages/model/src/index.ts";
+import type {
+  PanelInput,
+  WorkspaceGroupLayout,
+  WorkspaceLayoutNode,
+} from "../packages/model/src/index.ts";
 import { projectModelWorkspace } from "../packages/react/dist/model.js";
 import { pairedBenchmark, reportBenchmarks } from "./benchmarks/paired.mts";
 
@@ -19,9 +23,8 @@ const baselineCode = outputText.replace(
   /from "@panefold\/(geometry|kernel|model)"/g,
   (_, name) => `from "${new URL(`../packages/${name}/dist/index.js`, import.meta.url).href}"`,
 );
-const { projectModelWorkspace: baseline }: { projectModelWorkspace: typeof projectModelWorkspace } = await import(
-  `data:text/javascript;base64,${Buffer.from(baselineCode).toString("base64")}`
-);
+const { projectModelWorkspace: baseline }: { projectModelWorkspace: typeof projectModelWorkspace } =
+  await import(`data:text/javascript;base64,${Buffer.from(baselineCode).toString("base64")}`);
 
 // Use complete workspace projections, including panels, groups and split nodes.
 function fixture(groupCount: number, tabs: number) {

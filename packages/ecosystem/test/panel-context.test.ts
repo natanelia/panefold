@@ -303,7 +303,14 @@ test("a failed group switch leaves the original membership unchanged", () => {
   assert.equal(source.getStats().panels, 2);
 });
 
-for (const [label, invalid] of [["undefined", undefined], ["NaN", NaN], ["Infinity", Infinity], ["Date", new Date(0)], ["function", () => {}], ["object", { bad: 1 }]] as const) {
+for (const [label, invalid] of [
+  ["undefined", undefined],
+  ["NaN", NaN],
+  ["Infinity", Infinity],
+  ["Date", new Date(0)],
+  ["function", () => {}],
+  ["object", { bad: 1 }],
+] as const) {
   test(`rejects invalid payload ${label} without changing state`, () => {
     const a = hub().connect({ panelId: "a", groupId: "A" });
     const before = a.getSnapshot();

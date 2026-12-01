@@ -4,7 +4,13 @@ import {
   defaultGroupConstraints,
   solveLayout,
 } from "../packages/geometry/dist/index.js";
-import { createWorkspaceSnapshot, groupId, nodeId, panelId, type LayoutNode } from "../packages/model/dist/index.js";
+import {
+  createWorkspaceSnapshot,
+  groupId,
+  nodeId,
+  panelId,
+  type LayoutNode,
+} from "../packages/model/dist/index.js";
 import {
   assertLayoutGeometry,
   baselineRef,
@@ -113,8 +119,14 @@ for (const count of [2, 8, 32]) {
     pairedBenchmark(
       `solve/${count}-groups`,
       (index) =>
-        originalLayout.solveLayout(snapshot, nodeId("root"), sampleAt(rects, index % rects.length), options),
-      (index) => solveLayout(snapshot, nodeId("root"), sampleAt(rects, index % rects.length), options),
+        originalLayout.solveLayout(
+          snapshot,
+          nodeId("root"),
+          sampleAt(rects, index % rects.length),
+          options,
+        ),
+      (index) =>
+        solveLayout(snapshot, nodeId("root"), sampleAt(rects, index % rects.length), options),
     ),
   );
 }

@@ -19,7 +19,10 @@ type GeometryModules = {
 // The pinned baseline predates resize plans. Compare every shared layout field
 // and verify the new metadata separately; timed candidate solves still include
 // the full cost of capturing their plans.
-export function assertLayoutGeometry(candidate: ReturnType<Geometry["solveLayout"]>, baseline: unknown) {
+export function assertLayoutGeometry(
+  candidate: ReturnType<Geometry["solveLayout"]>,
+  baseline: unknown,
+) {
   const splitters = candidate.splitters.map(({ resize, ...splitter }) => {
     assert.ok(resize, `Missing resize plan for ${splitter.id}`);
     const { plan, beforeIndex, afterIndex } = resize;

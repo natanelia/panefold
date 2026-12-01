@@ -856,7 +856,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://docs/ARCHITECTURE.md",
-      "sha256": "0fb67caa397f367b94b4fe6b27edc45452b8fcce0753b999ae03fc680419bd4a",
+      "sha256": "7532beb118824e85f5cfe060dececb984e8a1977afcfaffc2f15815028c9b820",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "API-002",

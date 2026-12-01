@@ -14,12 +14,22 @@ type Variant = "before" | "after";
 type CaptureRecord = {
   readonly variant: Variant;
   readonly scenario: string;
-} & ({
-  readonly pose: string;
-  readonly feedback: { readonly kind: string | null; readonly edge: string | null; readonly target: string | null };
-} | {
-  readonly result: readonly { readonly group: string | null; readonly tabs: readonly (string | null)[] }[];
-});
+} & (
+  | {
+      readonly pose: string;
+      readonly feedback: {
+        readonly kind: string | null;
+        readonly edge: string | null;
+        readonly target: string | null;
+      };
+    }
+  | {
+      readonly result: readonly {
+        readonly group: string | null;
+        readonly tabs: readonly (string | null)[];
+      }[];
+    }
+);
 
 const { values } = parseArgs({
   options: {
