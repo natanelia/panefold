@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "protocol-motion-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-01T17:37:39.309Z",
+  "producedAt": "2026-12-01T22:38:10.547Z",
   "status": "passed",
   "runner": "Vitest",
   "command": "pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json",
@@ -12,16 +12,16 @@
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 978,
-    "passed": 978,
+    "tests": 982,
+    "passed": 982,
     "failed": 0,
     "files": 103,
     "protocolMotionTestFiles": 10,
     "protocolMotionTests": 92,
     "protocolMotionPassed": 92,
     "reactIntegrationTestFiles": 27,
-    "reactIntegrationTests": 383,
-    "reactIntegrationPassed": 383
+    "reactIntegrationTests": 387,
+    "reactIntegrationPassed": 387
   },
   "tests": [
     {
@@ -265,6 +265,11 @@
       "passed": 3
     },
     {
+      "file": "packages/protocol/test/protocol.test.ts",
+      "status": "passed",
+      "passed": 3
+    },
+    {
       "file": "packages/motion/test/motion-interruption.test.ts",
       "status": "passed",
       "passed": 6
@@ -278,11 +283,6 @@
       "file": "packages/motion/test/motion.test.ts",
       "status": "passed",
       "passed": 7
-    },
-    {
-      "file": "packages/protocol/test/protocol.test.ts",
-      "status": "passed",
-      "passed": 3
     },
     {
       "file": "packages/protocol-xstate/test/catalog-machines.test.ts",
@@ -337,7 +337,7 @@
     {
       "file": "packages/react/test/drag-scheduler-lifecycle.test.tsx",
       "status": "passed",
-      "passed": 7
+      "passed": 11
     },
     {
       "file": "packages/react/test/drop-header-index.test.ts",
@@ -495,11 +495,6 @@
       "passed": 17
     },
     {
-      "file": "packages/runtime-effect/test/persistence.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
       "file": "packages/surfaces/test/browser-adapter.test.ts",
       "status": "passed",
       "passed": 14
@@ -508,6 +503,11 @@
       "file": "packages/surfaces/test/surfaces.test.ts",
       "status": "passed",
       "passed": 40
+    },
+    {
+      "file": "packages/runtime-effect/test/persistence.test.ts",
+      "status": "passed",
+      "passed": 5
     },
     {
       "file": "packages/svelte/test/svelte.test.ts",
@@ -542,8 +542,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-unit.json",
-    "sha256": "496cfc929138f2625115adc2fb89e153d5b6e0e16a50da16ce8d18bb3bf03dcb",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46704315491",
+    "sha256": "c436b89e3c83e9d304509708cf18a8205666d218696f5e89d13fcb072a93c1cb",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46760757827",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -659,7 +659,7 @@
     "packages/react/src/drop-modifiers.ts": "542583898dfa7d121b0d91f51171df8a3db47a8e749422437da903372a60c6ee",
     "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
-    "packages/react/src/floating-surface.tsx": "e1328a6fd560afdcbd5e63d2d89474a96c2c345692cf4c3ed48e52ed9df1445a",
+    "packages/react/src/floating-surface.tsx": "63601d22436875ed6510c0a0d95ff377bd1a31436647a8b58f31c95195cfc13f",
     "packages/react/src/geometry.ts": "99bc2ec29880a81797d542279be25d92028d7bb445b0fce162e4edd5c911dbb7",
     "packages/react/src/group-drag.tsx": "9ee0a6f777db23c614b1e2bd47706e428d8969759560cd62aca39955dcd8fc77",
     "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",

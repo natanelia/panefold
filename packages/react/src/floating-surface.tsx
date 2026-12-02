@@ -182,6 +182,9 @@ export function FloatingSurfaceFrame({
     [minimized, titlebarSize],
   );
 
+  // Cleanup belongs to the old scheduler but must restore the latest committed geometry.
+  const committedPreviewRef = useRef({ bounds, applyPreview });
+
   const publishState = useCallback((value: unknown) => {
     const frame = frameRef.current;
     if (frame !== null) frame.dataset.floatingManipulation = String(value);
@@ -207,9 +210,12 @@ export function FloatingSurfaceFrame({
       }
       session.actor.stop();
       publishState("idle");
-      if (restore) applyPreview(bounds);
+      if (restore) {
+        const committed = committedPreviewRef.current;
+        committed.applyPreview(committed.bounds);
+      }
     },
-    [applyPreview, bounds, publishState, scheduleKey, scheduler],
+    [publishState, scheduleKey, scheduler],
   );
 
   const { start: observeInterruption, stop: stopInterruption } = usePointerInterruption(() => {
@@ -229,6 +235,7 @@ export function FloatingSurfaceFrame({
   );
 
   useLayoutEffect(() => {
+    committedPreviewRef.current = { bounds, applyPreview };
     currentRevisionRef.current = projectionRevision;
     currentViewportKeyRef.current = viewportKey;
     if (sessionRef.current === undefined) applyPreview(bounds);
@@ -243,15 +250,14 @@ export function FloatingSurfaceFrame({
     () => () => {
       stopInterruption();
       const session = sessionRef.current;
-      sessionRef.current = undefined;
-      scheduler.cancel(scheduleKey);
-      if (session?.captureElement.hasPointerCapture?.(session.pointerId)) {
-        session.captureElement.releasePointerCapture?.(session.pointerId);
+      if (session !== undefined) {
+        releaseSession(session, true);
+      } else {
+        scheduler.cancel(scheduleKey);
+        publishState("idle");
       }
-      session?.actor.stop();
-      publishState("idle");
     },
-    [publishState, scheduleKey, scheduler, stopInterruption],
+    [publishState, releaseSession, scheduleKey, scheduler, stopInterruption],
   );
 
   useEffect(() => {
