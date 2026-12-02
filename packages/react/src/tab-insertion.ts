@@ -64,7 +64,8 @@ export function captureTabInsertionStrips<TCommand>(
   );
   const tabLists = Array.from(root.querySelectorAll<HTMLElement>("[role=tablist]"));
   return candidates.flatMap((base) => {
-    if (base.request.target.kind !== "center" || base.label === undefined) return [];
+    const candidateLabel = base.label;
+    if (base.request.target.kind !== "center" || candidateLabel === undefined) return [];
     const group = groups.get(base.request.targetGroup.id);
     const label = group?.getAttribute("aria-labelledby");
     if (label === undefined || label === null) return [];
@@ -151,14 +152,16 @@ export function captureTabInsertionStrips<TCommand>(
               ? undefined
               : {
                   id: `tab-insert:${base.request.targetNodeId}:${index}`,
-                  label: base.label,
+                  label: candidateLabel,
                   hitRect: base.hitRect,
                   previewRect: plan.previewRect,
                   request,
                   plan,
                   acquisitionPriority: base.acquisitionPriority,
                   ...(base.dropArea === undefined ? {} : { dropArea: base.dropArea }),
-                  ...(base.occlusionRects === undefined ? {} : { occlusionRects: base.occlusionRects }),
+                  ...(base.occlusionRects === undefined
+                    ? {}
+                    : { occlusionRects: base.occlusionRects }),
                 },
           indicatorRect,
         };
