@@ -130,7 +130,9 @@ export function createPanelDropCandidates<TCommand = unknown>(
 
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group") continue;
-    const group = projection.groups[node.groupId];
+    const group = Object.hasOwn(projection.groups, node.groupId)
+      ? projection.groups[node.groupId]
+      : undefined;
     const rect = Object.hasOwn(layout.groupRects, node.groupId)
       ? layout.groupRects[node.groupId]
       : undefined;
