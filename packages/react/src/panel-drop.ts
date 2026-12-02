@@ -51,7 +51,7 @@ export interface PanelDropCandidate<TCommand = unknown> {
   readonly occlusionRects?: readonly LogicalRect[];
 }
 
-/** Geometry captured at pointer-down; resolve a pure edge plan only on its first hit. */
+/** Geometry captured at pointer-down; resolve a pure center or edge plan only on its first hit. */
 export interface DeferredPanelDropCandidate<TCommand> extends Omit<
   PanelDropCandidate<TCommand>,
   "label" | "plan" | "previewRect"
