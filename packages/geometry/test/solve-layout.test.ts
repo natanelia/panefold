@@ -115,6 +115,7 @@ describe("solveLayout", () => {
 
       const result = solveLayout(snapshot, nodeId("root"), bounds);
 
+      expect(Object.getPrototypeOf(result.groupRects)).toBe(Object.prototype);
       expect(Object.hasOwn(result.groupRects, id)).toBe(true);
       expect(result.groupRects[id]).toEqual(bounds);
     },
@@ -135,6 +136,7 @@ describe("solveLayout", () => {
 
     const result = solveLayout(snapshot, nodeId("__proto__"), bounds);
 
+    expect(Object.getPrototypeOf(result.nodeRects)).toBe(Object.prototype);
     expect(Object.hasOwn(result.nodeRects, "__proto__")).toBe(true);
     expect(result.nodeRects["__proto__"]).toEqual(bounds);
   });
