@@ -682,7 +682,7 @@ export function usePanelDrag<TCommand>(
       const actor = createDragActor();
       actor.start();
       actorRef.current = actor;
-      // Only registered, internally owned model planners with the default split label defer.
+      // Only registered, internally owned model planners are eligible for deferral.
       // Caller-owned planners and non-opted-in solvers retain eager invocation.
       const capturedPlanner =
         options.internalEnabled &&

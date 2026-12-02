@@ -40,8 +40,8 @@ export interface ModelWorkspaceOptions {
   /** Use the same model solver for previews and committed layout. Defaults to solveLayout. */
   readonly solveLayout?: typeof solveLayout;
   /**
-   * Defer built-in panel drop planning until a drag crosses its movement threshold.
-   * Explicit custom-solver opt-ins prepare captured plans before the first target preview.
+   * Defer built-in panel drop planning for a snapshot-pure custom solver.
+   * Captured custom-solver plans are prepared when dragging starts, before the first target preview.
    * Only opt in when the configured solver is deterministic and side-effect-free.
    * Custom command planner overrides remain eager.
    */
@@ -272,7 +272,13 @@ export function createModelWorkspaceCommands(
   };
   const adapter = Object.freeze({ ...commands, ...options.commands });
   if (options.deferDropPlanning === true) {
-    registerDeferredModelDropPlanners(adapter, getSnapshot, modelSolver, options, true);
+    registerDeferredModelDropPlanners(
+      adapter,
+      getSnapshot,
+      modelSolver,
+      options,
+      options.solveLayout !== undefined,
+    );
   }
   return adapter;
 }
