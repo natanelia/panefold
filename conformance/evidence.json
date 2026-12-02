@@ -1109,8 +1109,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-state-machine-coverage-2026-08-14.json",
-      "sha256": "7c363ce1fbfe4ed5e38184e55266f762d0ec0a948ba19633172662d9a88cf395",
-      "producedAt": "2026-12-02T15:54:52.670Z",
+      "sha256": "e54948930afb8505fabfad666d034ec785ba10dd1be723afbc9012068f198fe4",
+      "producedAt": "2026-12-02T14:44:41.885Z",
       "requirementIds": [
         "TST-003"
       ],
