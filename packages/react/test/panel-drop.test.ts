@@ -73,12 +73,14 @@ const layout: ResolvedLayout = {
 
 describe("panel drop geometry", () => {
   it("ignores inherited panels, nodes, and root geometry", () => {
+    const missingPanelGroup = {
+      id: "left",
+      panelIds: ["constructor"],
+      selectedPanelId: "constructor",
+    };
     const missingPanel: WorkspaceProjection = {
       ...projection,
-      groups: {
-        ...projection.groups,
-        left: { id: "left", panelIds: ["constructor"], selectedPanelId: "constructor" },
-      },
+      groups: { ...projection.groups, left: missingPanelGroup },
       panels: {},
     };
     expect(
@@ -87,7 +89,7 @@ describe("panel drop geometry", () => {
         ratio: 1,
       }),
     ).toBeUndefined();
-    expect(panelsForGroup(missingPanel, missingPanel.groups.left!)).toEqual([]);
+    expect(panelsForGroup(missingPanel, missingPanelGroup)).toEqual([]);
 
     const missingRootLayout: ResolvedLayout = {
       ...layout,

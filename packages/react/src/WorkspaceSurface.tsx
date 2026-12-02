@@ -340,7 +340,9 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
   );
   const effectiveCompactGroupId = compactGroupId ?? internalCompactGroupId;
   const requestedCompactGroup =
-    effectiveCompactGroupId === undefined ? undefined : getOwnRecordValue(projection.groups, effectiveCompactGroupId);
+    effectiveCompactGroupId === undefined
+      ? undefined
+      : getOwnRecordValue(projection.groups, effectiveCompactGroupId);
   const activeCompactGroup = compactGroups.find((group) =>
     group.panelIds.includes(projection.activePanelId ?? ""),
   );
@@ -940,7 +942,10 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
         const handle = workspace.ownerDocument.getElementById(
           groupMoveHandleId(domIdPrefix, groupId),
         );
-        const selectedPanelId = getOwnRecordValue(projectionRef.current.groups, groupId)?.selectedPanelId;
+        const selectedPanelId = getOwnRecordValue(
+          projectionRef.current.groups,
+          groupId,
+        )?.selectedPanelId;
         const tab =
           selectedPanelId === undefined
             ? undefined
@@ -1543,7 +1548,9 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
                   commands.movePanel(movePanelId, groupId),
                   messages.movedPanelTo({
                     title: panel.title,
-                    group: getOwnRecordValue(projection.groups, groupId)?.label ?? messages.groupFallback(),
+                    group:
+                      getOwnRecordValue(projection.groups, groupId)?.label ??
+                      messages.groupFallback(),
                   }),
                   "keyboard",
                 );
@@ -1803,7 +1810,8 @@ function SplitNode<TCommand, TResult>({
       {split.childIds.map((childId) => {
         const child = getOwnRecordValue(props.projection.nodes, childId);
         if (child === undefined) return null;
-        const childRect = getOwnRecordValue(props.resolvedLayout.nodeRects, childId) ?? ZERO_LOGICAL_RECT;
+        const childRect =
+          getOwnRecordValue(props.resolvedLayout.nodeRects, childId) ?? ZERO_LOGICAL_RECT;
         const precedingSplitter = splitters.find((item) => item.afterNodeId === childId);
         const beforeIndex =
           precedingSplitter === undefined
@@ -1917,8 +1925,14 @@ function Splitter({
   const actorRef = useRef<ResizeActor | null>(null);
   const sessionRef = useRef<PointerResizeSession | null>(null);
   const handledRevisionRef = useRef(projectionRevision);
-  const beforeSize = axisSize(getOwnRecordValue(resolvedLayout.nodeRects, splitter.beforeNodeId), split.axis);
-  const afterSize = axisSize(getOwnRecordValue(resolvedLayout.nodeRects, splitter.afterNodeId), split.axis);
+  const beforeSize = axisSize(
+    getOwnRecordValue(resolvedLayout.nodeRects, splitter.beforeNodeId),
+    split.axis,
+  );
+  const afterSize = axisSize(
+    getOwnRecordValue(resolvedLayout.nodeRects, splitter.afterNodeId),
+    split.axis,
+  );
   const splitRect = getOwnRecordValue(resolvedLayout.nodeRects, split.id);
   const resizeBounds = useMemo(
     () =>
@@ -2510,7 +2524,8 @@ function PanelGroup<TCommand, TResult>({
   ]);
   const empty = groupPanels.length === 0;
   const groupRect = getOwnRecordValue(resolvedLayout.groupRects, group.id) ?? ZERO_LOGICAL_RECT;
-  const rootRect = getOwnRecordValue(resolvedLayout.nodeRects, resolvedLayout.rootNodeId) ?? groupRect;
+  const rootRect =
+    getOwnRecordValue(resolvedLayout.nodeRects, resolvedLayout.rootNodeId) ?? groupRect;
   const acquisitionRect = emptyGroupAcquisitionRect(group, groupRect, rootRect);
   const emptyGroupLabel = group.label ?? messages.panelGroupFallback();
   const hasVisibleGroupDropTarget = Object.keys(resolvedLayout.groupRects).some(
@@ -3966,7 +3981,8 @@ function validateResolvedResizePlans(
         (item, index) =>
           item.key === split.childIds[index] &&
           item.weight === weights?.[index] &&
-          resize.plan.allocation.sizes[index] === axisSize(getOwnRecordValue(layout.nodeRects, item.key), split.axis),
+          resize.plan.allocation.sizes[index] ===
+            axisSize(getOwnRecordValue(layout.nodeRects, item.key), split.axis),
       )
     ) {
       return splitter;
@@ -4147,8 +4163,14 @@ function applyResolvedLayoutPreview(
     element.dataset.inlineStart = String(resolved.rect.inlineStart);
     element.dataset.blockStart = String(resolved.rect.blockStart);
     element.style.setProperty("--pf-splitter-size", `${axisSize(resolved.rect, axis)}px`);
-    const before = axisSize(getOwnRecordValue(layout.nodeRects, resolved.beforeNodeId), resolved.axis);
-    const after = axisSize(getOwnRecordValue(layout.nodeRects, resolved.afterNodeId), resolved.axis);
+    const before = axisSize(
+      getOwnRecordValue(layout.nodeRects, resolved.beforeNodeId),
+      resolved.axis,
+    );
+    const after = axisSize(
+      getOwnRecordValue(layout.nodeRects, resolved.afterNodeId),
+      resolved.axis,
+    );
     const pairSize = before + after;
     const percent = (size: number) => (pairSize === 0 ? 50 : roundPercent((size / pairSize) * 100));
     const bounds =
@@ -4235,7 +4257,8 @@ function subtreeHasEmptyGroup(
   visited.add(nodeId);
   const node = getOwnRecordValue(projection.nodes, nodeId);
   if (node === undefined) return false;
-  if (node.kind === "group") return getOwnRecordValue(projection.groups, node.groupId)?.panelIds.length === 0;
+  if (node.kind === "group")
+    return getOwnRecordValue(projection.groups, node.groupId)?.panelIds.length === 0;
   return node.childIds.some((childId) => subtreeHasEmptyGroup(projection, childId, visited));
 }
 
@@ -4475,7 +4498,10 @@ function findFocusSuccessor(
 
   for (let distance = 1; distance < groups.length; distance += 1) {
     const nextGroup = groups[groupIndex + distance];
-    if (nextGroup !== undefined && getOwnRecordValue(projection.panels, nextGroup.selectedPanelId) !== undefined) {
+    if (
+      nextGroup !== undefined &&
+      getOwnRecordValue(projection.panels, nextGroup.selectedPanelId) !== undefined
+    ) {
       return nextGroup.selectedPanelId;
     }
     const previousGroup = groups[groupIndex - distance];
@@ -4537,7 +4563,8 @@ function floatingSurfaceTitle(
   const groups = orderedGroups(projection, surface.rootNodeId, false);
   if (groups.length === 1) {
     const group = groups[0];
-    const panel = group === undefined ? undefined : getOwnRecordValue(projection.panels, group.selectedPanelId);
+    const panel =
+      group === undefined ? undefined : getOwnRecordValue(projection.panels, group.selectedPanelId);
     return panel?.title ?? group?.label ?? fallback;
   }
   return groups[0]?.label ?? fallback;
@@ -4550,7 +4577,9 @@ function singlePanelFloatingGroupId(
   const groups = orderedGroups(projection, surface.rootNodeId, false);
   const group = groups.length === 1 ? groups[0] : undefined;
   const panelId = group?.panelIds.length === 1 ? group.panelIds[0] : undefined;
-  return group !== undefined && panelId !== undefined && getOwnRecordValue(projection.panels, panelId) !== undefined
+  return group !== undefined &&
+    panelId !== undefined &&
+    getOwnRecordValue(projection.panels, panelId) !== undefined
     ? group.id
     : undefined;
 }
@@ -4563,8 +4592,9 @@ function floatingSurfaceSelectedPanelId(
   const active = projection.activePanelId;
   if (active !== undefined && groups.some((group) => group.selectedPanelId === active))
     return active;
-  return groups.find((group) => getOwnRecordValue(projection.panels, group.selectedPanelId) !== undefined)
-    ?.selectedPanelId;
+  return groups.find(
+    (group) => getOwnRecordValue(projection.panels, group.selectedPanelId) !== undefined,
+  )?.selectedPanelId;
 }
 
 function defaultResultInterpreter<TCommand, TResult>(
