@@ -12,16 +12,16 @@
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 1007,
-    "passed": 1007,
+    "tests": 1012,
+    "passed": 1012,
     "failed": 0,
     "files": 105,
     "protocolMotionTestFiles": 10,
     "protocolMotionTests": 92,
     "protocolMotionPassed": 92,
     "reactIntegrationTestFiles": 29,
-    "reactIntegrationTests": 408,
-    "reactIntegrationPassed": 408
+    "reactIntegrationTests": 410,
+    "reactIntegrationPassed": 410
   },
   "tests": [
     {
@@ -215,54 +215,29 @@
       "passed": 3
     },
     {
-      "file": "packages/geometry/test/allocate-axis.test.ts",
+      "file": "packages/kernel-optimized/test/benchmark.test.ts",
       "status": "passed",
-      "passed": 6
+      "passed": 1
     },
     {
-      "file": "packages/geometry/test/bounded-rounding.test.ts",
+      "file": "packages/kernel-optimized/test/differential.test.ts",
       "status": "passed",
-      "passed": 3
+      "passed": 7
     },
     {
-      "file": "packages/geometry/test/bounded-waterfill.test.ts",
+      "file": "packages/kernel-optimized/test/independent-reducer.test.ts",
       "status": "passed",
-      "passed": 5
+      "passed": 8
     },
     {
-      "file": "packages/geometry/test/group-constraints.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/hit-test.test.ts",
+      "file": "packages/kernel-optimized/test/persistent-bucket-map.test.ts",
       "status": "passed",
       "passed": 4
     },
     {
-      "file": "packages/geometry/test/invalidation-differential.test.ts",
+      "file": "packages/kernel-optimized/test/projection.test.ts",
       "status": "passed",
       "passed": 5
-    },
-    {
-      "file": "packages/geometry/test/invalidation.test.ts",
-      "status": "passed",
-      "passed": 6
-    },
-    {
-      "file": "packages/geometry/test/resize-axis.test.ts",
-      "status": "passed",
-      "passed": 22
-    },
-    {
-      "file": "packages/geometry/test/rounding-compatibility.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/geometry/test/solve-layout.test.ts",
-      "status": "passed",
-      "passed": 18
     },
     {
       "file": "packages/model/test/effects.test.ts",
@@ -427,7 +402,7 @@
     {
       "file": "packages/react/test/panel-drop.test.ts",
       "status": "passed",
-      "passed": 14
+      "passed": 16
     },
     {
       "file": "packages/react/test/record.test.ts",
@@ -527,7 +502,7 @@
     {
       "file": "packages/runtime-effect/test/persistence.test.ts",
       "status": "passed",
-      "passed": 5
+      "passed": 8
     },
     {
       "file": "packages/surfaces/test/browser-adapter.test.ts",
@@ -592,7 +567,7 @@
     "apps/demo/src/playground-model.test.ts": "54d584cdd971e62348e025b85cc20db34987bb9cd463ffa1348fc43c22d57194",
     "apps/demo/src/playground-model.ts": "08f8996b4a4b78e8f29e1f1a7e45722f23b92b5093b09f0a98d77c25ececc197",
     "apps/demo/src/playground-session.ts": "0d62e5cda460a0889f7fafd9f46f244de23fc5c3d24ced2e544e71783a51c6cb",
-    "apps/demo/src/responsive-layout.ts": "d9de1c955aa7fae483173d75b84f2575207a00c0450c57a9d831dacdab0e9020",
+    "apps/demo/src/responsive-layout.ts": "861d259a7e830a8c88ffd6e525edede55d3fb95459979932c26c22ad6ce13006",
     "apps/demo/src/touch-floating.css": "3a7e05c611f84b8e9552d9d177a685d3756d1ec34942541ed25b64c20d2394cb",
     "apps/demo/src/touch-playground.css": "f85cd5505e93e38f3301c5d419a6790e16edde937c0eea2c061213a8fc182d6c",
     "apps/demo/src/use-touch-workbench.ts": "c913911471945a857994e2078eb36420b14cdcb8cd3d7437b5d562c32a02f04c",
@@ -701,19 +676,19 @@
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
     "packages/react/src/messages.ts": "e8c7fc7fee4eef6130651a81e08e9b3d1834d86a27a3ad14762f9e05dfff62f4",
-    "packages/react/src/model-adapter.ts": "895442f3c25e1f1e08c1d3a45abf5425036f50ccb3796fffa193b1a874c907c1",
+    "packages/react/src/model-adapter.ts": "ad3223523df57a07725d9e0aa424e11e37fa5d157d32fe0a8f370425465cfdc6",
     "packages/react/src/model.tsx": "b26c686b42828af561d49160d190568541dbf4cef73fb0d8bb427e282313ad37",
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
     "packages/react/src/node-motion.ts": "0333202064bfb000fae78735c710e52879f934981c03236c7cb0d25e5a2c4c0d",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
-    "packages/react/src/panel-drag.tsx": "846f11cefaa84a99d72cfff7a97a2d5f84d46f188eff151df00c900edc4917b2",
-    "packages/react/src/panel-drop.ts": "1e9ae5c30be8bdce6070c543370a0b6fcfb3ee91143c7a8611d91d1c0c677d95",
+    "packages/react/src/panel-drag.tsx": "ba5aebaf345777f092b05426c08108da17c910995bc01fc93cc88fee8b643d3d",
+    "packages/react/src/panel-drop.ts": "c45d698c90773423629d9e968c03b3fb93244d3e456bdb50b090a82e44d49746",
     "packages/react/src/pointer-interruption.ts": "67c3f53cc2b4d6b62414e540fc352365f406002ef0b3bc1c88efcd2d1c545b39",
     "packages/react/src/record.ts": "1ac721cf4642419a5a772e8fc87a587c0847fe1b21b61b16d2131dbf13bb5d9e",
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
     "packages/react/src/runtime-context.tsx": "fbaedd4c60373bec05349a6f60e76bfa453409cc7cb6dd638d16b6d1d0d257c5",
     "packages/react/src/styles.css": "9f188b1a7b506887b3291b179a03611100d9eccdb783d01cc7df48c9204decd5",
-    "packages/react/src/tab-insertion.ts": "f8bdb33571090566d11c3320c76ff9fad771d60c40f71c9225552f57a75cd6dd",
+    "packages/react/src/tab-insertion.ts": "d2f43619eda999cc73fdb615086b5ba2057bc58661f06be96e11f23e648c3a6c",
     "packages/react/src/tab-presentation.ts": "eeeac41f560e89ed8db685a0df1d6190703ed306507e2cc3cff81f5f4e460143",
     "packages/react/src/tab-reorder.ts": "c139803bc37c5f2c6fc6a17eb836784ff8d203b7bae8acebedcbf290cdabc599",
     "packages/react/src/types.ts": "57a6a85a949b64b1b7059b28b94a9a20c65b32a919de154671c8efe0ec6519eb",
