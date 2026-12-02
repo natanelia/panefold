@@ -73,7 +73,9 @@ export class IndexedDbWorkspaceJournalPort implements WorkspaceJournalPort {
   }
 
   #open(): Promise<IDBDatabase> {
-    this.#database ??= new Promise((resolve, reject) => {
+    if (this.#database !== undefined) return this.#database;
+
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = this.#indexedDB.open(this.#databaseName, this.#version);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(this.#storeName)) {
@@ -82,9 +84,22 @@ export class IndexedDbWorkspaceJournalPort implements WorkspaceJournalPort {
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error("IndexedDB open failed"));
-      request.onblocked = () => reject(new Error("IndexedDB upgrade is blocked"));
+      // A blocked upgrade is still pending and may succeed when another tab closes.
     });
-    return this.#database;
+    this.#database = opening;
+
+    void opening.then(
+      (database) => {
+        database.onversionchange = () => {
+          database.close();
+          if (this.#database === opening) this.#database = undefined;
+        };
+      },
+      () => {
+        if (this.#database === opening) this.#database = undefined;
+      },
+    );
+    return opening;
   }
 }
 
