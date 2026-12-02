@@ -26,8 +26,6 @@ import type {
   WorkspacePanelDropPlanContext,
   WorkspacePanelDropRequest,
 } from "../packages/react/src/types";
-import type * as AdapterModule from "../packages/react/src/model-adapter";
-import type * as KernelModule from "@panefold/kernel";
 import {
   pairedBenchmark,
   reportBenchmarks,
@@ -44,16 +42,18 @@ const adapterPath = "packages/react/src/model-adapter.ts";
 const deferredTabDropPath = "packages/react/src/deferred-tab-drop.ts";
 
 type SharedPackage = "model" | "geometry";
+type KernelModule = typeof import("@panefold/kernel");
+type AdapterModule = typeof import("../packages/react/src/model-adapter");
 type Implementation = {
-  readonly kernel: typeof KernelModule;
-  readonly adapter: typeof AdapterModule;
+  readonly kernel: KernelModule;
+  readonly adapter: AdapterModule;
 };
 
 const sharedPackage = (name: SharedPackage): string =>
-  new URL(\`../packages/\${name}/dist/index.js\`, import.meta.url).href;
+  new URL("../packages/" + name + "/dist/index.js", import.meta.url).href;
 
 function loadSource(path: string, ref: string): string {
-  return execFileSync("git", ["show", \`\${ref}:\${path}\`], {
+  return execFileSync("git", ["show", ref + ":" + path], {
     cwd: root,
     encoding: "utf8",
   });
@@ -68,14 +68,14 @@ function transpile(source: string): string {
       },
     })
     .outputText.replace(
-      /from "@panefold\\/(model|geometry)"/g,
+      /from "@panefold\/(model|geometry)"/g,
       (_match: string, packageName: string) =>
-        \`from "\${sharedPackage(packageName as SharedPackage)}"\`,
+        'from "' + sharedPackage(packageName as SharedPackage) + '"',
     )
-    .replace(/from "@panefold\\/kernel"/g, 'from "./index.mjs"')
+    .replace(/from "@panefold\/kernel"/g, 'from "./index.mjs"')
     .replace(
-      /from "\\.\\/([\\w-]+)"/g,
-      (_match: string, moduleName: string) => \`from "./\${moduleName}.mjs"\`,
+      /from "\.\/([\w-]+)"/g,
+      (_match: string, moduleName: string) => 'from "./' + moduleName + '.mjs"',
     );
 }
 
@@ -96,8 +96,8 @@ async function loadImplementation(
     const ref =
       useCandidateKernel && candidateKernelFiles.has(file) ? candidateRef : baselineRef;
     writeFileSync(
-      join(directory, file.replace(/\\.ts$/, ".mjs")),
-      transpile(loadSource(\`\${kernelDir}/\${file}\`, ref)),
+      join(directory, file.replace(/\.ts$/, ".mjs")),
+      transpile(loadSource(kernelDir + "/" + file, ref)),
     );
   }
 
@@ -110,10 +110,9 @@ async function loadImplementation(
     transpile(loadSource(adapterPath, baselineRef)),
   );
 
-  return {
-    kernel: (await import(pathToFileURL(join(directory, "index.mjs")).href)) as typeof KernelModule,
-    adapter: (await import(pathToFileURL(join(directory, "adapter.mjs")).href)) as typeof AdapterModule,
-  };
+  const kernel = (await import(pathToFileURL(join(directory, "index.mjs")).href)) as KernelModule;
+  const adapter = (await import(pathToFileURL(join(directory, "adapter.mjs")).href)) as AdapterModule;
+  return { kernel, adapter };
 }
 
 function fixture(groupCount: number, tabs: number): WorkspaceSnapshot {
@@ -123,7 +122,7 @@ function fixture(groupCount: number, tabs: number): WorkspaceSnapshot {
   for (let groupIndex = 0; groupIndex < groupCount; groupIndex += 1) {
     const panelIds: string[] = [];
     for (let panelIndex = 0; panelIndex < tabs; panelIndex += 1) {
-      const id = \`panel:\${groupIndex}:\${panelIndex}\`;
+      const id = "panel:" + groupIndex + ":" + panelIndex;
       panelIds.push(id);
       panels.push({
         id,
@@ -133,8 +132,8 @@ function fixture(groupCount: number, tabs: number): WorkspaceSnapshot {
       });
     }
     groups.push({
-      id: \`group:\${groupIndex}\`,
-      nodeId: \`node:\${groupIndex}\`,
+      id: "group:" + groupIndex,
+      nodeId: "node:" + groupIndex,
       panels: panelIds,
     });
   }
@@ -176,7 +175,7 @@ function previewWorkload(
 
   const sourcePanels = sourceGroup.panelIds.map((id) => {
     const panel = projection.panels[id];
-    if (panel === undefined) throw new Error(\`Missing source panel \${id}\`);
+    if (panel === undefined) throw new Error("Missing source panel " + id);
     return panel;
   });
   const panel = sourcePanels[0];
@@ -186,7 +185,7 @@ function previewWorkload(
   for (const targetGroup of Object.values(projection.groups)) {
     const targetPanels = targetGroup.panelIds.map((id) => {
       const targetPanel = projection.panels[id];
-      if (targetPanel === undefined) throw new Error(\`Missing target panel \${id}\`);
+      if (targetPanel === undefined) throw new Error("Missing target panel " + id);
       return targetPanel;
     });
     const targetNode = Object.values(projection.nodes).find(
@@ -194,7 +193,7 @@ function previewWorkload(
     );
     const targetRect = layout.groupRects[targetGroup.id];
     if (targetNode === undefined || targetRect === undefined) {
-      throw new Error(\`Missing geometry for target group \${targetGroup.id}\`);
+      throw new Error("Missing geometry for target group " + targetGroup.id);
     }
 
     const requestBase = {
@@ -233,7 +232,7 @@ function previewWorkload(
     if (targetGroup.id !== sourceGroup.id) {
       const beforePanelId = targetGroup.panelIds[0];
       if (beforePanelId === undefined) {
-        throw new Error(\`Target group \${targetGroup.id} has no insertion anchor\`);
+        throw new Error("Target group " + targetGroup.id + " has no insertion anchor");
       }
       const insertionRequest: WorkspacePanelDropRequest = {
         ...requestBase,
@@ -260,18 +259,20 @@ try {
     assert.deepEqual(after(), expected);
     results.push(
       pairedBenchmark(
-        \`all-panel-drop-previews/\${groupCount}-groups/4-tabs\`,
+        "all-panel-drop-previews/" + groupCount + "-groups/4-tabs",
         before,
         after,
       ),
     );
 
+    const panelId = snapshot.panels.ids[1];
+    if (panelId === undefined) throw new Error("Missing selected panel");
     const envelope: CommandEnvelope = {
       id: "bench:select",
       label: "Select tab",
       origin: "application",
       baseRevision: snapshot.revision,
-      command: { type: "select-panel", panelId: "panel:0:1", activate: true },
+      command: { type: "select-panel", panelId, activate: true },
     };
     const selectBefore = () => baseline.kernel.executeCommand(snapshot, envelope);
     const selectAfter = () => candidate.kernel.executeCommand(snapshot, envelope);
@@ -280,7 +281,7 @@ try {
     assert.deepEqual(selectAfter(), selection);
     results.push(
       pairedBenchmark(
-        \`select-panel/\${groupCount}-groups/4-tabs\`,
+        "select-panel/" + groupCount + "-groups/4-tabs",
         selectBefore,
         selectAfter,
       ),
