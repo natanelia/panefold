@@ -1016,7 +1016,10 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
         announce(message);
         return { status: "rejected", message };
       }
-      const targetRect = resolvedLayout.groupRects[request.targetGroup.id];
+      const targetGroupId = request.targetGroup.id;
+      const targetRect = Object.hasOwn(resolvedLayout.groupRects, targetGroupId)
+        ? resolvedLayout.groupRects[targetGroupId]
+        : undefined;
       const bounds = surfaceLayoutBoundsForNode(
         projectionRef.current,
         resolvedLayout,
