@@ -12,6 +12,7 @@ on:
       - "scripts/record-independent-semantic-evidence.mts"
       - "scripts/run-independent-semantic-campaign.ts"
       - "packages/kernel-optimized/**"
+      - "packages/surfaces/**"
       - "packages/kernel/**"
       - "packages/model/**"
       - ".github/workflows/playground-review.yml"
