@@ -358,7 +358,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/surfaces/test/surfaces.test.ts",
-      "sha256": "b2b921e6bb30ae1e6a9c60ed22b6503a8136407b370a9a31f658b87bbb9e5505",
+      "sha256": "5a3859ec87408e07b7fa91cc77cf567f526229bbacca8c696858268c5d0b2838",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "COL-004",
