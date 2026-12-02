@@ -46,10 +46,13 @@ those identities through the existing kernel planner. Old `planPanelDrop` integr
 center behavior rather than showing a marker for an insertion they may ignore. A rejected insertion
 slot does **not** silently fall back to an append.
 
-Each slot is planned once at drag start, including its exact command. Pointer frames select retained
-plans without DOM measurement or command creation. Release validates tab geometry as well as the
-existing revision and content-geometry guards. Scrolling a foreign strip invalidates that drag;
-foreign-strip autoscroll is not yet implemented. Same-strip reorder autoscroll remains supported.
+Each slot's insertion anchor and indicator geometry are captured at drag start. Registered
+deferred model planners resolve the exact command only when the pointer first hits that slot, then
+retain the accepted or rejected result for the rest of the gesture; custom planner overrides remain
+eager. Later pointer frames reuse the cached result without repeating DOM measurement or command
+creation. Release validates tab geometry as well as the existing revision and content-geometry
+guards. Scrolling a foreign strip invalidates that drag; foreign-strip autoscroll is not yet
+implemented. Same-strip reorder autoscroll remains supported.
 
 ## Feedback and commit
 
