@@ -85,6 +85,7 @@ export class IndexedDbWorkspaceJournalPort implements WorkspaceJournalPort {
       };
       request.onsuccess = () => {
         if (failed) {
+          // A blocked request can still succeed after its promise has rejected.
           request.result.close();
           return;
         }
@@ -104,11 +105,13 @@ export class IndexedDbWorkspaceJournalPort implements WorkspaceJournalPort {
     void opening.then(
       (database) => {
         database.onversionchange = () => {
+          // Release this connection so another tab can upgrade the schema.
           database.close();
           if (this.#database === opening) this.#database = undefined;
         };
       },
       () => {
+        // A failed open must not poison later attempts.
         if (this.#database === opening) this.#database = undefined;
       },
     );
