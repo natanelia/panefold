@@ -1,36 +1,27 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 import { solveLayout, type LogicalRect } from "../packages/geometry/dist/index.js";
-import { createWorkspaceLayout } from "../packages/model/dist/index.js";
+import { createWorkspaceLayout, nodeId } from "../packages/model/dist/index.js";
 import type {
   CommandEnvelope,
   PanelInput,
   WorkspaceGroupLayout,
   WorkspaceLayoutNode,
   WorkspaceSnapshot,
-} from "@panefold/model";
+} from "../packages/model/src/index.ts";
 import type {
   WorkspacePanelDropPlanContext,
   WorkspacePanelDropRequest,
-} from "../packages/react/src/types";
-import {
-  pairedBenchmark,
-  reportBenchmarks,
-  type BenchmarkResult,
-} from "./benchmarks/paired.mts";
+} from "../packages/react/src/types.ts";
+import type * as AdapterModuleTypes from "../packages/react/src/model-adapter.ts";
+import type * as KernelModuleTypes from "../packages/kernel/src/index.ts";
+import { pairedBenchmark, reportBenchmarks, type BenchmarkResult } from "./benchmarks/paired.mts";
 
 const baselineRef = "02bddb607337e0386cd97597214606780ea0672e";
 const candidateRef = "dda27210d90b2b20da1474a7609bd32ed65c26b2";
@@ -42,11 +33,9 @@ const adapterPath = "packages/react/src/model-adapter.ts";
 const deferredTabDropPath = "packages/react/src/deferred-tab-drop.ts";
 
 type SharedPackage = "model" | "geometry";
-type KernelModule = typeof import("@panefold/kernel");
-type AdapterModule = typeof import("../packages/react/src/model-adapter");
 type Implementation = {
-  readonly kernel: KernelModule;
-  readonly adapter: AdapterModule;
+  readonly kernel: typeof KernelModuleTypes;
+  readonly adapter: typeof AdapterModuleTypes;
 };
 
 const sharedPackage = (name: SharedPackage): string =>
@@ -90,11 +79,8 @@ async function loadImplementation(
   const directory = join(scratch, name);
   mkdirSync(directory);
 
-  for (const file of readdirSync(join(root, kernelDir)).filter((entry) =>
-    entry.endsWith(".ts"),
-  )) {
-    const ref =
-      useCandidateKernel && candidateKernelFiles.has(file) ? candidateRef : baselineRef;
+  for (const file of readdirSync(join(root, kernelDir)).filter((entry) => entry.endsWith(".ts"))) {
+    const ref = useCandidateKernel && candidateKernelFiles.has(file) ? candidateRef : baselineRef;
     writeFileSync(
       join(directory, file.replace(/\.ts$/, ".mjs")),
       transpile(loadSource(kernelDir + "/" + file, ref)),
@@ -105,13 +91,14 @@ async function loadImplementation(
     join(directory, "deferred-tab-drop.mjs"),
     transpile(loadSource(deferredTabDropPath, baselineRef)),
   );
-  writeFileSync(
-    join(directory, "adapter.mjs"),
-    transpile(loadSource(adapterPath, baselineRef)),
-  );
+  writeFileSync(join(directory, "adapter.mjs"), transpile(loadSource(adapterPath, baselineRef)));
 
-  const kernel = (await import(pathToFileURL(join(directory, "index.mjs")).href)) as KernelModule;
-  const adapter = (await import(pathToFileURL(join(directory, "adapter.mjs")).href)) as AdapterModule;
+  const kernel = (await import(
+    pathToFileURL(join(directory, "index.mjs")).href
+  )) as typeof KernelModuleTypes;
+  const adapter = (await import(
+    pathToFileURL(join(directory, "adapter.mjs")).href
+  )) as typeof AdapterModuleTypes;
   return { kernel, adapter };
 }
 
@@ -141,13 +128,15 @@ function fixture(groupCount: number, tabs: number): WorkspaceSnapshot {
   const rows: WorkspaceLayoutNode[] = [];
   for (let start = 0; start < groups.length; start += 4) {
     const children = groups.slice(start, start + 4);
-    rows.push(
-      children.length === 1 ? children[0]! : { axis: "inline", children },
-    );
+    const child = children[0];
+    assert.ok(child);
+    rows.push(children.length === 1 ? child : { axis: "inline", children });
   }
 
+  const firstRow = rows[0];
+  assert.ok(firstRow);
   const layout: WorkspaceLayoutNode =
-    rows.length === 1 ? rows[0]! : { axis: "block", children: rows };
+    rows.length === 1 ? firstRow : { axis: "block", children: rows };
   return createWorkspaceLayout({ panels, layout });
 }
 
@@ -169,7 +158,9 @@ function previewWorkload(
     inlineSize: 1440,
     blockSize: 900,
   };
-  const layout = solveLayout(snapshot, projection.rootNodeId, bounds, { splitterSize: 4 });
+  const layout = solveLayout(snapshot, nodeId(projection.rootNodeId), bounds, {
+    splitterSize: 4,
+  });
   const sourceGroup = projection.groups["group:0"];
   if (sourceGroup === undefined) throw new Error("Missing source group");
 
@@ -216,12 +207,7 @@ function previewWorkload(
     };
     requests.push(() => planPanelDrop(centerRequest, context));
 
-    for (const edge of [
-      "inline-start",
-      "inline-end",
-      "block-start",
-      "block-end",
-    ] as const) {
+    for (const edge of ["inline-start", "inline-end", "block-start", "block-end"] as const) {
       const edgeRequest: WorkspacePanelDropRequest = {
         ...requestBase,
         target: { kind: "edge", edge, ratio: 0.5 },
@@ -258,15 +244,11 @@ try {
     assert(expected.every((plan) => plan !== undefined));
     assert.deepEqual(after(), expected);
     results.push(
-      pairedBenchmark(
-        "all-panel-drop-previews/" + groupCount + "-groups/4-tabs",
-        before,
-        after,
-      ),
+      pairedBenchmark("all-panel-drop-previews/" + groupCount + "-groups/4-tabs", before, after),
     );
 
     const panelId = snapshot.panels.ids[1];
-    if (panelId === undefined) throw new Error("Missing selected panel");
+    assert.ok(panelId);
     const envelope: CommandEnvelope = {
       id: "bench:select",
       label: "Select tab",
@@ -280,11 +262,7 @@ try {
     assert(selection.ok);
     assert.deepEqual(selectAfter(), selection);
     results.push(
-      pairedBenchmark(
-        "select-panel/" + groupCount + "-groups/4-tabs",
-        selectBefore,
-        selectAfter,
-      ),
+      pairedBenchmark("select-panel/" + groupCount + "-groups/4-tabs", selectBefore, selectAfter),
     );
   }
 
