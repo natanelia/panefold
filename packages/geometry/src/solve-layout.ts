@@ -331,6 +331,19 @@ function zeroRect(parent: LogicalRect, axis: LogicalAxis, start: number): Logica
   return rectForChild(parent, axis, start, 0);
 }
 
+function setOwnRecordEntry<T>(record: Record<string, T>, key: string, value: T): void {
+  if (key === "__proto__") {
+    Object.defineProperty(record, key, {
+      value,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
+    return;
+  }
+  record[key] = value;
+}
+
 /** Resolve one surface-rooted layout tree entirely in logical coordinates. */
 export function solveLayout(
   snapshot: WorkspaceSnapshot,
@@ -357,8 +370,8 @@ export function solveLayout(
     splitOverrides: options.splitOverrides ?? {},
     resolvedSplitStates: new Map(),
   };
-  const nodeRects = Object.create(null) as Record<string, LogicalRect>;
-  const groupRects = Object.create(null) as Record<string, LogicalRect>;
+  const nodeRects: Record<string, LogicalRect> = {};
+  const groupRects: Record<string, LogicalRect> = {};
   const splitters: ResolvedSplitter[] = [];
   const collapsedNodeIds: string[] = [];
   const laidOut = new Set<string>();
@@ -380,10 +393,10 @@ export function solveLayout(
     const node = nodeFor(snapshot, nodeId);
     if (node === undefined) return;
     laidOut.add(key);
-    nodeRects[key] = rect;
+    setOwnRecordEntry(nodeRects, key, rect);
 
     if (node.kind === "group") {
-      groupRects[String(node.groupId)] = rect;
+      setOwnRecordEntry(groupRects, String(node.groupId), rect);
       return;
     }
 
@@ -431,7 +444,7 @@ export function solveLayout(
       const childSize = allocation.sizes[childIndex] ?? 0;
       const activePosition = activePositionByIndex.get(childIndex);
       if (activePosition === undefined) {
-        nodeRects[String(childId)] = zeroRect(rect, node.axis, cursor);
+        setOwnRecordEntry(nodeRects, String(childId), zeroRect(rect, node.axis, cursor));
         collapsedNodeIds.push(String(childId));
         continue;
       }
