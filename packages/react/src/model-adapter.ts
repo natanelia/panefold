@@ -39,6 +39,12 @@ export interface ModelWorkspaceOptions {
   readonly groupLabel?: (group: GroupRecord, snapshot: WorkspaceSnapshot) => string;
   /** Use the same model solver for previews and committed layout. Defaults to solveLayout. */
   readonly solveLayout?: typeof solveLayout;
+  /**
+   * Defer built-in panel drop planning until a valid destination is first hit.
+   * Only opt in when the configured solver is deterministic and side-effect-free.
+   * Custom command planner overrides remain eager.
+   */
+  readonly deferDropPlanning?: boolean;
   readonly floatingBounds?: (panelId: string, snapshot: WorkspaceSnapshot) => Rect;
   /** Defaults to the first docked group in main-surface document order. */
   readonly redockTarget?: (surfaceId: string, snapshot: WorkspaceSnapshot) => TabPlacement;
@@ -263,27 +269,41 @@ export function createModelWorkspaceCommands(
     planGroupDrop: (request, context) =>
       planModelGroupDrop(getSnapshot(), request, context, modelSolver),
   };
-  return Object.freeze({ ...commands, ...options.commands });
+  const adapter = Object.freeze({ ...commands, ...options.commands });
+  if (options.deferDropPlanning === true) {
+    registerDeferredModelDropPlanners(adapter, getSnapshot, modelSolver, options);
+  }
+  return adapter;
 }
 
-/** Internal model binding: capture only the library's pure default tab drag planners. */
+/** Register only built-in planners; caller-owned planner overrides remain eager. */
+function registerDeferredModelDropPlanners(
+  commands: WorkspaceCommandAdapter<WorkspaceCommand>,
+  getSnapshot: () => WorkspaceSnapshot,
+  modelSolver: typeof solveLayout,
+  options: ModelWorkspaceOptions,
+): void {
+  const capture = () => {
+    const snapshot = getSnapshot();
+    return (request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+      planModelPanelDrop(snapshot, request, context, modelSolver);
+  };
+  if (options.commands?.planPanelTabDrop === undefined && commands.planPanelTabDrop !== undefined) {
+    registerDeferredTabDropPlanner(commands.planPanelTabDrop, capture);
+  }
+  if (options.commands?.planPanelDrop === undefined && commands.planPanelDrop !== undefined) {
+    registerDeferredTabDropPlanner(commands.planPanelDrop, capture);
+  }
+}
+
+/** Internal model binding: capture library-owned planners with a snapshot-pure solver. */
 export function createBoundModelWorkspaceCommands(
   getSnapshot: () => WorkspaceSnapshot,
   options: ModelWorkspaceOptions,
 ): WorkspaceCommandAdapter<WorkspaceCommand> {
   const commands = createModelWorkspaceCommands(getSnapshot, options);
-  if (options.solveLayout === undefined && options.commands?.planPanelTabDrop === undefined) {
-    const capture = () => {
-      const snapshot = getSnapshot();
-      return (request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
-        planModelPanelDrop(snapshot, request, context, solveLayout);
-    };
-    if (commands.planPanelTabDrop !== undefined) {
-      registerDeferredTabDropPlanner(commands.planPanelTabDrop, capture);
-    }
-    if (commands.planPanelDrop !== undefined && options.commands?.planPanelDrop === undefined) {
-      registerDeferredTabDropPlanner(commands.planPanelDrop, capture);
-    }
+  if (options.solveLayout === undefined && options.deferDropPlanning !== true) {
+    registerDeferredModelDropPlanners(commands, getSnapshot, solveLayout, options);
   }
   return commands;
 }

@@ -183,7 +183,13 @@ describe("model-backed React integration", () => {
   });
 
   it("captures the immutable model revision for deferred insertion planning", () => {
-    const session = createModelWorkspaceSession({ initialSnapshot: modelFixture() });
+    const session = createModelWorkspaceSession(
+      { initialSnapshot: modelFixture() },
+      {
+        solveLayout: (...args) => solveLayout(...args),
+        deferDropPlanning: true,
+      },
+    );
     try {
       const planner = required(session.commands.planPanelTabDrop);
       const captured = required(captureDeferredTabDropPlanner(planner));
@@ -215,36 +221,64 @@ describe("model-backed React integration", () => {
     }
   });
 
-  it("does not defer public custom planners or custom layout solvers", () => {
+  it("keeps custom planners eager and requires an explicit opt-in for custom solvers", () => {
+    const solver = (...args: Parameters<typeof solveLayout>) => solveLayout(...args);
     const session = createModelWorkspaceSession(
       { initialSnapshot: modelFixture() },
-      { solveLayout: (...args) => solveLayout(...args) },
+      { solveLayout: solver },
+    );
+    const optedIn = createModelWorkspaceSession(
+      { initialSnapshot: modelFixture() },
+      { solveLayout: solver, deferDropPlanning: true },
     );
     const custom = createModelWorkspaceSession(
       { initialSnapshot: modelFixture() },
-      { commands: { planPanelTabDrop: () => undefined } },
+      {
+        solveLayout: solver,
+        deferDropPlanning: true,
+        commands: { planPanelTabDrop: () => undefined },
+      },
     );
     const customEdge = createModelWorkspaceSession(
       { initialSnapshot: modelFixture() },
-      { commands: { planPanelDrop: () => undefined } },
+      {
+        solveLayout: solver,
+        deferDropPlanning: true,
+        commands: { planPanelDrop: () => undefined },
+      },
     );
     try {
       expect(
         captureDeferredTabDropPlanner(required(session.commands.planPanelTabDrop)),
       ).toBeUndefined();
       expect(
+        captureDeferredTabDropPlanner(required(optedIn.commands.planPanelTabDrop)),
+      ).toBeDefined();
+      expect(captureDeferredTabDropPlanner(required(optedIn.commands.planPanelDrop))).toBeDefined();
+      expect(
         captureDeferredTabDropPlanner(required(custom.commands.planPanelTabDrop)),
       ).toBeUndefined();
-      for (const binding of [session, custom, customEdge]) {
-        expect(
-          captureDeferredTabDropPlanner(required(binding.commands.planPanelDrop)),
-        ).toBeUndefined();
-      }
+      expect(captureDeferredTabDropPlanner(required(custom.commands.planPanelDrop))).toBeDefined();
+      expect(
+        captureDeferredTabDropPlanner(required(customEdge.commands.planPanelDrop)),
+      ).toBeUndefined();
+      expect(captureDeferredTabDropPlanner(required(customEdge.commands.planPanelTabDrop))).toBeDefined();
+
       const standalone = createModelWorkspaceCommands(() => session.runtime.getSnapshot());
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelTabDrop))).toBeUndefined();
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelDrop))).toBeUndefined();
+
+      const standaloneOptedIn = createModelWorkspaceCommands(
+        () => session.runtime.getSnapshot(),
+        { solveLayout: solver, deferDropPlanning: true },
+      );
+      expect(
+        captureDeferredTabDropPlanner(required(standaloneOptedIn.planPanelTabDrop)),
+      ).toBeDefined();
+      expect(captureDeferredTabDropPlanner(required(standaloneOptedIn.planPanelDrop))).toBeDefined();
     } finally {
       session.dispose();
+      optedIn.dispose();
       custom.dispose();
       customEdge.dispose();
     }

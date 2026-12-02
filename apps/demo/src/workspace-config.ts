@@ -211,6 +211,8 @@ export function createDemoCommands(
 ): WorkspaceCommandAdapter<WorkspaceCommand> {
   return createModelWorkspaceCommands(getSnapshot, {
     solveLayout: solveDemoLayout,
+    // This solver is deterministic for a captured snapshot and bounds.
+    deferDropPlanning: true,
     floatingBounds: (_panelId, snapshot) => {
       const offset = snapshot.floatingOrder.length * 28;
       return {

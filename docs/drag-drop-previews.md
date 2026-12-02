@@ -84,6 +84,12 @@ and auxiliary-window transfer follow different or unsupported contracts. Panefol
 uses logical edges rather than hard-coded physical left/right. The macOS modifier test emulates
 `navigator.platform`; it does not establish physical macOS browser coverage.
 
+## Deferred model planning
+
+The model adapter can opt into `deferDropPlanning: true` when its configured layout solver is deterministic and side-effect-free for a captured snapshot and bounds. Built-in center and edge plans are then resolved only when the pointer first hits a valid destination; accepted and rejected plans are cached for the gesture. Tab-strip geometry is still captured at pointer-down, and the exact resolved command remains the one used for both preview and commit.
+
+Custom command planner overrides remain eager. Do not opt in when a solver observes mutable external state, performs side effects, or must run at pointer-down. The default public behavior is unchanged unless this option is explicitly enabled for a custom solver.
+
 ## Tests and recordings
 
 The acquisition tests include the original 15,000-point default-direction oracle plus a

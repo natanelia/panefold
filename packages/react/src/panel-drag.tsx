@@ -678,12 +678,13 @@ export function usePanelDrag<TCommand>(
         options.messages.splitPanel === ENGLISH_WORKSPACE_MESSAGES.splitPanel
           ? captureDeferredTabDropPlanner(options.planDrop)
           : undefined;
-      const deferredEdges =
+      const deferredPlans =
         capturedPlanner === undefined
           ? undefined
           : {
               planner: capturedPlanner,
-              candidates: [] as DeferredPanelDropCandidate<TCommand>[],
+              centers: [] as DeferredPanelDropCandidate<TCommand>[],
+              edges: [] as DeferredPanelDropCandidate<TCommand>[],
             };
       const candidates = options.internalEnabled
         ? createPanelDropCandidates(
@@ -701,9 +702,13 @@ export function usePanelDrag<TCommand>(
             options.planDrop,
             dropGeometry.groups,
             options.dropBehavior,
-            deferredEdges,
+            deferredPlans,
           )
         : [];
+      const allCandidates =
+        deferredPlans === undefined
+          ? candidates
+          : [...candidates, ...deferredPlans.centers, ...deferredPlans.edges];
       const session: DragSession<TCommand> = {
         actor,
         panel,
@@ -718,8 +723,7 @@ export function usePanelDrag<TCommand>(
         pointerId: event.pointerId,
         pointerType: event.pointerType || "mouse",
         captureElement: event.currentTarget,
-        candidates:
-          deferredEdges === undefined ? candidates : [...candidates, ...deferredEdges.candidates],
+        candidates: allCandidates,
         insertionStrips: [],
         reorderIndex: measuredReorder?.index,
         reorderScrollElement,
@@ -741,7 +745,7 @@ export function usePanelDrag<TCommand>(
       };
       session.insertionStrips = captureTabInsertionStrips(
         root,
-        candidates,
+        allCandidates,
         options.projection,
         options.resolvedLayout,
         options.direction,

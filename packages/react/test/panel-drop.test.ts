@@ -411,12 +411,14 @@ function exactFixturePlanner(
 }
 
 describe("editor-style planned panel destinations", () => {
-  it("defers only edge plans, resolves hits once, and preserves eager results", () => {
+  it("defers center and edge plans until their first hit and preserves eager results", () => {
     const eager = vi.fn(exactFixturePlanner);
     const deferred = vi.fn(exactFixturePlanner);
+    const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
     const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
       [];
-    const centers = createPanelDropCandidates(
+    const candidates = createPanelDropCandidates(
       projection,
       layout,
       "alpha",
@@ -428,23 +430,29 @@ describe("editor-style planned panel destinations", () => {
       eager,
       {},
       undefined,
-      { planner: deferred, candidates: edges },
+      { planner: deferred, centers, edges },
     );
-    expect(centers.map((candidate) => candidate.id)).toEqual(["center:right-node"]);
-    expect(eager).toHaveBeenCalledTimes(1);
+    expect(candidates).toEqual([]);
+    expect(eager).not.toHaveBeenCalled();
+    expect(centers).toHaveLength(1);
+    expect(centers[0]?.label).toBeDefined();
     expect(edges).toHaveLength(8);
     expect(deferred).not.toHaveBeenCalled();
-    const targets = [...centers, ...edges];
-    expect(hitTestPanelDropCandidates(targets, { inline: 600, block: 170 })).toBe(centers[0]);
-    expect(hitTestPanelDropCandidates(targets, { inline: 401, block: 170 }, false)).toBe(
-      centers[0],
-    );
-    expect(deferred).not.toHaveBeenCalled();
+    const targets = [...candidates, ...centers, ...edges];
+
+    const center = hitTestPanelDropCandidates(targets, { inline: 600, block: 170 });
+    expect(center?.id).toBe("center:right-node");
+    expect(center?.previewRect).toBe(center?.plan.previewRect);
+    expect(deferred).toHaveBeenCalledTimes(1);
+    expect(hitTestPanelDropCandidates(targets, { inline: 600, block: 170 })).toBe(center);
+    expect(hitTestPanelDropCandidates(targets, { inline: 401, block: 170 }, false)).toBe(center);
+    expect(deferred).toHaveBeenCalledTimes(1);
+
     const point = { inline: 401, block: 170 };
     const hit = hitTestPanelDropCandidates(targets, point);
     expect(hit?.id).toBe("edge:right-node:inline-start");
     expect(hitTestPanelDropCandidates(targets, point)).toBe(hit);
-    expect(deferred).toHaveBeenCalledTimes(1);
+    expect(deferred).toHaveBeenCalledTimes(2);
 
     const reference = createPanelDropCandidates(
       projection,
@@ -468,11 +476,88 @@ describe("editor-style planned panel destinations", () => {
     }
   });
 
-  it("caches rejected edge hits and never falls back to the center action", () => {
-    const deferred = vi.fn(() => undefined);
+  it("caches rejected center plans and never falls back to another operation", () => {
+    const deferred = vi.fn((request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+      request.target.kind === "center" ? undefined : exactFixturePlanner(request, context),
+    );
+    const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
     const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
       [];
-    const centers = createPanelDropCandidates(
+    createPanelDropCandidates(
+      projection,
+      layout,
+      "alpha",
+      "ltr",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      deferred,
+      {},
+      undefined,
+      { planner: deferred, centers, edges },
+    );
+    const targets = [...centers, ...edges];
+    const centerPoint = { inline: 600, block: 170 };
+    expect(hitTestPanelDropCandidates(targets, centerPoint)).toBeUndefined();
+    expect(hitTestPanelDropCandidates(targets, centerPoint)).toBeUndefined();
+    expect(deferred).toHaveBeenCalledTimes(1);
+    expect(hitTestPanelDropCandidates(targets, { inline: 401, block: 170 })?.id).toBe(
+      "edge:right-node:inline-start",
+    );
+    expect(deferred).toHaveBeenCalledTimes(2);
+  });
+
+  it("defers center planning for retained empty groups without adding empty-group edges", () => {
+    const right = projection.groups.right;
+    if (right === undefined) throw new Error("Expected the right group fixture");
+    const emptyProjection: WorkspaceProjection = {
+      ...projection,
+      groups: {
+        ...projection.groups,
+        right: { ...right, panelIds: [], selectedPanelId: "" },
+      },
+    };
+    const deferred = vi.fn(exactFixturePlanner);
+    const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
+    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
+    const candidates = createPanelDropCandidates(
+      emptyProjection,
+      layout,
+      "alpha",
+      "ltr",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      deferred,
+      {},
+      undefined,
+      { planner: deferred, centers, edges },
+    );
+    expect(candidates).toEqual([]);
+    expect(centers).toHaveLength(1);
+    expect(edges).toHaveLength(4);
+    expect(edges.some((candidate) => candidate.request.targetGroup.id === "right")).toBe(false);
+    expect(deferred).not.toHaveBeenCalled();
+    expect(hitTestPanelDropCandidates(centers, { inline: 600, block: 170 })?.id).toBe(
+      "center:right-node",
+    );
+    expect(deferred).toHaveBeenCalledTimes(1);
+  });
+
+  it("caches rejected edge hits and never falls back to the center action", () => {
+    const deferred = vi.fn((request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+      request.target.kind === "center" ? exactFixturePlanner(request, context) : undefined,
+    );
+    const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
+    const edges: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
+      [];
+    createPanelDropCandidates(
       projection,
       layout,
       "alpha",
@@ -484,14 +569,17 @@ describe("editor-style planned panel destinations", () => {
       exactFixturePlanner,
       {},
       undefined,
-      { planner: deferred, candidates: edges },
+      { planner: deferred, centers, edges },
     );
     const targets = [...centers, ...edges];
     const point = { inline: 401, block: 170 };
     expect(hitTestPanelDropCandidates(targets, point)).toBeUndefined();
     expect(hitTestPanelDropCandidates(targets, point)).toBeUndefined();
     expect(deferred).toHaveBeenCalledTimes(1);
-    expect(hitTestPanelDropCandidates(targets, { inline: 600, block: 170 })).toBe(centers[0]);
+    expect(hitTestPanelDropCandidates(targets, { inline: 600, block: 170 })?.id).toBe(
+      "center:right-node",
+    );
+    expect(deferred).toHaveBeenCalledTimes(2);
   });
 
   it("uses a 10% edge band and preserves the exact preview and command", () => {
