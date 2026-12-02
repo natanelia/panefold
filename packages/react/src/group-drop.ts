@@ -121,7 +121,9 @@ export function createGroupDropCandidates<TCommand = unknown>(
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group" || node.groupId === sourceGroup.id) continue;
     const targetGroup = projection.groups[node.groupId];
-    const targetRect = layout.groupRects[node.groupId];
+    const targetRect = Object.hasOwn(layout.groupRects, node.groupId)
+      ? layout.groupRects[node.groupId]
+      : undefined;
     if (targetGroup === undefined || targetRect === undefined) continue;
     const bounds = surfaceLayoutBoundsForNode(projection, layout, node.id) ?? fallbackBounds;
     const surfacePriority = groupDropSurfacePriority(projection, node.id);
