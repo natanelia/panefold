@@ -102,7 +102,9 @@ export function createPanelDropRequest(
 ): WorkspacePanelDropRequest | undefined {
   const panel = projection.panels[panelId];
   const sourceGroup = groupForPanel(projection, panelId);
-  const targetGroup = projection.groups[targetGroupId];
+  const targetGroup = Object.hasOwn(projection.groups, targetGroupId)
+    ? projection.groups[targetGroupId]
+    : undefined;
   if (panel === undefined || sourceGroup === undefined || targetGroup === undefined) {
     return undefined;
   }

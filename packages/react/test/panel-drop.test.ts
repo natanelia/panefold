@@ -3,6 +3,7 @@ import type { ResolvedLayout } from "@panefold/geometry";
 
 import {
   createPanelDropCandidates,
+  createPanelDropRequest,
   hitTestPanelDropCandidates,
   type DeferredPanelDropCandidate,
 } from "../src/panel-drop";
@@ -67,6 +68,41 @@ const layout: ResolvedLayout = {
 };
 
 describe("panel drop geometry", () => {
+  it("rejects inherited target groups in direct requests and candidate planning", () => {
+    expect(
+      createPanelDropRequest(projection, "alpha", "constructor", "right-node", {
+        kind: "center",
+        ratio: 1,
+      }),
+    ).toBeUndefined();
+
+    const missingTarget: WorkspaceProjection = {
+      ...projection,
+      nodes: {
+        ...projection.nodes,
+        "right-node": { kind: "group", id: "right-node", groupId: "constructor" },
+      },
+    };
+    const missingTargetLayout: ResolvedLayout = {
+      ...layout,
+      groupRects: { ...layout.groupRects, constructor: targetRect },
+    };
+
+    expect(
+      createPanelDropCandidates(
+        missingTarget,
+        missingTargetLayout,
+        "alpha",
+        "ltr",
+        0.25,
+        0.5,
+        6,
+        undefined,
+        exactFixturePlanner,
+      ),
+    ).toEqual([]);
+  });
+
   it("uses a compact center hit zone but previews the complete destination group", () => {
     const candidates = createPanelDropCandidates(
       projection,
