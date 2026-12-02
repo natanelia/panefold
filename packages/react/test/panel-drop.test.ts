@@ -477,8 +477,9 @@ describe("editor-style planned panel destinations", () => {
   });
 
   it("caches rejected center plans and never falls back to another operation", () => {
-    const deferred = vi.fn((request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
-      request.target.kind === "center" ? undefined : exactFixturePlanner(request, context),
+    const deferred = vi.fn(
+      (request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+        request.target.kind === "center" ? undefined : exactFixturePlanner(request, context),
     );
     const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
       [];
@@ -550,8 +551,9 @@ describe("editor-style planned panel destinations", () => {
   });
 
   it("caches rejected edge hits and never falls back to the center action", () => {
-    const deferred = vi.fn((request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
-      request.target.kind === "center" ? exactFixturePlanner(request, context) : undefined,
+    const deferred = vi.fn(
+      (request: WorkspacePanelDropRequest, context: WorkspacePanelDropPlanContext) =>
+        request.target.kind === "center" ? exactFixturePlanner(request, context) : undefined,
     );
     const centers: DeferredPanelDropCandidate<ReturnType<typeof exactFixturePlanner>["command"]>[] =
       [];
