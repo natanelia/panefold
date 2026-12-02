@@ -221,24 +221,38 @@ async function performInsertionDrag(
       { steps: 1 },
     );
     await page.waitForFunction(
-      () => document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState === "dragging",
+      () =>
+        document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState === "dragging",
       undefined,
       { timeout: 5_000 },
     );
     if (collect) {
       await page.waitForFunction(
         () =>
-          performance.getEntriesByName("pf-insertion-pointerdown-to-first-frame", "measure").length === 1,
+          performance.getEntriesByName("pf-insertion-pointerdown-to-first-frame", "measure")
+            .length === 1,
         undefined,
         { timeout: 5_000 },
       );
       await page.evaluate(() => {
         const overlay = document.querySelector<HTMLElement>(".pf-panel-drag");
         const indicator = overlay?.querySelector<HTMLElement>(".pf-tab-reorder-indicator");
-        if (overlay === null || overlay === undefined || indicator === null || indicator === undefined) {
+        if (
+          overlay === null ||
+          overlay === undefined ||
+          indicator === null ||
+          indicator === undefined
+        ) {
           throw new Error("The insertion drag overlay or indicator was not mounted");
         }
-        if (!indicator.hidden) throw new Error("The insertion indicator was visible before targeting a tab");
+        if (
+          overlay.dataset.workspaceDropKind === "tab-insert" &&
+          overlay.dataset.workspaceDropTarget === "tab-insert:inspector-node:1"
+        ) {
+          throw new Error(
+            "The inspector insertion target was active before moving into its tab strip",
+          );
+        }
 
         const onTargetMove = (event: PointerEvent) => {
           if (!event.isTrusted) return;
@@ -348,7 +362,9 @@ async function performInsertionDrag(
         captured.timings.pointerDownToInsertionPreviewMs === undefined ||
         !Object.values(captured.timings).every(Number.isFinite)
       ) {
-        throw new Error("The insertion benchmark did not capture finite pointer and preview timings");
+        throw new Error(
+          "The insertion benchmark did not capture finite pointer and preview timings",
+        );
       }
       environment = captured.environment;
       timings = {
@@ -364,9 +380,12 @@ async function performInsertionDrag(
       () => {
         const inspector = document.querySelector<HTMLElement>('[data-workspace-group="inspector"]');
         const tabs = Array.from(
-          inspector?.querySelectorAll<HTMLElement>("[role=tablist] [data-workspace-panel-tab]") ?? [],
+          inspector?.querySelectorAll<HTMLElement>("[role=tablist] [data-workspace-panel-tab]") ??
+            [],
         ).map((tab) => tab.dataset.workspacePanelTab);
-        return JSON.stringify(tabs) === JSON.stringify(["feature-inspector", "notes", "validation"]);
+        return (
+          JSON.stringify(tabs) === JSON.stringify(["feature-inspector", "notes", "validation"])
+        );
       },
       undefined,
       { timeout: 5_000 },
