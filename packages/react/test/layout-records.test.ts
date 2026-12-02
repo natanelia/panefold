@@ -47,7 +47,7 @@ describe("geometry records", () => {
 
     const layout = solveWorkspaceProjectionLayout(projection, bounds);
 
-    expect(layout.nodeRects.constructor).toBeUndefined();
+    expect(Object.hasOwn(layout.nodeRects, "constructor")).toBe(false);
     expect(layout.diagnostics).toContainEqual({
       code: "MISSING_NODE",
       message: "Layout node constructor is missing from the renderer projection.",
