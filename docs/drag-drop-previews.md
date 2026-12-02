@@ -86,9 +86,9 @@ uses logical edges rather than hard-coded physical left/right. The macOS modifie
 
 ## Deferred model planning
 
-The model adapter can opt into `deferDropPlanning: true` when its configured layout solver is deterministic and side-effect-free for a captured snapshot and bounds. Built-in center and edge plans are then resolved only when the pointer first hits a valid destination; accepted and rejected plans are cached for the gesture. Tab-strip geometry is still captured at pointer-down, and the exact resolved command remains the one used for both preview and commit.
+The model adapter can opt into `deferDropPlanning: true` when its configured layout solver is deterministic and side-effect-free for a captured snapshot and bounds. For this explicit custom-solver path, built-in center, edge, and insertion plans are captured at pointer-down but resolved together when the drag first crosses its movement threshold. That keeps ordinary clicks cheap while making plans available before the pointer reaches its first destination. Accepted and rejected plans are cached for the gesture.
 
-Custom command planner overrides remain eager. Do not opt in when a solver observes mutable external state, performs side effects, or must run at pointer-down. The default public behavior is unchanged unless this option is explicitly enabled for a custom solver.
+The built-in default solver retains its existing first-hit deferral. Custom command planner overrides remain eager. Do not opt in when a solver observes mutable external state, performs side effects, or must run at pointer-down. Tab-strip geometry is still captured at pointer-down, and the exact resolved command remains the one used for both preview and commit.
 
 ## Tests and recordings
 

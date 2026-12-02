@@ -17,7 +17,10 @@ import {
   type TabInsertionStrip,
 } from "./tab-insertion";
 import { splitEnabledForEvent } from "./drop-modifiers";
-import { captureDeferredTabDropPlanner } from "./deferred-tab-drop";
+import {
+  captureDeferredTabDropPlanner,
+  shouldPrepareDeferredDropPlansOnDragStart,
+} from "./deferred-tab-drop";
 import { captureDropGeometry, setDropPreviewRect, type DropGeometry } from "./drop-preview";
 import {
   createPanelDropCandidates,
@@ -106,6 +109,8 @@ interface DragSession<TCommand = unknown> {
     | PanelDropCandidate<TCommand>
     | DeferredPanelDropCandidate<TCommand>
   )[];
+  readonly prepareDeferredPlansOnDragStart: boolean;
+  plansPrepared: boolean;
   insertionStrips: readonly TabInsertionStrip<TCommand>[];
   reorderIndex: TabReorderIndex<TCommand> | undefined;
   readonly reorderScrollElement: HTMLElement | undefined;
@@ -522,7 +527,13 @@ export function usePanelDrag<TCommand>(
         pointerId: session.pointerId,
         position: { x: position.clientX, y: position.clientY },
       });
-      if (next === "dragging") paintCandidate(session, allowAutoScroll);
+      if (next === "dragging") {
+        if (session.prepareDeferredPlansOnDragStart && !session.plansPrepared) {
+          session.plansPrepared = true;
+          prepareDeferredDropPlans(session);
+        }
+        paintCandidate(session, allowAutoScroll);
+      }
     },
     [paintCandidate, send],
   );
@@ -671,7 +682,8 @@ export function usePanelDrag<TCommand>(
       const actor = createDragActor();
       actor.start();
       actorRef.current = actor;
-      // Custom planners, solvers and split labels retain eager invocation.
+      // Only registered, internally owned model planners with the default split label defer.
+      // Caller-owned planners and non-opted-in solvers retain eager invocation.
       const capturedPlanner =
         options.internalEnabled &&
         options.planDrop !== undefined &&
@@ -709,6 +721,11 @@ export function usePanelDrag<TCommand>(
         deferredPlans === undefined
           ? candidates
           : [...candidates, ...deferredPlans.centers, ...deferredPlans.edges];
+      const prepareDeferredPlansOnDragStart =
+        (options.planDrop !== undefined &&
+          shouldPrepareDeferredDropPlansOnDragStart(options.planDrop)) ||
+        (options.planTabDrop !== undefined &&
+          shouldPrepareDeferredDropPlansOnDragStart(options.planTabDrop));
       const session: DragSession<TCommand> = {
         actor,
         panel,
@@ -724,6 +741,8 @@ export function usePanelDrag<TCommand>(
         pointerType: event.pointerType || "mouse",
         captureElement: event.currentTarget,
         candidates: allCandidates,
+        prepareDeferredPlansOnDragStart,
+        plansPrepared: false,
         insertionStrips: [],
         reorderIndex: measuredReorder?.index,
         reorderScrollElement,
@@ -1731,4 +1750,15 @@ function safeRevision(value: string) {
 
 function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
   return typeof (value as Promise<T>).then === "function";
+}
+
+function prepareDeferredDropPlans<TCommand>(session: DragSession<TCommand>): void {
+  for (const candidate of session.candidates) {
+    if ("resolve" in candidate) candidate.resolve();
+  }
+  for (const strip of session.insertionStrips) {
+    for (const slot of strip.slots) {
+      if ("resolve" in slot) slot.resolve();
+    }
+  }
 }

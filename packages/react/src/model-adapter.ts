@@ -40,7 +40,8 @@ export interface ModelWorkspaceOptions {
   /** Use the same model solver for previews and committed layout. Defaults to solveLayout. */
   readonly solveLayout?: typeof solveLayout;
   /**
-   * Defer built-in panel drop planning until a valid destination is first hit.
+   * Defer built-in panel drop planning until a drag crosses its movement threshold.
+   * Explicit custom-solver opt-ins prepare captured plans before the first target preview.
    * Only opt in when the configured solver is deterministic and side-effect-free.
    * Custom command planner overrides remain eager.
    */
@@ -271,7 +272,7 @@ export function createModelWorkspaceCommands(
   };
   const adapter = Object.freeze({ ...commands, ...options.commands });
   if (options.deferDropPlanning === true) {
-    registerDeferredModelDropPlanners(adapter, getSnapshot, modelSolver, options);
+    registerDeferredModelDropPlanners(adapter, getSnapshot, modelSolver, options, true);
   }
   return adapter;
 }
@@ -282,6 +283,7 @@ function registerDeferredModelDropPlanners(
   getSnapshot: () => WorkspaceSnapshot,
   modelSolver: typeof solveLayout,
   options: ModelWorkspaceOptions,
+  prepareOnDragStart: boolean,
 ): void {
   const capture = () => {
     const snapshot = getSnapshot();
@@ -289,10 +291,10 @@ function registerDeferredModelDropPlanners(
       planModelPanelDrop(snapshot, request, context, modelSolver);
   };
   if (options.commands?.planPanelTabDrop === undefined && commands.planPanelTabDrop !== undefined) {
-    registerDeferredTabDropPlanner(commands.planPanelTabDrop, capture);
+    registerDeferredTabDropPlanner(commands.planPanelTabDrop, capture, prepareOnDragStart);
   }
   if (options.commands?.planPanelDrop === undefined && commands.planPanelDrop !== undefined) {
-    registerDeferredTabDropPlanner(commands.planPanelDrop, capture);
+    registerDeferredTabDropPlanner(commands.planPanelDrop, capture, prepareOnDragStart);
   }
 }
 
@@ -303,7 +305,7 @@ export function createBoundModelWorkspaceCommands(
 ): WorkspaceCommandAdapter<WorkspaceCommand> {
   const commands = createModelWorkspaceCommands(getSnapshot, options);
   if (options.solveLayout === undefined && options.deferDropPlanning !== true) {
-    registerDeferredModelDropPlanners(commands, getSnapshot, solveLayout, options);
+    registerDeferredModelDropPlanners(commands, getSnapshot, solveLayout, options, false);
   }
   return commands;
 }

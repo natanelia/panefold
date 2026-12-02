@@ -3,7 +3,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const [baselineUrl, candidateUrl] = process.argv.slice(2);
 if (baselineUrl === undefined || candidateUrl === undefined) {
-  throw new Error("Usage: node scripts/benchmarks/panel-drop-browser.mts <baseline-url> <candidate-url>");
+  throw new Error(
+    "Usage: node scripts/benchmarks/panel-drop-browser.mts <baseline-url> <candidate-url>",
+  );
 }
 
 const cpuThrottle = 4;
@@ -55,15 +57,13 @@ try {
         const url = variant === "baseline" ? baselineUrl : candidateUrl;
         const result = await measure(browser, url, fixture);
         runs.push({ fixture, variant, round: round + 1, ...result });
-        console.log(
-          JSON.stringify({
-            fixture,
-            variant,
-            round: round + 1,
-            pointerDownHandler: summarize(result.timings.pointerDownHandlerMs),
-            pointerDownFirstFrame: summarize(result.timings.pointerDownFirstFrameMs),
-          }),
-        );
+        writeJsonLine({
+          fixture,
+          variant,
+          round: round + 1,
+          pointerDownHandler: summarize(result.timings.pointerDownHandlerMs),
+          pointerDownFirstFrame: summarize(result.timings.pointerDownFirstFrameMs),
+        });
       }
     }
   }
@@ -82,10 +82,7 @@ try {
           baseline: aggregate(baselineRuns),
           candidate: aggregate(candidateRuns),
           paired: Object.fromEntries(
-            metrics.map((metric) => [
-              metric,
-              pairedSummary(baselineRuns, candidateRuns, metric),
-            ]),
+            metrics.map((metric) => [metric, pairedSummary(baselineRuns, candidateRuns, metric)]),
           ) as Record<Metric, ReturnType<typeof pairedSummary>>,
           runs: runs.filter((run) => run.fixture === fixture),
         },
@@ -113,30 +110,28 @@ try {
 
   await mkdir("artifacts", { recursive: true });
   await writeFile("artifacts/panel-drop-browser.json", JSON.stringify(report, null, 2) + "\n");
-  console.log(
-    JSON.stringify({
-      result: "completed",
-      artifact: "artifacts/panel-drop-browser.json",
-      fixtures: Object.fromEntries(
-        fixtures.map((fixture) => {
-          const result = report.fixtures[fixture];
-          return [
-            fixture,
-            Object.fromEntries(
-              metrics.map((metric) => [
-                metric,
-                {
-                  baseline: result.baseline[metric],
-                  candidate: result.candidate[metric],
-                  paired: result.paired[metric],
-                },
-              ]),
-            ),
-          ];
-        }),
-      ),
-    }),
-  );
+  writeJsonLine({
+    result: "completed",
+    artifact: "artifacts/panel-drop-browser.json",
+    fixtures: Object.fromEntries(
+      fixtures.map((fixture) => {
+        const result = report.fixtures[fixture];
+        return [
+          fixture,
+          Object.fromEntries(
+            metrics.map((metric) => [
+              metric,
+              {
+                baseline: result.baseline[metric],
+                candidate: result.candidate[metric],
+                paired: result.paired[metric],
+              },
+            ]),
+          ),
+        ];
+      }),
+    ),
+  });
 } finally {
   await browser.close();
 }
@@ -239,7 +234,8 @@ async function measure(
     for (let index = 0; index < measuredSwitches; index += 1) {
       await switchTab(index);
       await page.waitForFunction(
-        (count) => performance.getEntriesByName("pf-switch-second-frame", "measure").length === count,
+        (count) =>
+          performance.getEntriesByName("pf-switch-second-frame", "measure").length === count,
         index + 1,
         { timeout: 5_000 },
       );
@@ -292,10 +288,7 @@ async function measure(
 
 function aggregate(values: readonly Run[]) {
   return Object.fromEntries(
-    metrics.map((metric) => [
-      metric,
-      summarize(values.flatMap((run) => run.timings[metric])),
-    ]),
+    metrics.map((metric) => [metric, summarize(values.flatMap((run) => run.timings[metric]))]),
   ) as Record<Metric, ReturnType<typeof summarize>>;
 }
 
@@ -358,4 +351,8 @@ function percentile(values: readonly number[], quantile: number): number {
 
 function round(value: number): number {
   return Number(value.toFixed(3));
+}
+
+function writeJsonLine(value: unknown): void {
+  process.stdout.write(JSON.stringify(value) + "\n");
 }

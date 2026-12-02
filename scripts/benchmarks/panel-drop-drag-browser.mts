@@ -11,7 +11,12 @@ if (baselineUrl === undefined || candidateUrl === undefined) {
 const cpuThrottle = 4;
 const pairedRounds = 5;
 const samplesPerRound = 5;
-const metrics = ["pointerDownHandlerMs", "pointerMoveToPreviewMs"] as const;
+const metrics = [
+  "pointerDownHandlerMs",
+  "pointerDownToFirstDragFrameMs",
+  "pointerMoveToPreviewMs",
+  "pointerDownToPreviewMs",
+] as const;
 type Metric = (typeof metrics)[number];
 type Variant = "baseline" | "candidate";
 
@@ -25,7 +30,9 @@ interface Environment {
 
 interface Timings {
   readonly pointerDownHandlerMs: number;
+  readonly pointerDownToFirstDragFrameMs: number;
   readonly pointerMoveToPreviewMs: number;
+  readonly pointerDownToPreviewMs: number;
 }
 
 interface Run {
@@ -42,9 +49,7 @@ const runs: Run[] = [];
 try {
   for (let round = 1; round <= pairedRounds; round += 1) {
     const order: readonly Variant[] =
-      round % 2 === 1
-        ? ["baseline", "candidate"]
-        : ["candidate", "baseline"];
+      round % 2 === 1 ? ["baseline", "candidate"] : ["candidate", "baseline"];
 
     for (const variant of order) {
       const url = variant === "baseline" ? baselineUrl : candidateUrl;
@@ -59,21 +64,21 @@ try {
           environment: result.environment,
           timings: result.timings,
         });
-        console.log(
-          JSON.stringify({
-            variant,
-            round,
-            sample,
-            pointerDownHandlerMs: result.timings.pointerDownHandlerMs,
-            pointerMoveToPreviewMs: result.timings.pointerMoveToPreviewMs,
-          }),
-        );
+        writeJsonLine({
+          variant,
+          round,
+          sample,
+          pointerDownHandlerMs: result.timings.pointerDownHandlerMs,
+          pointerDownToFirstDragFrameMs: result.timings.pointerDownToFirstDragFrameMs,
+          pointerMoveToPreviewMs: result.timings.pointerMoveToPreviewMs,
+          pointerDownToPreviewMs: result.timings.pointerDownToPreviewMs,
+        });
       }
     }
   }
 
   const report = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     commits: {
       baseline: process.env.PANEFOLD_BASE_SHA ?? "unknown",
       candidate: process.env.PANEFOLD_HEAD_SHA ?? "unknown",
@@ -84,6 +89,13 @@ try {
       viewport: { width: 1280, height: 720 },
       warmupDragsPerVariantRound: 1,
       measuredDragsPerVariantRound: samplesPerRound,
+      timingDefinitions: {
+        pointerDownHandlerMs: "pointerdown capture to bubble",
+        pointerDownToFirstDragFrameMs:
+          "pointerdown capture to the first animation frame after drag activation and any plan preparation",
+        pointerMoveToPreviewMs: "first pointermove over the target to the first edge preview mutation",
+        pointerDownToPreviewMs: "pointerdown capture to the first edge preview mutation",
+      },
       pairedRounds,
       order: "baseline/candidate, candidate/baseline, alternating",
       workload:
@@ -98,19 +110,14 @@ try {
   };
 
   await mkdir("artifacts", { recursive: true });
-  await writeFile(
-    "artifacts/panel-drop-drag-browser.json",
-    JSON.stringify(report, null, 2) + "\n",
-  );
-  console.log(
-    JSON.stringify({
-      result: "completed",
-      artifact: "artifacts/panel-drop-drag-browser.json",
-      baseline: report.baseline,
-      candidate: report.candidate,
-      paired: report.paired,
-    }),
-  );
+  await writeFile("artifacts/panel-drop-drag-browser.json", JSON.stringify(report, null, 2) + "\n");
+  writeJsonLine({
+    result: "completed",
+    artifact: "artifacts/panel-drop-drag-browser.json",
+    baseline: report.baseline,
+    candidate: report.candidate,
+    paired: report.paired,
+  });
 } finally {
   await browser.close();
 }
@@ -150,12 +157,15 @@ async function performDrag(
           event.target instanceof Element &&
           event.target.closest("[data-workspace-panel-tab]") !== null;
         let pointerDownStart: number | undefined;
+        const root = document.querySelector<HTMLElement>(".pf-workspace");
+        if (root === null) throw new Error("The Code workbench root was not mounted");
 
         document.addEventListener(
           "pointerdown",
           (event) => {
             if (!isTabEvent(event)) return;
             pointerDownStart = performance.now();
+            performance.mark("pf-drag-pointerdown-start");
           },
           true,
         );
@@ -166,6 +176,23 @@ async function performDrag(
             end: performance.now(),
           });
           pointerDownStart = undefined;
+        });
+
+        const observer = new MutationObserver(() => {
+          if (root.dataset.panelDragState !== "dragging") return;
+          observer.disconnect();
+          requestAnimationFrame(() => {
+            performance.mark("pf-drag-first-frame");
+            performance.measure(
+              "pf-drag-pointerdown-to-first-frame",
+              "pf-drag-pointerdown-start",
+              "pf-drag-first-frame",
+            );
+          });
+        });
+        observer.observe(root, {
+          attributes: true,
+          attributeFilter: ["data-panel-drag-state"],
         });
       });
     }
@@ -181,12 +208,18 @@ async function performDrag(
       { steps: 1 },
     );
     await page.waitForFunction(
-      () =>
-        document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState ===
-        "dragging",
+      () => document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState === "dragging",
       undefined,
       { timeout: 5_000 },
     );
+    if (collect) {
+      await page.waitForFunction(
+        () =>
+          performance.getEntriesByName("pf-drag-pointerdown-to-first-frame", "measure").length === 1,
+        undefined,
+        { timeout: 5_000 },
+      );
+    }
 
     if (collect) {
       await page.evaluate(() => {
@@ -216,6 +249,11 @@ async function performDrag(
             "pf-drag-target-move-start",
             "pf-drag-first-edge-preview",
           );
+          performance.measure(
+            "pf-drag-pointerdown-to-preview",
+            "pf-drag-pointerdown-start",
+            "pf-drag-first-edge-preview",
+          );
           observer.disconnect();
         });
         observer.observe(overlay, {
@@ -232,13 +270,17 @@ async function performDrag(
     );
     await page.waitForFunction(
       () =>
-        document.querySelector<HTMLElement>(".pf-panel-drag")?.dataset.workspaceDropKind ===
-        "edge",
+        document.querySelector<HTMLElement>(".pf-panel-drag")?.dataset.workspaceDropKind === "edge",
       undefined,
       { timeout: 5_000 },
     );
 
-    let timings: Timings = { pointerDownHandlerMs: 0, pointerMoveToPreviewMs: 0 };
+    let timings: Timings = {
+      pointerDownHandlerMs: 0,
+      pointerDownToFirstDragFrameMs: 0,
+      pointerMoveToPreviewMs: 0,
+      pointerDownToPreviewMs: 0,
+    };
     let environment: Environment = {
       userAgent: "",
       hardwareConcurrency: 0,
@@ -249,8 +291,7 @@ async function performDrag(
 
     if (collect) {
       await page.waitForFunction(
-        () =>
-          performance.getEntriesByName("pf-drag-move-to-preview", "measure").length === 1,
+        () => performance.getEntriesByName("pf-drag-move-to-preview", "measure").length === 1,
         undefined,
         { timeout: 5_000 },
       );
@@ -267,24 +308,38 @@ async function performDrag(
             "pf-drag-pointerdown-handler",
             "measure",
           )[0]?.duration,
+          pointerDownToFirstDragFrameMs: performance.getEntriesByName(
+            "pf-drag-pointerdown-to-first-frame",
+            "measure",
+          )[0]?.duration,
           pointerMoveToPreviewMs: performance.getEntriesByName(
             "pf-drag-move-to-preview",
+            "measure",
+          )[0]?.duration,
+          pointerDownToPreviewMs: performance.getEntriesByName(
+            "pf-drag-pointerdown-to-preview",
             "measure",
           )[0]?.duration,
         },
       }));
       if (
         captured.timings.pointerDownHandlerMs === undefined ||
+        captured.timings.pointerDownToFirstDragFrameMs === undefined ||
         captured.timings.pointerMoveToPreviewMs === undefined ||
+        captured.timings.pointerDownToPreviewMs === undefined ||
         !Number.isFinite(captured.timings.pointerDownHandlerMs) ||
-        !Number.isFinite(captured.timings.pointerMoveToPreviewMs)
+        !Number.isFinite(captured.timings.pointerDownToFirstDragFrameMs) ||
+        !Number.isFinite(captured.timings.pointerMoveToPreviewMs) ||
+        !Number.isFinite(captured.timings.pointerDownToPreviewMs)
       ) {
         throw new Error("The drag benchmark did not capture finite pointer and preview timings");
       }
       environment = captured.environment;
       timings = {
         pointerDownHandlerMs: captured.timings.pointerDownHandlerMs,
+        pointerDownToFirstDragFrameMs: captured.timings.pointerDownToFirstDragFrameMs,
         pointerMoveToPreviewMs: captured.timings.pointerMoveToPreviewMs,
+        pointerDownToPreviewMs: captured.timings.pointerDownToPreviewMs,
       };
     }
 
@@ -295,8 +350,7 @@ async function performDrag(
         const tab = document.querySelector('[data-workspace-panel-tab="notes"]');
         const group = tab?.closest<HTMLElement>("[data-workspace-group]");
         return (
-          groups.length > groupCount &&
-          group?.getAttribute("data-workspace-group") !== "primary"
+          groups.length > groupCount && group?.getAttribute("data-workspace-group") !== "primary"
         );
       },
       initialGroupCount,
@@ -325,10 +379,7 @@ async function performDrag(
 
 function summarizeRuns(values: readonly Run[]) {
   return Object.fromEntries(
-    metrics.map((metric) => [
-      metric,
-      summarize(values.map((run) => run.timings[metric])),
-    ]),
+    metrics.map((metric) => [metric, summarize(values.map((run) => run.timings[metric]))]),
   ) as Record<Metric, ReturnType<typeof summarize>>;
 }
 
@@ -350,9 +401,7 @@ function pairedSummary(runs: readonly Run[], metric: Metric) {
       round,
       baselineMedianMs,
       candidateMedianMs,
-      changePercent: roundTo(
-        ((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100,
-      ),
+      changePercent: roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100),
       speedup: roundTo(baselineMedianMs / candidateMedianMs),
     };
   });
@@ -389,4 +438,8 @@ function percentile(values: readonly number[], quantile: number): number {
 
 function roundTo(value: number): number {
   return Number(value.toFixed(3));
+}
+
+function writeJsonLine(value: unknown): void {
+  process.stdout.write(JSON.stringify(value) + "\n");
 }

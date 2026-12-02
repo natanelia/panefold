@@ -20,7 +20,10 @@ import {
   projectModelWorkspace,
   type ModelWorkspaceBindings,
 } from "../src/model";
-import { captureDeferredTabDropPlanner } from "../src/deferred-tab-drop";
+import {
+  captureDeferredTabDropPlanner,
+  shouldPrepareDeferredDropPlansOnDragStart,
+} from "../src/deferred-tab-drop";
 import type { WorkspaceGroupDropRequest, WorkspacePanelDropRequest } from "../src/types";
 import { modelBounds, modelFixture, modelPanel } from "./model-fixture";
 
@@ -192,6 +195,7 @@ describe("model-backed React integration", () => {
     );
     try {
       const planner = required(session.commands.planPanelTabDrop);
+      expect(shouldPrepareDeferredDropPlansOnDragStart(planner)).toBe(true);
       const captured = required(captureDeferredTabDropPlanner(planner));
       const request: WorkspacePanelDropRequest = {
         ...panelRequest(session),
@@ -203,18 +207,19 @@ describe("model-backed React integration", () => {
         splitterSize: 6,
       };
       const expected = required(planner(request, context));
-      const edgePlanner = required(session.commands.planPanelDrop);
-      const capturedEdge = required(captureDeferredTabDropPlanner(edgePlanner));
-      const edgeRequest: WorkspacePanelDropRequest = {
+      const panelPlanner = required(session.commands.planPanelDrop);
+      expect(shouldPrepareDeferredDropPlansOnDragStart(panelPlanner)).toBe(true);
+      const capturedPanelPlanner = required(captureDeferredTabDropPlanner(panelPlanner));
+      const centerRequest: WorkspacePanelDropRequest = {
         ...request,
-        target: { kind: "edge", edge: "block-start", ratio: 0.5 },
+        target: { kind: "center", ratio: 1 },
       };
-      const expectedEdge = required(edgePlanner(edgeRequest, context));
+      const expectedCenter = required(panelPlanner(centerRequest, context));
       expect(session.runtime.dispatch(session.commands.selectPanel("c")).status).toBe("committed");
       expect(planner(request, context)).toBeUndefined();
       expect(captured(request, context)).toEqual(expected);
-      expect(edgePlanner(edgeRequest, context)).toBeUndefined();
-      expect(capturedEdge(edgeRequest, context)).toEqual(expectedEdge);
+      expect(panelPlanner(centerRequest, context)).toBeUndefined();
+      expect(capturedPanelPlanner(centerRequest, context)).toEqual(expectedCenter);
       expect(session.runtime.getTransactions()).toHaveLength(1);
     } finally {
       session.dispose();
@@ -239,6 +244,7 @@ describe("model-backed React integration", () => {
         commands: { planPanelTabDrop: () => undefined },
       },
     );
+    const defaultSession = createModelWorkspaceSession({ initialSnapshot: modelFixture() });
     const customEdge = createModelWorkspaceSession(
       { initialSnapshot: modelFixture() },
       {
@@ -255,6 +261,15 @@ describe("model-backed React integration", () => {
         captureDeferredTabDropPlanner(required(optedIn.commands.planPanelTabDrop)),
       ).toBeDefined();
       expect(captureDeferredTabDropPlanner(required(optedIn.commands.planPanelDrop))).toBeDefined();
+      expect(
+        shouldPrepareDeferredDropPlansOnDragStart(required(optedIn.commands.planPanelDrop)),
+      ).toBe(true);
+      expect(
+        captureDeferredTabDropPlanner(required(defaultSession.commands.planPanelDrop)),
+      ).toBeDefined();
+      expect(
+        shouldPrepareDeferredDropPlansOnDragStart(required(defaultSession.commands.planPanelDrop)),
+      ).toBe(false);
       expect(
         captureDeferredTabDropPlanner(required(custom.commands.planPanelTabDrop)),
       ).toBeUndefined();
@@ -285,6 +300,7 @@ describe("model-backed React integration", () => {
       optedIn.dispose();
       custom.dispose();
       customEdge.dispose();
+      defaultSession.dispose();
     }
   });
 
