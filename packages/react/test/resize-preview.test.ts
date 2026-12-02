@@ -95,7 +95,12 @@ describe("resolveSplitResizePreviewMode", () => {
     };
 
     expect(
-      resolveSplitResizePreviewMode("auto", createProjection({ groups, panels }), "root", visibleGroups),
+      resolveSplitResizePreviewMode(
+        "auto",
+        createProjection({ groups, panels }),
+        "root",
+        visibleGroups,
+      ),
     ).toBe("live");
   });
 
