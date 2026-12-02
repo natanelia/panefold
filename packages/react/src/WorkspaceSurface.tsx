@@ -2513,7 +2513,7 @@ function PanelGroup<TCommand, TResult>({
   ]);
   const empty = groupPanels.length === 0;
   const groupRect = Object.hasOwn(resolvedLayout.groupRects, group.id)
-    ? resolvedLayout.groupRects[group.id]
+    ? (resolvedLayout.groupRects[group.id] ?? ZERO_LOGICAL_RECT)
     : ZERO_LOGICAL_RECT;
   const rootRect = resolvedLayout.nodeRects[resolvedLayout.rootNodeId] ?? groupRect;
   const acquisitionRect = emptyGroupAcquisitionRect(group, groupRect, rootRect);
