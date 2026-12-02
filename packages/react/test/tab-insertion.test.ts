@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDeferredTabDropPlanner } from "../src/deferred-tab-drop";
-import { createPanelDropCandidates } from "../src/panel-drop";
+import { createPanelDropCandidates, type DeferredPanelDropCandidate } from "../src/panel-drop";
 import { captureTabInsertionStrips, hitTestTabInsertion } from "../src/tab-insertion";
 import type { WorkspacePanelDropRequest, WorkspaceProjection } from "../src/types";
 import type { ResolvedLayout } from "@panefold/geometry";
@@ -94,7 +94,10 @@ function fixture(
       ? undefined
       : planner(request),
   );
-  const candidates = createPanelDropCandidates(
+  const centerPlanner = vi.fn(planner);
+  const deferredCenters: DeferredPanelDropCandidate<ReturnType<typeof planner>["command"]>[] = [];
+  const deferredEdges: DeferredPanelDropCandidate<ReturnType<typeof planner>["command"]>[] = [];
+  const eagerCandidates = createPanelDropCandidates(
     projection,
     layout,
     "a",
@@ -103,8 +106,12 @@ function fixture(
     0.5,
     6,
     undefined,
-    planner,
+    centerPlanner,
+    {},
+    undefined,
+    { planner: centerPlanner, centers: deferredCenters, edges: deferredEdges },
   );
+  const candidates = [...eagerCandidates, ...deferredCenters, ...deferredEdges];
   const capture = vi.fn(() => {
     if (deferred === "failed") throw new Error("Snapshot unavailable");
     return plan;
@@ -119,7 +126,7 @@ function fixture(
     6,
     plan,
   );
-  return { strips, plan, capture, b, c, root, candidates };
+  return { strips, plan, capture, centerPlanner, b, c, root, candidates };
 }
 
 describe("foreign tab insertion", () => {
@@ -168,11 +175,13 @@ describe("foreign tab insertion", () => {
   );
 
   it("does no insertion planning on capture and retains exact plans after first hit", () => {
-    const { strips, plan, capture } = fixture("ltr", false, true);
+    const { strips, plan, capture, centerPlanner } = fixture("ltr", false, true);
     expect(capture).toHaveBeenCalledTimes(1);
     expect(plan).not.toHaveBeenCalled();
+    expect(centerPlanner).not.toHaveBeenCalled();
     expect(strips[0]?.isCurrent()).toBe(true);
     expect(plan).not.toHaveBeenCalled();
+    expect(centerPlanner).not.toHaveBeenCalled();
     const first = hitTestTabInsertion(strips, "right", { x: 401, y: 15 });
     expect(first?.candidate?.request.target).toMatchObject({ beforePanelId: "b" });
     expect(first?.candidate?.plan.command).toBe(plan.mock.results[0]?.value?.command);
