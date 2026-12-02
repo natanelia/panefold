@@ -7,20 +7,22 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 import { solveLayout, type LogicalRect } from "../packages/geometry/dist/index.js";
-import { createWorkspaceLayout, nodeId } from "../packages/model/dist/index.js";
+import { commandId, createWorkspaceLayout, nodeId } from "../packages/model/dist/index.js";
 import type {
   CommandEnvelope,
+  KernelResult,
   PanelInput,
+  WorkspaceCommand,
   WorkspaceGroupLayout,
   WorkspaceLayoutNode,
   WorkspaceSnapshot,
-} from "../packages/model/src/index.ts";
+} from "../packages/model/dist/index.js";
 import type {
+  WorkspaceCommandAdapter,
   WorkspacePanelDropPlanContext,
   WorkspacePanelDropRequest,
+  WorkspaceProjection,
 } from "../packages/react/src/types.ts";
-import type * as AdapterModuleTypes from "../packages/react/src/model-adapter.ts";
-import type * as KernelModuleTypes from "../packages/kernel/src/index.ts";
 import { pairedBenchmark, reportBenchmarks, type BenchmarkResult } from "./benchmarks/paired.mts";
 
 const baselineRef = "02bddb607337e0386cd97597214606780ea0672e";
@@ -32,11 +34,24 @@ const kernelDir = "packages/kernel/src";
 const adapterPath = "packages/react/src/model-adapter.ts";
 const deferredTabDropPath = "packages/react/src/deferred-tab-drop.ts";
 
-type SharedPackage = "model" | "geometry";
-type Implementation = {
-  readonly kernel: typeof KernelModuleTypes;
-  readonly adapter: typeof AdapterModuleTypes;
+type KernelImplementation = {
+  readonly executeCommand: (
+    snapshot: WorkspaceSnapshot,
+    envelope: CommandEnvelope,
+  ) => KernelResult;
 };
+type AdapterImplementation = {
+  readonly projectModelWorkspace: (snapshot: WorkspaceSnapshot) => WorkspaceProjection;
+  readonly createModelWorkspaceCommands: (
+    getSnapshot: () => WorkspaceSnapshot,
+  ) => WorkspaceCommandAdapter<WorkspaceCommand>;
+};
+type Implementation = {
+  readonly kernel: KernelImplementation;
+  readonly adapter: AdapterImplementation;
+};
+
+type SharedPackage = "model" | "geometry";
 
 const sharedPackage = (name: SharedPackage): string =>
   new URL("../packages/" + name + "/dist/index.js", import.meta.url).href;
@@ -95,10 +110,10 @@ async function loadImplementation(
 
   const kernel = (await import(
     pathToFileURL(join(directory, "index.mjs")).href
-  )) as typeof KernelModuleTypes;
+  )) as KernelImplementation;
   const adapter = (await import(
     pathToFileURL(join(directory, "adapter.mjs")).href
-  )) as typeof AdapterModuleTypes;
+  )) as AdapterImplementation;
   return { kernel, adapter };
 }
 
@@ -250,7 +265,7 @@ try {
     const panelId = snapshot.panels.ids[1];
     assert.ok(panelId);
     const envelope: CommandEnvelope = {
-      id: "bench:select",
+      id: commandId("bench:select"),
       label: "Select tab",
       origin: "application",
       baseRevision: snapshot.revision,
