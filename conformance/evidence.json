@@ -238,7 +238,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/runtime-effect/test/persistence.test.ts",
-      "sha256": "a4751bd6c9a84fe0b07043def1a3efa84ad1b951541fdaffec9d40a90147f665",
+      "sha256": "9f251f6c61ac46e7ef4c1f9897481bd41330b1e96a4ede1c7cbf58faee198b55",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "ARC-003",

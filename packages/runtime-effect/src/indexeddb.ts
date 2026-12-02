@@ -73,18 +73,49 @@ export class IndexedDbWorkspaceJournalPort implements WorkspaceJournalPort {
   }
 
   #open(): Promise<IDBDatabase> {
-    this.#database ??= new Promise((resolve, reject) => {
+    if (this.#database !== undefined) return this.#database;
+
+    let failed = false;
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = this.#indexedDB.open(this.#databaseName, this.#version);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(this.#storeName)) {
           request.result.createObjectStore(this.#storeName, { keyPath: "key" });
         }
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error("IndexedDB open failed"));
-      request.onblocked = () => reject(new Error("IndexedDB upgrade is blocked"));
+      request.onsuccess = () => {
+        if (failed) {
+          // A blocked request can still succeed after its promise has rejected.
+          request.result.close();
+          return;
+        }
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        failed = true;
+        reject(request.error ?? new Error("IndexedDB open failed"));
+      };
+      request.onblocked = () => {
+        failed = true;
+        reject(new Error("IndexedDB upgrade is blocked"));
+      };
     });
-    return this.#database;
+    this.#database = opening;
+
+    void opening.then(
+      (database) => {
+        database.onversionchange = () => {
+          // Release this connection so another tab can upgrade the schema.
+          database.close();
+          if (this.#database === opening) this.#database = undefined;
+        };
+      },
+      () => {
+        // A failed open must not poison later attempts.
+        if (this.#database === opening) this.#database = undefined;
+      },
+    );
+    return opening;
   }
 }
 
