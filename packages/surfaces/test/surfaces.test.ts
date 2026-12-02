@@ -235,6 +235,19 @@ describe("surface ownership registry", () => {
     }
   });
 
+  it("snapshots mutable token input before beginning a transfer", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const original = createToken();
+    const mutableToken = { ...original };
+    ownership.register(mapPanelId, sourceSurfaceId, 3);
+    expect(ownership.begin(mutableToken)).toBe(true);
+
+    mutableToken.destinationSurfaceId = secondDestinationSurfaceId;
+    expect(ownership.commit(mutableToken)).toBe(false);
+    expect(ownership.commit(original)).toBe(true);
+    expect(ownership.ready(original)).toBe(true);
+  });
+
   it("does not let a mismatched token roll back an active transfer", () => {
     const ownership = new SurfaceOwnershipRegistry();
     const token = createToken();
@@ -1135,6 +1148,27 @@ describe("prepared external surface transfer", () => {
         .snapshot()
         .every((owner) => owner.surfaceId === recoverySurfaceId && owner.coordinatorEpoch === 5),
     ).toBe(true);
+  });
+
+  it("rejects stale recovery epochs before moving any owners", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const notesPanelId = panelId("panel:notes");
+    ownership.register(mapPanelId, destinationSurfaceId, 5);
+    ownership.register(notesPanelId, destinationSurfaceId, 3);
+
+    expect(() => ownership.recoverSurface(destinationSurfaceId, recoverySurfaceId, 4)).toThrow(
+      "stale coordinator epoch",
+    );
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 5,
+      state: "owned",
+    });
+    expect(ownership.ownerOf(notesPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 3,
+      state: "owned",
+    });
   });
 
   it("preserves exclusive ownership under reordered and duplicated transfer messages", () => {
