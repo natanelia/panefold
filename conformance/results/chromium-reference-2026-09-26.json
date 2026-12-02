@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "kind": "browser-profile-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-02T06:19:31.650Z",
+  "producedAt": "2026-12-02T13:24:28.700Z",
   "status": "passed",
   "runner": "Playwright",
   "command": "pnpm exec playwright test --reporter=json",
   "project": "chromium",
   "environment": {
-    "operatingSystem": "Linux 7.0.0-1020-azure x64",
+    "operatingSystem": "Linux 7.0.0-1018-aws x64",
     "node": "v24.22.3",
     "browserVersion": "151.0.7922.34"
   },
@@ -17,7 +17,7 @@
     "passed": 146,
     "skipped": 0,
     "failed": 0,
-    "durationMs": 114804.074
+    "durationMs": 102275.641
   },
   "tests": [
     {
@@ -753,8 +753,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "2c9b2a75d638b9f86de3a49483e96d0b078e91814ef56d56038f296e86ec41a3",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46823137601",
+    "sha256": "71ccbbaad04984ba241bffa91aba18658962ca1b7a92c835d9e0f27524dee175",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46890366761",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -765,7 +765,7 @@
     "apps/demo/src/demo-panels.tsx": "e0896a5cc259c6ea29db9e63bb6e181de1a2d08569fbd4b17c092c74b7a0ae7a",
     "apps/demo/src/docs-starter.test.ts": "33dcbabfdc066a55af09b5ecf54338b70c68d3402d310f9e182c7a586a3348a7",
     "apps/demo/src/docs-starter.tsx": "790152236f8d3ee0058ec4749f2ed69318c94dd772ee8d2affebf2448c44a93a",
-    "apps/demo/src/external-panels.ts": "2836bab76f011fd9baa4db41be9d164cf450ee00b55933d21fce9c0744fd3b3e",
+    "apps/demo/src/external-panels.ts": "91a72d2428d1acba43a60fd569819eb2ab69891f5cf144edcec7c556471156af",
     "apps/demo/src/linked-panels.tsx": "593e35d2f2035d2cfd392baa5ded75ad63c68a675585333763a6ed9247aaf82f",
     "apps/demo/src/main.tsx": "104a6c69b551df3f05e097340fa2b8af3b4d645c4b7664dead2031e8ed15dc8c",
     "apps/demo/src/mobile.css": "71859290c3377d1a54bd9e5e9e44c17d0aa34bb699e3eff8c766a5287dfa36b8",
