@@ -251,7 +251,7 @@ async function performInsertionDrag(
           if (
             performance.getEntriesByName("pf-insertion-target-move-start", "mark").length === 0 ||
             overlay.dataset.workspaceDropTarget !== "tab-insert:inspector-node:1" ||
-            overlay.dataset.workspaceDropKind !== "center" ||
+            overlay.dataset.workspaceDropKind !== "tab-insert" ||
             indicator.hidden
           ) {
             return;
@@ -284,7 +284,7 @@ async function performInsertionDrag(
         const indicator = overlay?.querySelector<HTMLElement>(".pf-tab-reorder-indicator");
         return (
           overlay?.dataset.workspaceDropTarget === "tab-insert:inspector-node:1" &&
-          overlay.dataset.workspaceDropKind === "center" &&
+          overlay.dataset.workspaceDropKind === "tab-insert" &&
           indicator !== null &&
           indicator !== undefined &&
           !indicator.hidden
