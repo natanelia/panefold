@@ -161,11 +161,10 @@ async function performDrag(
         );
         document.addEventListener("pointerdown", (event) => {
           if (!isTabEvent(event) || pointerDownStart === undefined) return;
-          performance.measure(
-            "pf-drag-pointerdown-handler",
-            pointerDownStart,
-            performance.now(),
-          );
+          performance.measure("pf-drag-pointerdown-handler", {
+            start: pointerDownStart,
+            end: performance.now(),
+          });
           pointerDownStart = undefined;
         });
       });
@@ -193,6 +192,9 @@ async function performDrag(
       await page.evaluate(() => {
         const overlay = document.querySelector<HTMLElement>(".pf-panel-drag");
         if (overlay === null) throw new Error("Panel drag overlay was not mounted");
+        if (overlay.dataset.workspaceDropKind === "edge") {
+          throw new Error("The warmup movement unexpectedly entered an edge drop zone");
+        }
 
         const onTargetMove = (event: PointerEvent) => {
           if (!event.isTrusted) return;
