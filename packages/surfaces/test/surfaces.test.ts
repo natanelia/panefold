@@ -200,6 +200,9 @@ describe("surface ownership registry", () => {
   it("binds every transition to the full immutable ownership token", () => {
     const token = createToken();
     const mismatches = [
+      createToken({ token: "transfer:other" }),
+      createToken({ panelId: panelId("panel:other") }),
+      createToken({ sourceSurfaceId: recoverySurfaceId }),
       createToken({ destinationSurfaceId: secondDestinationSurfaceId }),
       createToken({ coordinatorEpoch: 4 }),
       createToken({ sessionNonce: "session:other" }),
