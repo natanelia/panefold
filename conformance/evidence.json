@@ -107,7 +107,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "source",
       "uri": "repo://packages/geometry/test/solve-layout.test.ts",
-      "sha256": "1d717e6523b3a592d259f1b626335623a57830269e8afe259a25fae4fb42b8b9",
+      "sha256": "abad451cdc4dcc7947ac8cc2414f0136ce908f793d7e01d207667477a39642cd",
       "producedAt": "2026-08-14T07:19:51.074Z",
       "requirementIds": [
         "LAY-002",

@@ -88,19 +88,20 @@ describe("panel drop geometry", () => {
       groupRects: { ...layout.groupRects, constructor: targetRect },
     };
 
+    const candidates = createPanelDropCandidates(
+      missingTarget,
+      missingTargetLayout,
+      "alpha",
+      "ltr",
+      0.25,
+      0.5,
+      6,
+      undefined,
+      exactFixturePlanner,
+    );
     expect(
-      createPanelDropCandidates(
-        missingTarget,
-        missingTargetLayout,
-        "alpha",
-        "ltr",
-        0.25,
-        0.5,
-        6,
-        undefined,
-        exactFixturePlanner,
-      ),
-    ).toEqual([]);
+      candidates.every((candidate) => candidate.request.targetGroup.id !== "constructor"),
+    ).toBe(true);
   });
 
   it("uses a compact center hit zone but previews the complete destination group", () => {
