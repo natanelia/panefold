@@ -20,12 +20,15 @@ revoked. The prepared destination is opaque and bound to a surface ID, protocol 
 session nonce, capability context, and owner epoch.
 
 A driver-neutral ownership registry permits exactly one state per panel: source-owned,
-transferring, destination-pending-ready, or destination-owned. Failure before readiness rolls back
-and compensates a committed ownership change under a fresh, bounded safety budget. The source is
-reported as authoritative only after compensation is confirmed; otherwise the destination remains
-pending and its resource is retained for recovery. Once the destination is ready it remains
-authoritative even if source cleanup fails; cleanup is retried without rolling ownership back.
-Surface loss recovers panels into an explicit safe surface under a newer coordinator epoch.
+transferring, destination-pending-ready, or destination-owned. It snapshots the complete immutable
+ownership token at reservation and requires every later transition to match its destination, epoch,
+session, and base revision—not just its opaque token string. Recovery rejects stale epochs before
+moving any affected panel and invalidates in-flight tokens for recovered panels. Failure before
+readiness rolls back and compensates a committed ownership change under a fresh, bounded safety
+budget. The source is reported as authoritative only after compensation is confirmed; otherwise the
+destination remains pending and its resource is retained for recovery. Once the destination is ready
+it remains authoritative even if source cleanup fails; cleanup is retried without rolling ownership
+back. Surface loss recovers panels into an explicit safe surface under a newer coordinator epoch.
 
 ## Consequences
 
