@@ -77,7 +77,9 @@ export function createGroupDropRequest(
     ? projection.groups[sourceGroupId]
     : undefined;
   const sourceNodeId = nodeForGroup(projection, sourceGroupId);
-  const targetGroup = projection.groups[targetGroupId];
+  const targetGroup = Object.hasOwn(projection.groups, targetGroupId)
+    ? projection.groups[targetGroupId]
+    : undefined;
   if (
     sourceGroup === undefined ||
     sourceNodeId === undefined ||
@@ -114,7 +116,9 @@ export function createGroupDropCandidates<TCommand = unknown>(
   measuredGroups: Readonly<Record<string, MeasuredDropGroup>> = {},
   behavior?: WorkspaceDropBehavior,
 ): readonly GroupDropCandidate<TCommand>[] {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = Object.hasOwn(projection.groups, sourceGroupId)
+    ? projection.groups[sourceGroupId]
+    : undefined;
   if (sourceGroup === undefined || sourceGroup.panelIds.length === 0) return [];
   const fallbackBounds = layout.nodeRects[layout.rootNodeId];
   if (fallbackBounds === undefined) return [];
