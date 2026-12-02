@@ -112,10 +112,7 @@ describe("resolveSplitResizePreviewMode", () => {
       ["__proto__", { id: "__proto__", panelIds: ["__proto__"], selectedPanelId: "__proto__" }],
     ]) as Record<string, WorkspaceGroupView>;
     const panels = Object.fromEntries([
-      [
-        "__proto__",
-        { id: "__proto__", type: "test", title: "Panel", resizeDelivery: "deferred" },
-      ],
+      ["__proto__", { id: "__proto__", type: "test", title: "Panel", resizeDelivery: "deferred" }],
     ]) as Record<string, WorkspacePanelView>;
     const projection = createProjection({
       rootNodeId: "__proto__",
