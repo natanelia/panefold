@@ -31,7 +31,9 @@ export function resolveSplitResizePreviewMode(
     } else if (node?.kind === "group" && visibleGroupIds.has(node.groupId)) {
       const group = getOwnRecordValue(projection.groups, node.groupId);
       const panel =
-        group === undefined ? undefined : getOwnRecordValue(projection.panels, group.selectedPanelId);
+        group === undefined
+          ? undefined
+          : getOwnRecordValue(projection.panels, group.selectedPanelId);
       if (panel?.resizeDelivery === "deferred") return "separator";
     }
   }
