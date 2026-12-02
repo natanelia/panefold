@@ -42,6 +42,7 @@ import {
   type WorkspaceLayoutSolver,
 } from "../src/adapter";
 import { FLOATING_SURFACE_CHROME_SIZE } from "../src/floating-surface";
+import { registerDeferredTabDropPlanner } from "../src/deferred-tab-drop";
 
 const protocolActorInventory = vi.hoisted(() => ({
   drag: { created: 0, started: 0, stopped: 0, active: 0, pointerMoves: 0 },
@@ -2480,6 +2481,39 @@ describe("WorkspaceSurface", () => {
     expect(runtime.transactions[0]?.type).toBe("drop");
     expect(runtime.getSnapshot().projection.groups.right?.panelIds).toContain("alpha");
     expect(view.container.querySelector("[data-workspace-panel-drag]")).toBeNull();
+  });
+
+  it("defers built-in center planning until a drag first hits its destination", async () => {
+    const runtime = new FixtureRuntime(initialProjection);
+    const frames = createManualFrameScheduler();
+    const originalPlanner = directManipulationCommands.planPanelDrop;
+    if (originalPlanner === undefined) throw new Error("Expected the fixture drop planner");
+    const planner = vi.fn(originalPlanner);
+    registerDeferredTabDropPlanner(planner, () => planner);
+    const view = renderWorkspace(runtime, {
+      commands: { ...directManipulationCommands, planPanelDrop: planner },
+      frameScheduler: frames.scheduler,
+    });
+    const alpha = await screen.findByRole("tab", { name: "Alpha" });
+    installPointerCapture(alpha);
+
+    fireEvent.pointerDown(alpha, { button: 0, pointerId: 301, clientX: 100, clientY: 20 });
+    expect(planner).not.toHaveBeenCalled();
+    fireEvent.pointerUp(alpha, { pointerId: 301, clientX: 100, clientY: 20 });
+    expect(planner).not.toHaveBeenCalled();
+    expect(runtime.transactions).toHaveLength(0);
+
+    fireEvent.pointerDown(alpha, { button: 0, pointerId: 302, clientX: 100, clientY: 20 });
+    expect(planner).not.toHaveBeenCalled();
+    fireEvent.pointerMove(alpha, { pointerId: 302, clientX: 750, clientY: 350 });
+    act(() => frames.flush());
+
+    const overlay = requiredElement(view.container.querySelector("[data-workspace-panel-drag]"));
+    expect(overlay.dataset.workspaceDropKind).toBe("center");
+    expect(planner).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(alpha, { pointerId: 302, clientX: 750, clientY: 350 });
+    expect(runtime.transactions).toHaveLength(1);
+    expect(runtime.transactions[0]?.type).toBe("drop");
   });
 
   it("drags an intact panel container from accessible empty tab-strip space", async () => {
