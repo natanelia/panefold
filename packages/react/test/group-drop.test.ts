@@ -71,6 +71,27 @@ const layout: ResolvedLayout = {
 };
 
 describe("group drop geometry", () => {
+  it("rejects inherited root geometry before planning group drops", () => {
+    const missingRootLayout: ResolvedLayout = {
+      ...layout,
+      rootNodeId: "constructor",
+      nodeRects: {},
+    };
+    expect(
+      createGroupDropCandidates(
+        projection,
+        missingRootLayout,
+        "left",
+        "ltr",
+        0.3,
+        0.5,
+        6,
+        undefined,
+        (_request, context) => ({ command: "group-drop", previewRect: context.targetRect }),
+      ),
+    ).toEqual([]);
+  });
+
   it("rejects inherited source and target groups in requests and candidate planning", () => {
     const missingSource: WorkspaceProjection = {
       ...projection,

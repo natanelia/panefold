@@ -5,6 +5,10 @@ import {
   createPanelDropCandidates,
   createPanelDropRequest,
   hitTestPanelDropCandidates,
+  panelsForGroup,
+  planPanelDrop,
+  subtreeContainsNode,
+  surfaceLayoutBoundsForNode,
   type DeferredPanelDropCandidate,
 } from "../src/panel-drop";
 import type {
@@ -68,6 +72,54 @@ const layout: ResolvedLayout = {
 };
 
 describe("panel drop geometry", () => {
+  it("ignores inherited panels, nodes, and root geometry", () => {
+    const missingPanel: WorkspaceProjection = {
+      ...projection,
+      groups: {
+        ...projection.groups,
+        left: { id: "left", panelIds: ["constructor"], selectedPanelId: "constructor" },
+      },
+      panels: {},
+    };
+    expect(
+      createPanelDropRequest(missingPanel, "constructor", "right", "right-node", {
+        kind: "center",
+        ratio: 1,
+      }),
+    ).toBeUndefined();
+    expect(panelsForGroup(missingPanel, missingPanel.groups.left!)).toEqual([]);
+
+    const missingRootLayout: ResolvedLayout = {
+      ...layout,
+      rootNodeId: "constructor",
+      nodeRects: {},
+    };
+    expect(
+      createPanelDropCandidates(
+        projection,
+        missingRootLayout,
+        "alpha",
+        "ltr",
+        0.25,
+        0.5,
+        6,
+        undefined,
+        exactFixturePlanner,
+      ),
+    ).toEqual([]);
+    const request = createPanelDropRequest(projection, "alpha", "right", "right-node", {
+      kind: "center",
+      ratio: 1,
+    });
+    expect(
+      request === undefined
+        ? undefined
+        : planPanelDrop(exactFixturePlanner, request, targetRect, missingRootLayout, 6),
+    ).toBeUndefined();
+    expect(subtreeContainsNode({ ...projection, nodes: {} }, "constructor", "missing")).toBe(false);
+    expect(surfaceLayoutBoundsForNode(projection, missingRootLayout, "missing")).toBeUndefined();
+  });
+
   it("rejects inherited target groups in direct requests and candidate planning", () => {
     expect(
       createPanelDropRequest(projection, "alpha", "constructor", "right-node", {

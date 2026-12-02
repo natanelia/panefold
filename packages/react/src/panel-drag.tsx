@@ -38,6 +38,7 @@ import {
   type TabStripOrientation,
 } from "./tab-reorder";
 import { ENGLISH_WORKSPACE_MESSAGES, type ResolvedWorkspaceInteractionMessages } from "./messages";
+import { getOwnRecordValue } from "./record";
 import type {
   WorkspaceDirection,
   WorkspaceDropBehavior,
@@ -1191,7 +1192,7 @@ function measureTabReorderIndex<TCommand>(
   );
   const measuredTabs = group.panelIds.flatMap((panelId) => {
     const tab = tabsByPanelId.get(panelId);
-    const candidatePanel = projection.panels[panelId];
+    const candidatePanel = getOwnRecordValue(projection.panels, panelId);
     return tab === undefined || candidatePanel === undefined
       ? []
       : [{ panel: candidatePanel, element: tab, rect: physicalRect(tab.getBoundingClientRect()) }];
@@ -1647,7 +1648,7 @@ function panelDragGeometryEpoch(
     splitterSize,
     layout.rootNodeId,
     rectKey(bounds),
-    rectKey(layout.nodeRects[layout.rootNodeId]),
+    rectKey(getOwnRecordValue(layout.nodeRects, layout.rootNodeId)),
     groupRects,
     splitters,
     [...layout.collapsedNodeIds].sort(compareCodeUnits),
