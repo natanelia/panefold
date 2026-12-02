@@ -314,10 +314,13 @@ export class DemoExternalPanelController {
         this.#options.onStatus("The panel remains in its external window; recovery was rejected.");
         return;
       }
+      const currentOwnerEpoch =
+        this.#ownership.ownerOf(lease.panelId)?.coordinatorEpoch ?? lease.ownerEpoch;
+      const recoveryEpoch = Math.max(currentOwnerEpoch, lease.ownerEpoch) + 1;
       this.#ownership.recoverSurface(
         lease.destinationSurfaceId,
         lease.sourceSurfaceId,
-        lease.ownerEpoch,
+        recoveryEpoch,
       );
       // The application owns this stable host explicitly. Return it before
       // closing the browser resource so focus restoration never races an
