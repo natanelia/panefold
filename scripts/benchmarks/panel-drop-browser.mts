@@ -30,9 +30,16 @@ interface Run {
     readonly hardwareConcurrency: number;
     readonly devicePixelRatio: number;
     readonly viewport: { readonly width: number; readonly height: number };
-    readonly visibility: DocumentVisibilityState;
+    readonly visibility: string;
   };
   readonly timings: Timings;
+}
+
+interface FixtureReport {
+  readonly baseline: Record<Metric, ReturnType<typeof summarize>>;
+  readonly candidate: Record<Metric, ReturnType<typeof summarize>>;
+  readonly paired: Record<Metric, ReturnType<typeof pairedSummary>>;
+  readonly runs: Run[];
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -61,6 +68,31 @@ try {
     }
   }
 
+  const fixtureReports = Object.fromEntries(
+    fixtures.map((fixture) => {
+      const baselineRuns = runs.filter(
+        (run) => run.fixture === fixture && run.variant === "baseline",
+      );
+      const candidateRuns = runs.filter(
+        (run) => run.fixture === fixture && run.variant === "candidate",
+      );
+      return [
+        fixture,
+        {
+          baseline: aggregate(baselineRuns),
+          candidate: aggregate(candidateRuns),
+          paired: Object.fromEntries(
+            metrics.map((metric) => [
+              metric,
+              pairedSummary(baselineRuns, candidateRuns, metric),
+            ]),
+          ) as Record<Metric, ReturnType<typeof pairedSummary>>,
+          runs: runs.filter((run) => run.fixture === fixture),
+        },
+      ];
+    }),
+  ) as Record<(typeof fixtures)[number], FixtureReport>;
+
   const report = {
     schemaVersion: 1,
     commits: {
@@ -76,30 +108,7 @@ try {
       pairedRounds,
       order: "baseline/candidate, candidate/baseline, alternating",
     },
-    fixtures: Object.fromEntries(
-      fixtures.map((fixture) => {
-        const baselineRuns = runs.filter(
-          (run) => run.fixture === fixture && run.variant === "baseline",
-        );
-        const candidateRuns = runs.filter(
-          (run) => run.fixture === fixture && run.variant === "candidate",
-        );
-        return [
-          fixture,
-          {
-            baseline: aggregate(baselineRuns),
-            candidate: aggregate(candidateRuns),
-            paired: Object.fromEntries(
-              metrics.map((metric) => [
-                metric,
-                pairedSummary(baselineRuns, candidateRuns, metric),
-              ]),
-            ),
-            runs: runs.filter((run) => run.fixture === fixture),
-          },
-        ];
-      }),
-    ),
+    fixtures: fixtureReports,
   };
 
   await mkdir("artifacts", { recursive: true });
