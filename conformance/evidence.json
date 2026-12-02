@@ -1037,8 +1037,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/interaction-performance-2026-09-26.json",
-      "sha256": "7807eeb8faed96a4a754210d2207efa6d2ec02f7ba5912570c6a5be011bbf141",
-      "producedAt": "2026-12-02T06:19:31.650Z",
+      "sha256": "c41e741bf951c8be390578a3724ec29bdc3183e762e212899635955c6f053d4f",
+      "producedAt": "2026-12-02T18:18:55.467Z",
       "requirementIds": [
         "PRF-001",
         "PRF-006",
@@ -1109,8 +1109,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-state-machine-coverage-2026-08-14.json",
-      "sha256": "585f5a92e66c5450e17a8dcc6ffefcbce81c87fa9cb4e51f9d955e4ab6bb8318",
-      "producedAt": "2026-12-02T06:21:07.159Z",
+      "sha256": "0b40a7057011a8cd0299dc9907ccad023f8e1ed15c33b4ff51b319e0937667f9",
+      "producedAt": "2026-12-02T18:20:35.264Z",
       "requirementIds": [
         "TST-003"
       ],
