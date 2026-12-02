@@ -197,9 +197,18 @@ describe("model-backed React integration", () => {
         splitterSize: 6,
       };
       const expected = required(planner(request, context));
+      const edgePlanner = required(session.commands.planPanelDrop);
+      const capturedEdge = required(captureDeferredTabDropPlanner(edgePlanner));
+      const edgeRequest: WorkspacePanelDropRequest = {
+        ...request,
+        target: { kind: "edge", edge: "block-start", ratio: 0.5 },
+      };
+      const expectedEdge = required(edgePlanner(edgeRequest, context));
       expect(session.runtime.dispatch(session.commands.selectPanel("c")).status).toBe("committed");
       expect(planner(request, context)).toBeUndefined();
       expect(captured(request, context)).toEqual(expected);
+      expect(edgePlanner(edgeRequest, context)).toBeUndefined();
+      expect(capturedEdge(edgeRequest, context)).toEqual(expectedEdge);
       expect(session.runtime.getTransactions()).toHaveLength(1);
     } finally {
       session.dispose();
@@ -215,6 +224,10 @@ describe("model-backed React integration", () => {
       { initialSnapshot: modelFixture() },
       { commands: { planPanelTabDrop: () => undefined } },
     );
+    const customEdge = createModelWorkspaceSession(
+      { initialSnapshot: modelFixture() },
+      { commands: { planPanelDrop: () => undefined } },
+    );
     try {
       expect(
         captureDeferredTabDropPlanner(required(session.commands.planPanelTabDrop)),
@@ -222,11 +235,18 @@ describe("model-backed React integration", () => {
       expect(
         captureDeferredTabDropPlanner(required(custom.commands.planPanelTabDrop)),
       ).toBeUndefined();
+      for (const binding of [session, custom, customEdge]) {
+        expect(
+          captureDeferredTabDropPlanner(required(binding.commands.planPanelDrop)),
+        ).toBeUndefined();
+      }
       const standalone = createModelWorkspaceCommands(() => session.runtime.getSnapshot());
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelTabDrop))).toBeUndefined();
+      expect(captureDeferredTabDropPlanner(required(standalone.planPanelDrop))).toBeUndefined();
     } finally {
       session.dispose();
       custom.dispose();
+      customEdge.dispose();
     }
   });
 

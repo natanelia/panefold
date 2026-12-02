@@ -299,8 +299,9 @@ export function resolveWorkspaceInteractionMessages(
       catalog.groupPlacementUnavailable?.bind(catalog) ??
       ENGLISH_WORKSPACE_MESSAGES.groupPlacementUnavailable,
     splitPanel:
-      catalog.splitPanel?.bind(catalog) ??
-      (({ title, edge, group }) => `Split ${title} ${edge} of ${group}`),
+      catalog === ENGLISH_WORKSPACE_MESSAGES
+        ? ENGLISH_WORKSPACE_MESSAGES.splitPanel
+        : (catalog.splitPanel?.bind(catalog) ?? ENGLISH_WORKSPACE_MESSAGES.splitPanel),
     splitEdge: catalog.splitEdge?.bind(catalog) ?? (({ edge }) => `Split ${edge}`),
     openPanelInNewWindow:
       catalog.openPanelInNewWindow?.bind(catalog) ??

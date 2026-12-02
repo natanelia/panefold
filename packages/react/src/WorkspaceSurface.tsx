@@ -1909,6 +1909,7 @@ function Splitter({
 }: SplitterProps) {
   const splitterRef = useRef<HTMLDivElement>(null);
   const resizeStateRef = useRef("idle");
+  const onCancelRef = useRef(onCancel);
   const actorRef = useRef<ResizeActor | null>(null);
   const sessionRef = useRef<PointerResizeSession | null>(null);
   const handledRevisionRef = useRef(projectionRevision);
@@ -1990,6 +1991,7 @@ function Splitter({
   }, []);
 
   useLayoutEffect(() => {
+    onCancelRef.current = onCancel;
     const element = splitterRef.current;
     if (element !== null) element.dataset.resizeState = resizeStateRef.current;
   });
@@ -2046,15 +2048,23 @@ function Splitter({
       stopInterruption();
       scheduler.cancel(scheduleKey);
       const session = sessionRef.current;
-      if (session?.captureElement.hasPointerCapture?.(session.pointerId)) {
-        session.captureElement.releasePointerCapture?.(session.pointerId);
-      }
       sessionRef.current = null;
       const actor = actorRef.current;
-      actorRef.current = null;
-      actor?.stop();
+      try {
+        if (session !== null) {
+          session.pending = undefined;
+          // Restore committed geometry using the latest surface callback, without
+          // treating ordinary callback identity changes as session cancellation.
+          onCancelRef.current();
+        }
+      } finally {
+        if (actor !== null) releaseActor(actor);
+        if (session?.captureElement.hasPointerCapture?.(session.pointerId)) {
+          session.captureElement.releasePointerCapture?.(session.pointerId);
+        }
+      }
     },
-    [scheduleKey, scheduler, stopInterruption],
+    [releaseActor, scheduleKey, scheduler, stopInterruption],
   );
 
   useLayoutEffect(() => {
