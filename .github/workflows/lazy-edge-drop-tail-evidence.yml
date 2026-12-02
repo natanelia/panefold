@@ -1,0 +1,80 @@
+name: Temporary paired edge planning tail-latency evidence
+
+on:
+  pull_request:
+    paths:
+      - "scripts/benchmarks/lazy-edge-drop-tail-browser.ts"
+      - ".github/workflows/lazy-edge-drop-tail-evidence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  paired-browser-tails:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PF_BASE_SHA: 8967374fe9c2ae2c4ecc9fc06eb9cd2972a8b1da
+      PF_HEAD_SHA: c240721d19a87973166e2e5e03a68efe042f4496
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Prepare exact matched builds
+        shell: bash
+        run: |
+          git merge-base --is-ancestor "$PF_BASE_SHA" "$PF_HEAD_SHA"
+          git worktree add --detach "$RUNNER_TEMP/pf-baseline" "$PF_BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/pf-candidate" "$PF_HEAD_SHA"
+          # Apply the identical, test-only 32-tab expansion to both builds.
+          # The regular starter and Code workbench stay unchanged. Each synthetic
+          # inspector has its own type because the real starter uses singleton panels.
+          python3 - "$RUNNER_TEMP/pf-baseline" "$RUNNER_TEMP/pf-candidate" <<'PY'
+          import pathlib, sys
+          for root in sys.argv[1:]:
+              path = pathlib.Path(root) / "apps/demo/src/docs-starter.tsx"
+              source = path.read_text()
+              edits = [
+                  ('export const initialSnapshot = createWorkspaceLayout({', 'const benchmarkIds = typeof location !== "undefined" && new URLSearchParams(location.search).get("benchmarkTabs") === "32" ? Array.from({ length: 31 }, (_, index) => `benchmark-inspector-${index}`) : [];\nexport const initialSnapshot = createWorkspaceLayout({'),
+                  ('    panel("feature-inspector", "starter.inspector", "Inspector"),', '    panel("feature-inspector", "starter.inspector", "Inspector"),\n    ...benchmarkIds.map((id, index) => panel(id, `starter.${id}`, `Inspector ${index + 2}`)),'),
+                  ('panels: ["feature-inspector"],', 'panels: ["feature-inspector", ...benchmarkIds],'),
+                  ('  "starter.inspector": { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> },', '  "starter.inspector": { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> },\n  ...Object.fromEntries(benchmarkIds.map((id) => [`starter.${id}`, { render: InspectorPanel, icon: <span aria-hidden="true">☷</span> }])),'),
+              ]
+              for before, after in edits:
+                  assert source.count(before) == 1, before
+                  source = source.replace(before, after)
+              path.write_text(source)
+          PY
+          (cd "$RUNNER_TEMP/pf-baseline" && pnpm install --frozen-lockfile && pnpm --filter @panefold/demo... build)
+          (cd "$RUNNER_TEMP/pf-candidate" && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && pnpm --filter @panefold/demo... build)
+          mkdir -p artifacts/lazy-edge-drop-tail
+          cp scripts/benchmarks/lazy-edge-drop-tail-browser.ts "$RUNNER_TEMP/pf-candidate/scripts/benchmarks/lazy-edge-drop-tail-browser.ts"
+      - name: Alternate production-browser samples
+        shell: bash
+        run: |
+          (cd "$RUNNER_TEMP/pf-baseline" && pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4174 --strictPort) > artifacts/lazy-edge-drop-tail/baseline-server.log 2>&1 &
+          (cd "$RUNNER_TEMP/pf-candidate" && pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4173 --strictPort) > artifacts/lazy-edge-drop-tail/candidate-server.log 2>&1 &
+          for port in 4173 4174; do
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent "http://127.0.0.1:$port/" > /dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail --silent "http://127.0.0.1:$port/" > /dev/null
+          done
+          node "$RUNNER_TEMP/pf-candidate/scripts/benchmarks/lazy-edge-drop-tail-browser.ts"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: paired-lazy-edge-drop-tail-browser
+          path: artifacts/lazy-edge-drop-tail
+          if-no-files-found: error
+          retention-days: 30
