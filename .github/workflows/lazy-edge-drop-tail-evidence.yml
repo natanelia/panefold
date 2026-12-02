@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      PF_BASE_SHA: 8967374fe9c2ae2c4ecc9fc06eb9cd2972a8b1da
-      PF_HEAD_SHA: c240721d19a87973166e2e5e03a68efe042f4496
+      PF_BASE_SHA: 30f7dda58f47e7a54086444cd0dbe1febdf268da
+      PF_HEAD_SHA: 5e65fec849b2e5a45da3526db3f7be84679acc33
     steps:
       - uses: actions/checkout@v7
         with:
