@@ -130,7 +130,7 @@ export class SurfaceOwnershipRegistry implements SurfaceOwnershipRegistryPort {
   ): readonly PanelId[] {
     validateEpoch(coordinatorEpoch);
     for (const owner of this.#owners.values()) {
-      if (owner.surfaceId === lostSurfaceId && coordinatorEpoch < owner.coordinatorEpoch) {
+      if (owner.surfaceId === lostSurfaceId && coordinatorEpoch <= owner.coordinatorEpoch) {
         throw new Error(`Surface ${lostSurfaceId} rejected a stale coordinator epoch`);
       }
     }

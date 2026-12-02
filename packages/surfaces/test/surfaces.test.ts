@@ -1171,6 +1171,27 @@ describe("prepared external surface transfer", () => {
     });
   });
 
+  it("requires a newer recovery epoch than every affected owner", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const notesPanelId = panelId("panel:notes");
+    ownership.register(mapPanelId, destinationSurfaceId, 5);
+    ownership.register(notesPanelId, destinationSurfaceId, 3);
+
+    expect(() => ownership.recoverSurface(destinationSurfaceId, recoverySurfaceId, 5)).toThrow(
+      "stale coordinator epoch",
+    );
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 5,
+      state: "owned",
+    });
+    expect(ownership.ownerOf(notesPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 3,
+      state: "owned",
+    });
+  });
+
   it("preserves exclusive ownership under reordered and duplicated transfer messages", () => {
     const secondDestination = surfaceId("surface:external-two");
     const actions = [
