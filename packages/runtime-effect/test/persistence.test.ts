@@ -153,3 +153,84 @@ describe("Effect journal and IndexedDB adapter", () => {
     expect(failure.operation).toBe("read");
   });
 });
+
+describe("IndexedDB connection lifecycle", () => {
+  it("waits for a blocked upgrade until the other connection closes", async () => {
+    const indexedDB = new IDBFactory();
+    const databaseName = "panefold-blocked-upgrade";
+    const blocker = await openDatabase(indexedDB, databaseName, 1);
+    let unblock: (() => void) | undefined;
+    const blocked = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    const observingFactory = {
+      open(name: string, version?: number) {
+        const request = indexedDB.open(name, version);
+        request.addEventListener("blocked", () => unblock?.(), { once: true });
+        return request;
+      },
+    } as IDBFactory;
+    const port = new IndexedDbWorkspaceJournalPort({
+      indexedDB: observingFactory,
+      databaseName,
+      version: 2,
+    });
+
+    const read = port.read("workspace");
+    await blocked;
+    blocker.close();
+
+    await expect(read).resolves.toBeUndefined();
+    await port.close();
+  });
+
+  it("closes an old connection when another context upgrades the database", async () => {
+    const indexedDB = new IDBFactory();
+    const databaseName = "panefold-versionchange";
+    const current = new IndexedDbWorkspaceJournalPort({
+      indexedDB,
+      databaseName,
+      version: 1,
+    });
+    await current.read("workspace");
+
+    const upgraded = new IndexedDbWorkspaceJournalPort({
+      indexedDB,
+      databaseName,
+      version: 2,
+    });
+    await expect(upgraded.read("workspace")).resolves.toBeUndefined();
+
+    await upgraded.close();
+    await current.close();
+  });
+
+  it("retries after a failed database open instead of caching the rejection", async () => {
+    const indexedDB = new IDBFactory();
+    let attempts = 0;
+    const flakyFactory = {
+      open(name: string, version?: number) {
+        attempts += 1;
+        if (attempts === 1) throw new Error("temporary IndexedDB open failure");
+        return indexedDB.open(name, version);
+      },
+    } as IDBFactory;
+    const port = new IndexedDbWorkspaceJournalPort({
+      indexedDB: flakyFactory,
+      databaseName: "panefold-retry-open",
+    });
+
+    await expect(port.read("workspace")).rejects.toThrow("temporary IndexedDB open failure");
+    await expect(port.read("workspace")).resolves.toBeUndefined();
+    expect(attempts).toBe(2);
+    await port.close();
+  });
+});
+
+function openDatabase(factory: IDBFactory, name: string, version: number): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(name, version);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB open failed"));
+  });
+}
