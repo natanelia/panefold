@@ -69,7 +69,10 @@ export function measureDropGroups(
   for (const group of root.querySelectorAll<HTMLElement>("[data-workspace-group]")) {
     if (group.closest(".pf-workspace") !== root) continue;
     const groupId = group.dataset.workspaceGroup;
-    const groupRect = groupId === undefined ? undefined : layout.groupRects[groupId];
+    const groupRect =
+      groupId === undefined || !Object.hasOwn(layout.groupRects, groupId)
+        ? undefined
+        : layout.groupRects[groupId];
     const slot = group.querySelector<HTMLElement>("[data-workspace-panel-slot]");
     if (groupId === undefined || groupRect === undefined || slot === null) continue;
     const measured = slot.getBoundingClientRect();
