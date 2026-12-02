@@ -92,6 +92,8 @@ The built-in default solver retains its existing first-hit deferral. Custom comm
 
 ## Tests and recordings
 
+The paired browser harness records pointer-down handler time, pointer-down-to-first-drag-frame, target-move-to-preview, and pointer-down-to-preview separately. Frame measurements are frame-opportunity proxies, not physical input-to-photon latency.
+
 The acquisition tests include the original 15,000-point default-direction oracle plus a
 3,200-point downward-direction oracle. Insertion tests cover retained plan identity, rejection,
 clipped markers, stale geometry, horizontal/vertical rails, and RTL. Browser tests exercise actual
