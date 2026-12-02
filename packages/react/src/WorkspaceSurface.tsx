@@ -43,6 +43,7 @@ import {
   useFloatingSurfaceHeaderSlot,
 } from "./floating-surface";
 import { solveWorkspaceProjectionLayout, type WorkspaceLayoutSolver } from "./geometry";
+import { mergeResolvedLayouts } from "./layout-records";
 import { GroupDragOverlay, useGroupDrag, type GroupDragController } from "./group-drag";
 import {
   createGroupDropCandidates,
@@ -762,7 +763,7 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
     void portalOwnershipRevision;
     const selectedGroupByPanelId = new Map<string, WorkspaceGroupView>();
     for (const group of Object.values(projection.groups)) {
-      if (group.selectedPanelId !== "" && resolvedLayout.groupRects[group.id] !== undefined) {
+      if (group.selectedPanelId !== "" && Object.hasOwn(resolvedLayout.groupRects, group.id)) {
         selectedGroupByPanelId.set(group.selectedPanelId, group);
       }
     }
@@ -967,7 +968,10 @@ function SurfaceRenderer<TSnapshot, TCommand, TResult>({
         announce(message);
         return { status: "rejected", message };
       }
-      const targetRect = resolvedLayout.groupRects[request.targetGroup.id];
+      const targetGroupId = request.targetGroup.id;
+      const targetRect = Object.hasOwn(resolvedLayout.groupRects, targetGroupId)
+        ? resolvedLayout.groupRects[targetGroupId]
+        : undefined;
       const plan =
         plannedCommand === undefined && targetRect !== undefined
           ? resolvePanelDropPlan(
@@ -2505,7 +2509,9 @@ function PanelGroup<TCommand, TResult>({
     tabOrder,
   ]);
   const empty = groupPanels.length === 0;
-  const groupRect = resolvedLayout.groupRects[group.id] ?? ZERO_LOGICAL_RECT;
+  const groupRect = Object.hasOwn(resolvedLayout.groupRects, group.id)
+    ? resolvedLayout.groupRects[group.id]
+    : ZERO_LOGICAL_RECT;
   const rootRect = resolvedLayout.nodeRects[resolvedLayout.rootNodeId] ?? groupRect;
   const acquisitionRect = emptyGroupAcquisitionRect(group, groupRect, rootRect);
   const emptyGroupLabel = group.label ?? messages.panelGroupFallback();
@@ -4095,21 +4101,6 @@ function sameLogicalRect(left: LogicalRect, right: LogicalRect): boolean {
     left.inlineSize === right.inlineSize &&
     left.blockSize === right.blockSize
   );
-}
-
-function mergeResolvedLayouts(
-  main: ResolvedLayout,
-  floating: readonly ResolvedLayout[],
-): ResolvedLayout {
-  const layouts = [main, ...floating];
-  return {
-    rootNodeId: main.rootNodeId,
-    nodeRects: Object.assign({}, ...layouts.map((layout) => layout.nodeRects)),
-    groupRects: Object.assign({}, ...layouts.map((layout) => layout.groupRects)),
-    splitters: layouts.flatMap((layout) => layout.splitters),
-    collapsedNodeIds: layouts.flatMap((layout) => layout.collapsedNodeIds),
-    diagnostics: layouts.flatMap((layout) => layout.diagnostics),
-  };
 }
 
 interface ResolvedLayoutPreviewTargets {
