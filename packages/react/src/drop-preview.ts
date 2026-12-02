@@ -61,7 +61,7 @@ export function measureDropGroups(
   layout: ResolvedLayout,
   direction: WorkspaceDirection,
 ): Readonly<Record<string, MeasuredDropGroup>> {
-  const groups: Record<string, MeasuredDropGroup> = {};
+  const groups = Object.create(null) as Record<string, MeasuredDropGroup>;
   if (root === null || rootRect.width <= 0 || rootRect.height <= 0) return groups;
   const strips = Array.from(root.querySelectorAll<HTMLElement>("[role=tablist]"));
   let stripsByLabel: Map<string, HTMLElement[]> | undefined;
