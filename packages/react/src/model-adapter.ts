@@ -519,7 +519,10 @@ function previewModelDrop<TCommand extends WorkspaceCommand>(
   const layout = modelSolver(next, resultingSurface.rootNodeId, context.bounds, {
     splitterSize: context.splitterSize,
   });
-  const previewRect = layout.groupRects[String(resultingGroup.id)];
+  const groupKey = String(resultingGroup.id);
+  const previewRect = Object.hasOwn(layout.groupRects, groupKey)
+    ? layout.groupRects[groupKey]
+    : undefined;
   if (previewRect === undefined) return undefined;
   return Object.freeze({
     command: cloneAndFreeze(command),
