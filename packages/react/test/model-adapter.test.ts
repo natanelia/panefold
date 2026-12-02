@@ -262,20 +262,24 @@ describe("model-backed React integration", () => {
       expect(
         captureDeferredTabDropPlanner(required(customEdge.commands.planPanelDrop)),
       ).toBeUndefined();
-      expect(captureDeferredTabDropPlanner(required(customEdge.commands.planPanelTabDrop))).toBeDefined();
+      expect(
+        captureDeferredTabDropPlanner(required(customEdge.commands.planPanelTabDrop)),
+      ).toBeDefined();
 
       const standalone = createModelWorkspaceCommands(() => session.runtime.getSnapshot());
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelTabDrop))).toBeUndefined();
       expect(captureDeferredTabDropPlanner(required(standalone.planPanelDrop))).toBeUndefined();
 
-      const standaloneOptedIn = createModelWorkspaceCommands(
-        () => session.runtime.getSnapshot(),
-        { solveLayout: solver, deferDropPlanning: true },
-      );
+      const standaloneOptedIn = createModelWorkspaceCommands(() => session.runtime.getSnapshot(), {
+        solveLayout: solver,
+        deferDropPlanning: true,
+      });
       expect(
         captureDeferredTabDropPlanner(required(standaloneOptedIn.planPanelTabDrop)),
       ).toBeDefined();
-      expect(captureDeferredTabDropPlanner(required(standaloneOptedIn.planPanelDrop))).toBeDefined();
+      expect(
+        captureDeferredTabDropPlanner(required(standaloneOptedIn.planPanelDrop)),
+      ).toBeDefined();
     } finally {
       session.dispose();
       optedIn.dispose();
