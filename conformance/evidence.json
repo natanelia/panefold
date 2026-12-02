@@ -1000,8 +1000,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/chromium-reference-2026-09-26.json",
-      "sha256": "fc88b47d805f577377ed6980bcfc166d7a0416b04e92a8839e5479c2a288e75f",
-      "producedAt": "2026-12-02T06:19:31.650Z",
+      "sha256": "f6f80d187e2d811336ba85c3078489aa5e6352d9c9e86190abe00b7db82b0309",
+      "producedAt": "2026-12-02T13:24:28.700Z",
       "requirementIds": [
         "A11Y-002",
         "A11Y-003",
