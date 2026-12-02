@@ -1,5 +1,6 @@
 import type { LogicalRect, ResolvedLayout } from "@panefold/geometry";
 
+import { getOwnRecordValue } from "./record";
 import type { WorkspaceProjection, WorkspaceResizePreviewMode } from "./types";
 
 export type ResolvedResizePreviewMode = Exclude<WorkspaceResizePreviewMode, "auto">;
@@ -24,12 +25,13 @@ export function resolveSplitResizePreviewMode(
     const id = pending.pop();
     if (id === undefined || visited.has(id)) continue;
     visited.add(id);
-    const node = projection.nodes[id];
+    const node = getOwnRecordValue(projection.nodes, id);
     if (node?.kind === "split") {
       pending.push(...node.childIds);
     } else if (node?.kind === "group" && visibleGroupIds.has(node.groupId)) {
-      const group = projection.groups[node.groupId];
-      const panel = group === undefined ? undefined : projection.panels[group.selectedPanelId];
+      const group = getOwnRecordValue(projection.groups, node.groupId);
+      const panel =
+        group === undefined ? undefined : getOwnRecordValue(projection.panels, group.selectedPanelId);
       if (panel?.resizeDelivery === "deferred") return "separator";
     }
   }
