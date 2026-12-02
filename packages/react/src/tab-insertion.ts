@@ -66,6 +66,7 @@ export function captureTabInsertionStrips<TCommand>(
   return candidates.flatMap((base) => {
     const candidateLabel = base.label;
     if (base.request.target.kind !== "center" || candidateLabel === undefined) return [];
+    const insertionLabel: string = candidateLabel;
     const group = groups.get(base.request.targetGroup.id);
     const label = group?.getAttribute("aria-labelledby");
     if (label === undefined || label === null) return [];
@@ -152,7 +153,7 @@ export function captureTabInsertionStrips<TCommand>(
               ? undefined
               : {
                   id: `tab-insert:${base.request.targetNodeId}:${index}`,
-                  label: candidateLabel,
+                  label: insertionLabel,
                   hitRect: base.hitRect,
                   previewRect: plan.previewRect,
                   request,
