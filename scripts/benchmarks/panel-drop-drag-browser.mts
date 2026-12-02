@@ -93,7 +93,8 @@ try {
         pointerDownHandlerMs: "pointerdown capture to bubble",
         pointerDownToFirstDragFrameMs:
           "pointerdown capture to the first animation frame after drag activation and any plan preparation",
-        pointerMoveToPreviewMs: "first pointermove over the target to the first edge preview mutation",
+        pointerMoveToPreviewMs:
+          "first pointermove over the target to the first edge preview mutation",
         pointerDownToPreviewMs: "pointerdown capture to the first edge preview mutation",
       },
       pairedRounds,
@@ -208,14 +209,16 @@ async function performDrag(
       { steps: 1 },
     );
     await page.waitForFunction(
-      () => document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState === "dragging",
+      () =>
+        document.querySelector<HTMLElement>(".pf-workspace")?.dataset.panelDragState === "dragging",
       undefined,
       { timeout: 5_000 },
     );
     if (collect) {
       await page.waitForFunction(
         () =>
-          performance.getEntriesByName("pf-drag-pointerdown-to-first-frame", "measure").length === 1,
+          performance.getEntriesByName("pf-drag-pointerdown-to-first-frame", "measure").length ===
+          1,
         undefined,
         { timeout: 5_000 },
       );
