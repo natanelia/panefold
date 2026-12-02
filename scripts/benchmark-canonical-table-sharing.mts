@@ -35,10 +35,7 @@ const adapterPath = "packages/react/src/model-adapter.ts";
 const deferredTabDropPath = "packages/react/src/deferred-tab-drop.ts";
 
 type KernelImplementation = {
-  readonly executeCommand: (
-    snapshot: WorkspaceSnapshot,
-    envelope: CommandEnvelope,
-  ) => KernelResult;
+  readonly executeCommand: (snapshot: WorkspaceSnapshot, envelope: CommandEnvelope) => KernelResult;
 };
 type AdapterImplementation = {
   readonly projectModelWorkspace: (snapshot: WorkspaceSnapshot) => WorkspaceProjection;
