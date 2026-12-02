@@ -29,7 +29,19 @@ const workloads = [
 type Workload = (typeof workloads)[number];
 type Variant = keyof typeof urls;
 const clickSamples = 100;
-const dragSamples = 24;
+const dragSamples = 48;
+// Rotate hold buckets within each matched session. Nonzero holds vary arrival
+// phase without changing the paired schedule; zero reproduces the immediate move.
+const dragHoldBucketsMs = [0, 16, 50, 100] as const;
+function dragHoldMs(index: number, round: number): number {
+  if (index < 0) return 0;
+  const bucket = dragHoldBucketsMs[(index + round) % dragHoldBucketsMs.length]!;
+  return bucket === 0 ? 0 : bucket + ((index * 7 + round * 3) % 17);
+}
+async function holdBeforeMove(index: number, round: number): Promise<void> {
+  const delay = dragHoldMs(index, round);
+  if (delay > 0) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+}
 const rounds = 8;
 
 async function box(locator: Locator) {
@@ -221,6 +233,7 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       }
       await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
       await page.mouse.down();
+      await holdBeforeMove(index, round);
       await page.mouse.move(destination.x + 3, destination.y + destination.height / 2);
       await expect(page.locator("[data-workspace-panel-drag]")).toHaveAttribute(
         "data-workspace-drop-kind",
@@ -329,6 +342,7 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
         }
         await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
         await page.mouse.down();
+        await holdBeforeMove(index, round);
         await page.mouse.move(destination.x + 3, destination.y + destination.height / 2);
         await expect(overlay).toHaveAttribute("data-workspace-drop-kind", "edge");
         await expect(overlay).toHaveAttribute("data-workspace-drop-edge", "inline-start");
@@ -416,6 +430,7 @@ async function run(browser: Browser, variant: Variant, workload: Workload, round
       cpuSlowdown: workload.cpuSlowdown,
       round,
       ...result,
+      dragHoldsMs: Array.from({ length: dragSamples }, (_, index) => dragHoldMs(index, round)),
       retainedHeapBytes: heap.usedSize,
     };
   } finally {
@@ -450,6 +465,7 @@ try {
               rounds,
               clickSamples,
               dragSamples,
+              dragHoldBucketsMs,
               results,
             },
             null,
