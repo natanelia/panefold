@@ -99,14 +99,18 @@ describe("drop geometry capture", () => {
     });
   });
 
-  it("does not return inherited values for unmeasured group IDs", () => {
-    const { root, slot } = fixture();
-    setRect(slot, 0, 0, 0, 0);
-    const groups = measureDropGroups(root, rootRect, bounds, layout, "ltr");
-    for (const id of ["__proto__", "constructor", "toString"]) {
+  it.each(["__proto__", "constructor", "toString"])(
+    "ignores groups without an own layout rectangle for %s",
+    (id) => {
+      const { root, group } = fixture();
+      group.dataset.workspaceGroup = id;
+      const groups = measureDropGroups(root, rootRect, bounds, layout, "ltr");
+
+      expect(Object.keys(groups)).toEqual([]);
+      expect(Object.getPrototypeOf(groups)).toBe(null);
       expect(groups[id]).toBeUndefined();
-    }
-  });
+    },
+  );
 
   it("excludes nested workspaces", () => {
     const { root } = fixture();
