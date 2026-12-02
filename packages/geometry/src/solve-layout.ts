@@ -357,8 +357,8 @@ export function solveLayout(
     splitOverrides: options.splitOverrides ?? {},
     resolvedSplitStates: new Map(),
   };
-  const nodeRects: Record<string, LogicalRect> = {};
-  const groupRects: Record<string, LogicalRect> = {};
+  const nodeRects = Object.create(null) as Record<string, LogicalRect>;
+  const groupRects = Object.create(null) as Record<string, LogicalRect>;
   const splitters: ResolvedSplitter[] = [];
   const collapsedNodeIds: string[] = [];
   const laidOut = new Set<string>();
