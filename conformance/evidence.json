@@ -1000,8 +1000,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/chromium-reference-2026-09-26.json",
-      "sha256": "372c835fd53f1f9f6441ac1c16ab281699bda424dadf38ca34a2be4103fb983b",
-      "producedAt": "2026-12-01T22:38:10.547Z",
+      "sha256": "395e7a3af1bf0b3b1e2e8677a037b18a8148cda9fb50819aa84ee553669e76e4",
+      "producedAt": "2026-12-02T02:11:37.100Z",
       "requirementIds": [
         "A11Y-002",
         "A11Y-003",
@@ -1037,8 +1037,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/interaction-performance-2026-09-26.json",
-      "sha256": "8ef3ca17366bcd7a561375288138d8218b6d7589c539f59ecc957532cb7cf9e0",
-      "producedAt": "2026-12-01T22:38:10.547Z",
+      "sha256": "f7ccea26976133a6a35e7933d62e5aa890b4b3e81d46f7c32af1bebfadb3d563",
+      "producedAt": "2026-12-02T02:11:37.100Z",
       "requirementIds": [
         "PRF-001",
         "PRF-006",
@@ -1075,8 +1075,8 @@
       "verificationClass": "environment-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-motion-2026-09-26.json",
-      "sha256": "41efc481a05f31f4ab2186c8105084e49ca4aeb31bec7cc0865c2186e6a02704",
-      "producedAt": "2026-12-01T22:38:10.547Z",
+      "sha256": "b6f92ab1b66be8b32de2352084e6d419db14ba4d47f5da4dc3260792b74e4e56",
+      "producedAt": "2026-12-02T02:11:37.100Z",
       "requirementIds": [
         "A11Y-002",
         "ARC-002",
@@ -1109,8 +1109,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/protocol-state-machine-coverage-2026-08-14.json",
-      "sha256": "413a6018f91a554434fbc5d4a32c7bc6df23e483f45badb1a66379a1dc104236",
-      "producedAt": "2026-12-01T22:40:20.993Z",
+      "sha256": "f4d1ff858733e16ac9428a7bb56df403e3edc0b4a785cc2c7b29267b349fc933",
+      "producedAt": "2026-12-02T02:13:39.058Z",
       "requirementIds": [
         "TST-003"
       ],
@@ -1126,8 +1126,8 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/independent-semantic-oracle-2026-09-27.json",
-      "sha256": "0af7342e3c462b58a0f2b2843b1628d7c1f819d011ff1b48d4437650466bbb88",
-      "producedAt": "2026-12-01T22:40:03.177Z",
+      "sha256": "f438b4e2889f739aad9c0637d52e6504b3eaed606e80daeae619a64c1231817d",
+      "producedAt": "2026-12-02T02:13:22.122Z",
       "requirementIds": [
         "MOD-004",
         "PRF-003",
