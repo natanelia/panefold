@@ -1,0 +1,103 @@
+name: Paired browser interaction benchmarks
+
+on:
+  pull_request:
+    paths:
+      - "packages/react/src/panel-drag.tsx"
+      - "packages/react/src/panel-drop.ts"
+      - "packages/react/src/tab-insertion.ts"
+      - "scripts/benchmarks/panel-drop-browser.mts"
+      - ".github/workflows/panel-drop-browser-benchmark.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --init --ipc=host --user 1001
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.16.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Verify exact base and candidate revisions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git cat-file -e "$BASE_SHA^{commit}"
+          if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- pnpm-lock.yaml package.json ':(glob)**/package.json'; then
+            echo "Dependency manifests changed; this paired browser comparison requires identical dependencies."
+            exit 1
+          fi
+          git worktree add --detach "$RUNNER_TEMP/panefold-baseline" "$BASE_SHA"
+      - name: Install and build baseline
+        working-directory: ${{ runner.temp }}/panefold-baseline
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @panefold/demo... build
+      - name: Install and build candidate
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @panefold/demo... build
+      - name: Start baseline and candidate previews
+        run: |
+          cd "$RUNNER_TEMP/panefold-baseline"
+          setsid pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4174 --strictPort > "$RUNNER_TEMP/baseline-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/baseline-preview.pid"
+          cd "$GITHUB_WORKSPACE"
+          setsid pnpm --filter @panefold/demo preview --host 127.0.0.1 --port 4175 --strictPort > "$RUNNER_TEMP/candidate-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/candidate-preview.pid"
+          for attempt in {1..60}; do
+            if curl -fsS http://127.0.0.1:4174/ >/dev/null && curl -fsS http://127.0.0.1:4175/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/baseline-preview.log" "$RUNNER_TEMP/candidate-preview.log"
+          exit 1
+      - name: Run paired browser measurements
+        env:
+          PANEFOLD_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PANEFOLD_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/benchmarks/panel-drop-browser.mts http://127.0.0.1:4174 http://127.0.0.1:4175
+      - name: Upload raw paired measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paired-panel-drop-browser
+          path: |
+            artifacts/panel-drop-browser.json
+            ${{ runner.temp }}/baseline-preview.log
+            ${{ runner.temp }}/candidate-preview.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop preview servers
+        if: always()
+        run: |
+          for pid_file in "$RUNNER_TEMP/baseline-preview.pid" "$RUNNER_TEMP/candidate-preview.pid"; do
+            if [[ -f "$pid_file" ]]; then
+              pid="$(cat "$pid_file")"
+              kill -TERM -- "-$pid" 2>/dev/null || true
+            fi
+          done
+      - name: Remove baseline worktree
+        if: always()
+        run: git worktree remove --force "$RUNNER_TEMP/panefold-baseline" || true
