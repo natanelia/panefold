@@ -1,128 +1,256 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
-import { solveLayout } from "../packages/geometry/dist/index.js";
+import { solveLayout, type LogicalRect } from "../packages/geometry/dist/index.js";
 import { createWorkspaceLayout } from "../packages/model/dist/index.js";
-import { pairedBenchmark, reportBenchmarks } from "./benchmarks/paired.mts";
+import type {
+  CommandEnvelope,
+  PanelInput,
+  WorkspaceGroupLayout,
+  WorkspaceLayoutNode,
+  WorkspaceSnapshot,
+} from "@panefold/model";
+import type {
+  WorkspacePanelDropPlanContext,
+  WorkspacePanelDropRequest,
+} from "../packages/react/src/types";
+import type * as AdapterModule from "../packages/react/src/model-adapter";
+import type * as KernelModule from "@panefold/kernel";
+import {
+  pairedBenchmark,
+  reportBenchmarks,
+  type BenchmarkResult,
+} from "./benchmarks/paired.mts";
 
 const baselineRef = "02bddb607337e0386cd97597214606780ea0672e";
 const candidateRef = "dda27210d90b2b20da1474a7609bd32ed65c26b2";
+const candidateKernelFiles = new Set(["canonicalize.ts", "internal.ts"]);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "panefold-canonical-tables-"));
 const kernelDir = "packages/kernel/src";
 const adapterPath = "packages/react/src/model-adapter.ts";
-const sharedPackage = (name) =>
-  new URL(`../packages/${name}/dist/index.js`, import.meta.url).href;
+const deferredTabDropPath = "packages/react/src/deferred-tab-drop.ts";
 
-function loadSource(path, ref) {
-  return ref === undefined
-    ? readFileSync(join(root, path), "utf8")
-    : execFileSync("git", ["show", `${ref}:${path}`], { cwd: root, encoding: "utf8" });
-}
+type SharedPackage = "model" | "geometry";
+type Implementation = {
+  readonly kernel: typeof KernelModule;
+  readonly adapter: typeof AdapterModule;
+};
 
-// Transpile both revisions identically, using the same model/geometry modules.
-// Only the kernel source differs; the real React model adapter is unchanged.
-async function loadImplementation(name, ref) {
-  const directory = join(scratch, name);
-  mkdirSync(directory);
-  const transpile = (source) =>
-    ts
-      .transpileModule(source, {
-        compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
-      })
-      .outputText.replace(/from "@panefold\/(model|geometry)"/g, (_, pkg) =>
-        `from "${sharedPackage(pkg)}"`,
-      )
-      .replace(/from "@panefold\/kernel"/g, 'from "./index.mjs"')
-      .replace(/from "\.\/([\w-]+)"/g, 'from "./$1.mjs"');
-  for (const file of readdirSync(join(root, kernelDir)).filter((path) => path.endsWith(".ts"))) {
-    writeFileSync(
-      join(directory, file.replace(/\.ts$/, ".mjs")),
-      transpile(loadSource(`${kernelDir}/${file}`, ref)),
-    );
-  }
-  writeFileSync(join(directory, "adapter.mjs"), transpile(loadSource(adapterPath, ref)));
-  return {
-    kernel: await import(pathToFileURL(join(directory, "index.mjs")).href),
-    adapter: await import(pathToFileURL(join(directory, "adapter.mjs")).href),
-  };
-}
+const sharedPackage = (name: SharedPackage): string =>
+  new URL(\`../packages/\${name}/dist/index.js\`, import.meta.url).href;
 
-function fixture(groupCount, tabs) {
-  const panels = [];
-  const groups = [];
-  for (let g = 0; g < groupCount; g += 1) {
-    const ids = [];
-    for (let p = 0; p < tabs; p += 1) {
-      const id = `panel:${g}:${p}`;
-      ids.push(id);
-      panels.push({ id, type: "benchmark.panel", title: id, parameters: { g, p } });
-    }
-    groups.push({ id: `group:${g}`, nodeId: `node:${g}`, panels: ids });
-  }
-  const rows = [];
-  for (let start = 0; start < groups.length; start += 4) {
-    const children = groups.slice(start, start + 4);
-    rows.push(children.length === 1 ? children[0] : { axis: "inline", children });
-  }
-  return createWorkspaceLayout({
-    panels,
-    layout: rows.length === 1 ? rows[0] : { axis: "block", children: rows },
+function loadSource(path: string, ref: string): string {
+  return execFileSync("git", ["show", \`\${ref}:\${path}\`], {
+    cwd: root,
+    encoding: "utf8",
   });
 }
 
-function previewWorkload(implementation, snapshot) {
-  const { adapter } = implementation;
-  const projection = adapter.projectModelWorkspace(snapshot);
-  const commands = adapter.createModelWorkspaceCommands(() => snapshot);
-  const bounds = { inlineStart: 0, blockStart: 0, inlineSize: 1440, blockSize: 900 };
+function transpile(source: string): string {
+  return ts
+    .transpileModule(source, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2023,
+        module: ts.ModuleKind.ESNext,
+      },
+    })
+    .outputText.replace(
+      /from "@panefold\\/(model|geometry)"/g,
+      (_match: string, packageName: string) =>
+        \`from "\${sharedPackage(packageName as SharedPackage)}"\`,
+    )
+    .replace(/from "@panefold\\/kernel"/g, 'from "./index.mjs"')
+    .replace(
+      /from "\\.\\/([\\w-]+)"/g,
+      (_match: string, moduleName: string) => \`from "./\${moduleName}.mjs"\`,
+    );
+}
+
+// Both variants use the current-main React adapter, model, and geometry.
+// Only the two files changed by the candidate commit differ. The candidate
+// branch itself is older than main, so loading its whole kernel or adapter
+// would accidentally benchmark unrelated historical changes.
+async function loadImplementation(
+  name: string,
+  useCandidateKernel: boolean,
+): Promise<Implementation> {
+  const directory = join(scratch, name);
+  mkdirSync(directory);
+
+  for (const file of readdirSync(join(root, kernelDir)).filter((entry) =>
+    entry.endsWith(".ts"),
+  )) {
+    const ref =
+      useCandidateKernel && candidateKernelFiles.has(file) ? candidateRef : baselineRef;
+    writeFileSync(
+      join(directory, file.replace(/\\.ts$/, ".mjs")),
+      transpile(loadSource(\`\${kernelDir}/\${file}\`, ref)),
+    );
+  }
+
+  writeFileSync(
+    join(directory, "deferred-tab-drop.mjs"),
+    transpile(loadSource(deferredTabDropPath, baselineRef)),
+  );
+  writeFileSync(
+    join(directory, "adapter.mjs"),
+    transpile(loadSource(adapterPath, baselineRef)),
+  );
+
+  return {
+    kernel: (await import(pathToFileURL(join(directory, "index.mjs")).href)) as typeof KernelModule,
+    adapter: (await import(pathToFileURL(join(directory, "adapter.mjs")).href)) as typeof AdapterModule,
+  };
+}
+
+function fixture(groupCount: number, tabs: number): WorkspaceSnapshot {
+  const panels: PanelInput[] = [];
+  const groups: WorkspaceGroupLayout[] = [];
+
+  for (let groupIndex = 0; groupIndex < groupCount; groupIndex += 1) {
+    const panelIds: string[] = [];
+    for (let panelIndex = 0; panelIndex < tabs; panelIndex += 1) {
+      const id = \`panel:\${groupIndex}:\${panelIndex}\`;
+      panelIds.push(id);
+      panels.push({
+        id,
+        type: "benchmark.panel",
+        title: id,
+        parameters: { groupIndex, panelIndex },
+      });
+    }
+    groups.push({
+      id: \`group:\${groupIndex}\`,
+      nodeId: \`node:\${groupIndex}\`,
+      panels: panelIds,
+    });
+  }
+
+  const rows: WorkspaceLayoutNode[] = [];
+  for (let start = 0; start < groups.length; start += 4) {
+    const children = groups.slice(start, start + 4);
+    rows.push(
+      children.length === 1 ? children[0]! : { axis: "inline", children },
+    );
+  }
+
+  const layout: WorkspaceLayoutNode =
+    rows.length === 1 ? rows[0]! : { axis: "block", children: rows };
+  return createWorkspaceLayout({ panels, layout });
+}
+
+function previewWorkload(
+  implementation: Implementation,
+  snapshot: WorkspaceSnapshot,
+): () => unknown[] {
+  const projection = implementation.adapter.projectModelWorkspace(snapshot);
+  const commands = implementation.adapter.createModelWorkspaceCommands(() => snapshot);
+  const planPanelDrop = commands.planPanelDrop;
+  const planPanelTabDrop = commands.planPanelTabDrop;
+  if (planPanelDrop === undefined || planPanelTabDrop === undefined) {
+    throw new Error("The model adapter must expose its built-in panel drop planners");
+  }
+
+  const bounds: LogicalRect = {
+    inlineStart: 0,
+    blockStart: 0,
+    inlineSize: 1440,
+    blockSize: 900,
+  };
   const layout = solveLayout(snapshot, projection.rootNodeId, bounds, { splitterSize: 4 });
   const sourceGroup = projection.groups["group:0"];
-  const sourcePanels = sourceGroup.panelIds.map((id) => projection.panels[id]);
+  if (sourceGroup === undefined) throw new Error("Missing source group");
+
+  const sourcePanels = sourceGroup.panelIds.map((id) => {
+    const panel = projection.panels[id];
+    if (panel === undefined) throw new Error(\`Missing source panel \${id}\`);
+    return panel;
+  });
   const panel = sourcePanels[0];
-  const requests = [];
+  if (panel === undefined) throw new Error("Missing source panel");
+
+  const requests: Array<() => unknown> = [];
   for (const targetGroup of Object.values(projection.groups)) {
-    const targetPanels = targetGroup.panelIds.map((id) => projection.panels[id]);
-    const request = {
+    const targetPanels = targetGroup.panelIds.map((id) => {
+      const targetPanel = projection.panels[id];
+      if (targetPanel === undefined) throw new Error(\`Missing target panel \${id}\`);
+      return targetPanel;
+    });
+    const targetNode = Object.values(projection.nodes).find(
+      (node) => node.kind === "group" && node.groupId === targetGroup.id,
+    );
+    const targetRect = layout.groupRects[targetGroup.id];
+    if (targetNode === undefined || targetRect === undefined) {
+      throw new Error(\`Missing geometry for target group \${targetGroup.id}\`);
+    }
+
+    const requestBase = {
       revision: projection.revision,
       panel,
       sourceGroup,
       sourcePanels,
       targetGroup,
       targetPanels,
-      targetNodeId: Object.values(projection.nodes).find((node) => node.groupId === targetGroup.id)
-        .id,
+      targetNodeId: targetNode.id,
     };
-    const context = { bounds, targetRect: layout.groupRects[targetGroup.id], splitterSize: 4 };
-    requests.push(() =>
-      commands.planPanelDrop({ ...request, target: { kind: "center", ratio: 1 } }, context),
-    );
-    for (const edge of ["inline-start", "inline-end", "block-start", "block-end"]) {
-      requests.push(() =>
-        commands.planPanelDrop({ ...request, target: { kind: "edge", edge, ratio: 0.5 } }, context),
-      );
+    const context: WorkspacePanelDropPlanContext = {
+      bounds,
+      targetRect,
+      splitterSize: 4,
+    };
+    const centerRequest: WorkspacePanelDropRequest = {
+      ...requestBase,
+      target: { kind: "center", ratio: 1 },
+    };
+    requests.push(() => planPanelDrop(centerRequest, context));
+
+    for (const edge of [
+      "inline-start",
+      "inline-end",
+      "block-start",
+      "block-end",
+    ] as const) {
+      const edgeRequest: WorkspacePanelDropRequest = {
+        ...requestBase,
+        target: { kind: "edge", edge, ratio: 0.5 },
+      };
+      requests.push(() => planPanelDrop(edgeRequest, context));
     }
+
     if (targetGroup.id !== sourceGroup.id) {
-      requests.push(() =>
-        commands.planPanelTabDrop(
-          { ...request, target: { kind: "center", ratio: 1, beforePanelId: targetGroup.panelIds[0] } },
-          context,
-        ),
-      );
+      const beforePanelId = targetGroup.panelIds[0];
+      if (beforePanelId === undefined) {
+        throw new Error(\`Target group \${targetGroup.id} has no insertion anchor\`);
+      }
+      const insertionRequest: WorkspacePanelDropRequest = {
+        ...requestBase,
+        target: { kind: "center", ratio: 1, beforePanelId },
+      };
+      requests.push(() => planPanelTabDrop(insertionRequest, context));
     }
   }
+
   return () => requests.map((plan) => plan());
 }
 
 try {
-  const baseline = await loadImplementation("baseline", baselineRef);
-  const candidate = await loadImplementation("candidate", candidateRef);
-  const results = [];
+  const baseline = await loadImplementation("baseline", false);
+  const candidate = await loadImplementation("candidate", true);
+  const results: BenchmarkResult[] = [];
+
   for (const groupCount of [2, 8, 24]) {
     const snapshot = fixture(groupCount, 4);
     const before = previewWorkload(baseline, snapshot);
@@ -131,9 +259,14 @@ try {
     assert(expected.every((plan) => plan !== undefined));
     assert.deepEqual(after(), expected);
     results.push(
-      pairedBenchmark(`all-panel-drop-previews/${groupCount}-groups/4-tabs`, before, after),
+      pairedBenchmark(
+        \`all-panel-drop-previews/\${groupCount}-groups/4-tabs\`,
+        before,
+        after,
+      ),
     );
-    const envelope = {
+
+    const envelope: CommandEnvelope = {
       id: "bench:select",
       label: "Select tab",
       origin: "application",
@@ -146,14 +279,21 @@ try {
     assert(selection.ok);
     assert.deepEqual(selectAfter(), selection);
     results.push(
-      pairedBenchmark(`select-panel/${groupCount}-groups/4-tabs`, selectBefore, selectAfter),
+      pairedBenchmark(
+        \`select-panel/\${groupCount}-groups/4-tabs\`,
+        selectBefore,
+        selectAfter,
+      ),
     );
   }
+
   reportBenchmarks(results, {
     baseline: baselineRef,
     candidate: candidateRef,
+    candidateFiles: [...candidateKernelFiles],
+    adapter: baselineRef,
     comparison:
-      "Identically transpiled kernel and real model adapter, shared built model and geometry. All center/edge/foreign insertion previews plus select transaction. CPU cost only; not browser latency.",
+      "Identically transpiled kernel and current-main React adapter, with shared built model and geometry. All center/edge/foreign insertion previews plus select transaction. CPU cost only; not browser latency or heap-allocation evidence.",
   });
 } finally {
   rmSync(scratch, { recursive: true, force: true });
