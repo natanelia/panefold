@@ -31,14 +31,14 @@
     "divergenceCount": 0,
     "finalHash": "fnv1a64-v1:a1f58a1b0c635ad1",
     "generatedCommandTypeCount": 36,
-    "elapsedMs": 21096
+    "elapsedMs": 21758
   },
   "suite": {
     "testFiles": 5,
     "tests": 25,
     "passed": 25,
     "failed": 0,
-    "durationMs": 6898.490478515625
+    "durationMs": 7063.016357421875
   },
   "checks": {
     "curatedCommandDiscriminants": 36,
