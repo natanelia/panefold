@@ -73,7 +73,9 @@ export function createGroupDropRequest(
   targetNodeId: string,
   target: WorkspaceGroupDropRequest["target"],
 ): WorkspaceGroupDropRequest | undefined {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = Object.hasOwn(projection.groups, sourceGroupId)
+    ? projection.groups[sourceGroupId]
+    : undefined;
   const sourceNodeId = nodeForGroup(projection, sourceGroupId);
   const targetGroup = projection.groups[targetGroupId];
   if (
@@ -120,7 +122,9 @@ export function createGroupDropCandidates<TCommand = unknown>(
 
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group" || node.groupId === sourceGroup.id) continue;
-    const targetGroup = projection.groups[node.groupId];
+    const targetGroup = Object.hasOwn(projection.groups, node.groupId)
+      ? projection.groups[node.groupId]
+      : undefined;
     const targetRect = Object.hasOwn(layout.groupRects, node.groupId)
       ? layout.groupRects[node.groupId]
       : undefined;
