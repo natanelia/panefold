@@ -1126,7 +1126,7 @@
       "verificationClass": "code-verifiable",
       "artifactRole": "result",
       "uri": "repo://conformance/results/independent-semantic-oracle-2026-09-27.json",
-      "sha256": "955e4b9553a2f1503667293af0c7346693764ca063cd478c1a59686c202b25c8",
+      "sha256": "92c014427f3ad833455615f0fd14f4ac7a450f3fa6c71e85425672f5ba5ab09b",
       "producedAt": "2026-12-02T06:20:54.438Z",
       "requirementIds": [
         "MOD-004",

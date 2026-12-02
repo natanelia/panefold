@@ -70,7 +70,7 @@
     "scripts/model-dist.d.ts": "027ab4756f50827bf9ed633e358de80accd725aa55bbdfc628245d1126cb4ee3",
     "scripts/run-independent-semantic-campaign.ts": "35970262b522ed559c55af0c33f14ea99d9ad7ebf2a5f520168501a344cae655",
     "scripts/record-independent-semantic-evidence.mts": "d1e1e6a24fa89daba0859425b49e45967589cf23527d0f3f6018216ae14ce57e",
-    ".github/workflows/playground-review.yml": "2e4430b897c5b24bc26bafb0e72b76d6b6e4b9815dc6c02a973935b9a6daf97e",
+    ".github/workflows/playground-review.yml": "ac56decd6a9fbb2b8df5094b7b3cc86948306672815c86d1fd57acf694994734",
     "packages/kernel-optimized/package.json": "ddd9aea5584295234afb325499335be08e3699cc9a9bd73594b0286301c9eb83",
     "packages/kernel-optimized/tsconfig.json": "336addb74c149b8ab8be67c83ff14d4a1de50fb2f5e048a0cf4a0d3ca23621c5",
     "packages/kernel-optimized/src/benchmark.ts": "93162832da7536b18c932e33dddfa46184e3fc46256b229e7cc2a7b51a95fe0f",
