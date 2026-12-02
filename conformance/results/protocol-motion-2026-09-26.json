@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "protocol-motion-result",
   "profile": "compact-react-chromium-desktop",
-  "producedAt": "2026-12-02T06:19:31.650Z",
+  "producedAt": "2026-12-02T15:52:42.896Z",
   "status": "passed",
   "runner": "Vitest",
   "command": "pnpm exec vitest run --reporter=json --outputFile=artifacts/preview-unit.json",
@@ -12,16 +12,16 @@
     "browserVersion": "151.0.7922.34"
   },
   "summary": {
-    "tests": 1007,
-    "passed": 1007,
+    "tests": 1015,
+    "passed": 1015,
     "failed": 0,
-    "files": 105,
+    "files": 106,
     "protocolMotionTestFiles": 10,
     "protocolMotionTests": 92,
     "protocolMotionPassed": 92,
-    "reactIntegrationTestFiles": 29,
-    "reactIntegrationTests": 408,
-    "reactIntegrationPassed": 408
+    "reactIntegrationTestFiles": 30,
+    "reactIntegrationTests": 413,
+    "reactIntegrationPassed": 413
   },
   "tests": [
     {
@@ -115,56 +115,6 @@
       "passed": 35
     },
     {
-      "file": "packages/kernel/test/effects.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/kernel/test/exploration.test.ts",
-      "status": "passed",
-      "passed": 1
-    },
-    {
-      "file": "packages/kernel/test/extended-commands.test.ts",
-      "status": "passed",
-      "passed": 10
-    },
-    {
-      "file": "packages/kernel/test/hash.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/kernel/test/invariants.test.ts",
-      "status": "passed",
-      "passed": 9
-    },
-    {
-      "file": "packages/kernel/test/kernel.test.ts",
-      "status": "passed",
-      "passed": 12
-    },
-    {
-      "file": "packages/kernel/test/patches.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/kernel/test/plan-group-drop.test.ts",
-      "status": "passed",
-      "passed": 4
-    },
-    {
-      "file": "packages/kernel/test/plan-panel-drop.test.ts",
-      "status": "passed",
-      "passed": 7
-    },
-    {
-      "file": "packages/kernel/test/properties.test.ts",
-      "status": "passed",
-      "passed": 3
-    },
-    {
       "file": "packages/geometry/test/allocate-axis.test.ts",
       "status": "passed",
       "passed": 6
@@ -215,27 +165,52 @@
       "passed": 18
     },
     {
-      "file": "packages/model/test/effects.test.ts",
+      "file": "packages/kernel/test/effects.test.ts",
       "status": "passed",
-      "passed": 3
+      "passed": 5
     },
     {
-      "file": "packages/model/test/layout.test.ts",
+      "file": "packages/kernel/test/exploration.test.ts",
       "status": "passed",
-      "passed": 33
+      "passed": 1
     },
     {
-      "file": "packages/model/test/model.test.ts",
+      "file": "packages/kernel/test/extended-commands.test.ts",
+      "status": "passed",
+      "passed": 10
+    },
+    {
+      "file": "packages/kernel/test/hash.test.ts",
+      "status": "passed",
+      "passed": 4
+    },
+    {
+      "file": "packages/kernel/test/invariants.test.ts",
+      "status": "passed",
+      "passed": 9
+    },
+    {
+      "file": "packages/kernel/test/kernel.test.ts",
+      "status": "passed",
+      "passed": 12
+    },
+    {
+      "file": "packages/kernel/test/patches.test.ts",
+      "status": "passed",
+      "passed": 4
+    },
+    {
+      "file": "packages/kernel/test/plan-group-drop.test.ts",
+      "status": "passed",
+      "passed": 4
+    },
+    {
+      "file": "packages/kernel/test/plan-panel-drop.test.ts",
       "status": "passed",
       "passed": 7
     },
     {
-      "file": "packages/model/test/panel-input.test.ts",
-      "status": "passed",
-      "passed": 18
-    },
-    {
-      "file": "packages/model/test/panel-registry.test.ts",
+      "file": "packages/kernel/test/properties.test.ts",
       "status": "passed",
       "passed": 3
     },
@@ -265,6 +240,31 @@
       "passed": 5
     },
     {
+      "file": "packages/model/test/effects.test.ts",
+      "status": "passed",
+      "passed": 3
+    },
+    {
+      "file": "packages/model/test/layout.test.ts",
+      "status": "passed",
+      "passed": 33
+    },
+    {
+      "file": "packages/model/test/model.test.ts",
+      "status": "passed",
+      "passed": 7
+    },
+    {
+      "file": "packages/model/test/panel-input.test.ts",
+      "status": "passed",
+      "passed": 18
+    },
+    {
+      "file": "packages/model/test/panel-registry.test.ts",
+      "status": "passed",
+      "passed": 3
+    },
+    {
       "file": "packages/motion/test/motion-interruption.test.ts",
       "status": "passed",
       "passed": 6
@@ -283,6 +283,36 @@
       "file": "packages/protocol/test/protocol.test.ts",
       "status": "passed",
       "passed": 3
+    },
+    {
+      "file": "packages/protocol-xstate/test/catalog-machines.test.ts",
+      "status": "passed",
+      "passed": 10
+    },
+    {
+      "file": "packages/protocol-xstate/test/drag-machine.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
+      "file": "packages/protocol-xstate/test/machine-corrections.test.ts",
+      "status": "passed",
+      "passed": 9
+    },
+    {
+      "file": "packages/protocol-xstate/test/protocol-coverage.test.ts",
+      "status": "passed",
+      "passed": 2
+    },
+    {
+      "file": "packages/protocol-xstate/test/protocol-machines.test.ts",
+      "status": "passed",
+      "passed": 15
+    },
+    {
+      "file": "packages/protocol-xstate/test/scoped-actor-deadline.test.ts",
+      "status": "passed",
+      "passed": 22
     },
     {
       "file": "packages/react/test/WorkspaceSurface.test.tsx",
@@ -390,6 +420,11 @@
       "passed": 1
     },
     {
+      "file": "packages/react/test/resize-preview.test.ts",
+      "status": "passed",
+      "passed": 5
+    },
+    {
       "file": "packages/react/test/runtime-context.test.tsx",
       "status": "passed",
       "passed": 13
@@ -428,36 +463,6 @@
       "file": "packages/react/test/workspace-api.test.tsx",
       "status": "passed",
       "passed": 5
-    },
-    {
-      "file": "packages/protocol-xstate/test/catalog-machines.test.ts",
-      "status": "passed",
-      "passed": 10
-    },
-    {
-      "file": "packages/protocol-xstate/test/drag-machine.test.ts",
-      "status": "passed",
-      "passed": 5
-    },
-    {
-      "file": "packages/protocol-xstate/test/machine-corrections.test.ts",
-      "status": "passed",
-      "passed": 9
-    },
-    {
-      "file": "packages/protocol-xstate/test/protocol-coverage.test.ts",
-      "status": "passed",
-      "passed": 2
-    },
-    {
-      "file": "packages/protocol-xstate/test/protocol-machines.test.ts",
-      "status": "passed",
-      "passed": 15
-    },
-    {
-      "file": "packages/protocol-xstate/test/scoped-actor-deadline.test.ts",
-      "status": "passed",
-      "passed": 22
     },
     {
       "file": "packages/runtime/test/actions-review.test.ts",
@@ -507,7 +512,7 @@
     {
       "file": "packages/runtime-effect/test/persistence.test.ts",
       "status": "passed",
-      "passed": 5
+      "passed": 8
     },
     {
       "file": "packages/surfaces/test/browser-adapter.test.ts",
@@ -552,8 +557,8 @@
   ],
   "rawReport": {
     "path": "artifacts/preview-unit.json",
-    "sha256": "c40a1500b241c74c883940ffe7f09f284a48241d56449a4417e6b0a5257f65d8",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46823137601",
+    "sha256": "3030f15f0bca1b1df12f988aec9d605d0499eff914c6836428421260fb5ce8ba",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46918729648",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -685,7 +690,7 @@
     "packages/react/src/panel-drop.ts": "1e9ae5c30be8bdce6070c543370a0b6fcfb3ee91143c7a8611d91d1c0c677d95",
     "packages/react/src/pointer-interruption.ts": "67c3f53cc2b4d6b62414e540fc352365f406002ef0b3bc1c88efcd2d1c545b39",
     "packages/react/src/record.ts": "1ac721cf4642419a5a772e8fc87a587c0847fe1b21b61b16d2131dbf13bb5d9e",
-    "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
+    "packages/react/src/resize-preview.ts": "a7f6cc445afc5c96b1f0cd3954d14fc3c8785ea936810526658d591439f2d30e",
     "packages/react/src/runtime-context.tsx": "fbaedd4c60373bec05349a6f60e76bfa453409cc7cb6dd638d16b6d1d0d257c5",
     "packages/react/src/styles.css": "9f188b1a7b506887b3291b179a03611100d9eccdb783d01cc7df48c9204decd5",
     "packages/react/src/tab-insertion.ts": "f8bdb33571090566d11c3320c76ff9fad771d60c40f71c9225552f57a75cd6dd",
