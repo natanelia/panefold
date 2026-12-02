@@ -46,10 +46,13 @@ those identities through the existing kernel planner. Old `planPanelDrop` integr
 center behavior rather than showing a marker for an insertion they may ignore. A rejected insertion
 slot does **not** silently fall back to an append.
 
-Each slot is planned once at drag start, including its exact command. Pointer frames select retained
-plans without DOM measurement or command creation. Release validates tab geometry as well as the
-existing revision and content-geometry guards. Scrolling a foreign strip invalidates that drag;
-foreign-strip autoscroll is not yet implemented. Same-strip reorder autoscroll remains supported.
+Each slot's insertion anchor and indicator geometry are captured at drag start. Registered
+deferred model planners resolve the exact command only when the pointer first hits that slot, then
+retain the accepted or rejected result for the rest of the gesture; custom planner overrides remain
+eager. Later pointer frames reuse the cached result without repeating DOM measurement or command
+creation. Release validates tab geometry as well as the existing revision and content-geometry
+guards. Scrolling a foreign strip invalidates that drag; foreign-strip autoscroll is not yet
+implemented. Same-strip reorder autoscroll remains supported.
 
 ## Feedback and commit
 
@@ -84,7 +87,17 @@ and auxiliary-window transfer follow different or unsupported contracts. Panefol
 uses logical edges rather than hard-coded physical left/right. The macOS modifier test emulates
 `navigator.platform`; it does not establish physical macOS browser coverage.
 
+## Deferred model planning
+
+The model adapter can opt into `deferDropPlanning: true` when its configured layout solver is deterministic and side-effect-free for a captured snapshot and bounds. For this explicit custom-solver path, built-in center and edge plans are captured at pointer-down and resolved together when the drag first crosses its movement threshold. This keeps the first destination preview ready without doing that work for ordinary clicks.
+
+Tab-strip geometry is still captured at pointer-down, but insertion slot plans remain lazy until the pointer actually hits a tab strip. Only the selected slot is resolved, and both accepted and rejected results are cached for the gesture. Edge drags therefore do not pay to calculate every possible tab insertion position. The exact resolved command remains the one used for both preview and commit.
+
+The built-in default solver retains its existing first-hit deferral. Custom command planner overrides remain eager. Do not opt in when a solver observes mutable external state, performs side effects, or must run at pointer-down.
+
 ## Tests and recordings
+
+The paired browser harness records pointer-down handler time, pointer-down-to-first-drag-frame, target-move-to-preview, and pointer-down-to-preview separately for edge and tab-insertion drags. The insertion case also verifies the committed tab order. Frame measurements are frame-opportunity proxies, not physical input-to-photon latency.
 
 The acquisition tests include the original 15,000-point default-direction oracle plus a
 3,200-point downward-direction oracle. Insertion tests cover retained plan identity, rejection,

@@ -4,6 +4,7 @@ import {
   createPanelDropRequest,
   planPanelDrop,
   surfaceLayoutBoundsForNode,
+  type DeferredPanelDropCandidate,
   type PanelDropCandidate,
 } from "./panel-drop";
 import { captureDeferredTabDropPlanner } from "./deferred-tab-drop";
@@ -41,7 +42,7 @@ export interface TabInsertionStrip<TCommand> {
  */
 export function captureTabInsertionStrips<TCommand>(
   root: HTMLElement | null,
-  candidates: readonly PanelDropCandidate<TCommand>[],
+  candidates: readonly (PanelDropCandidate<TCommand> | DeferredPanelDropCandidate<TCommand>)[],
   projection: WorkspaceProjection,
   layout: ResolvedLayout,
   direction: WorkspaceDirection,
@@ -63,7 +64,9 @@ export function captureTabInsertionStrips<TCommand>(
   );
   const tabLists = Array.from(root.querySelectorAll<HTMLElement>("[role=tablist]"));
   return candidates.flatMap((base) => {
-    if (base.request.target.kind !== "center") return [];
+    const candidateLabel = base.label;
+    if (base.request.target.kind !== "center" || candidateLabel === undefined) return [];
+    const insertionLabel: string = candidateLabel;
     const group = groups.get(base.request.targetGroup.id);
     const label = group?.getAttribute("aria-labelledby");
     if (label === undefined || label === null) return [];
@@ -149,11 +152,17 @@ export function captureTabInsertionStrips<TCommand>(
             request === undefined || plan === undefined
               ? undefined
               : {
-                  ...base,
                   id: `tab-insert:${base.request.targetNodeId}:${index}`,
+                  label: insertionLabel,
+                  hitRect: base.hitRect,
+                  previewRect: plan.previewRect,
                   request,
                   plan,
-                  previewRect: plan.previewRect,
+                  acquisitionPriority: base.acquisitionPriority,
+                  ...(base.dropArea === undefined ? {} : { dropArea: base.dropArea }),
+                  ...(base.occlusionRects === undefined
+                    ? {}
+                    : { occlusionRects: base.occlusionRects }),
                 },
           indicatorRect,
         };

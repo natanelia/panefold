@@ -51,17 +51,20 @@ export interface PanelDropCandidate<TCommand = unknown> {
   readonly occlusionRects?: readonly LogicalRect[];
 }
 
-/** Geometry captured at pointer-down; resolve a pure edge plan only on its first hit. */
+/** Geometry captured at pointer-down; resolve a pure center or edge plan only on its first hit. */
 export interface DeferredPanelDropCandidate<TCommand> extends Omit<
   PanelDropCandidate<TCommand>,
   "label" | "plan" | "previewRect"
 > {
+  /** Center candidates expose their label before their plan is resolved. */
+  readonly label?: string;
   readonly resolve: () => PanelDropCandidate<TCommand> | undefined;
 }
 
-interface DeferredPanelDropEdges<TCommand> {
+interface DeferredPanelDropPlans<TCommand> {
   readonly planner: NonNullable<Parameters<typeof planPanelDrop<TCommand>>[0]>;
-  readonly candidates: DeferredPanelDropCandidate<TCommand>[];
+  readonly centers: DeferredPanelDropCandidate<TCommand>[];
+  readonly edges: DeferredPanelDropCandidate<TCommand>[];
 }
 
 /**
@@ -135,7 +138,7 @@ export function createPanelDropCandidates<TCommand = unknown>(
   ) => WorkspacePanelDropPlan<TCommand> | undefined,
   measuredGroups: Readonly<Record<string, MeasuredDropGroup>> = {},
   behavior?: WorkspaceDropBehavior,
-  deferredEdges?: DeferredPanelDropEdges<TCommand>,
+  deferredPlans?: DeferredPanelDropPlans<TCommand>,
 ): readonly PanelDropCandidate<TCommand>[] {
   const sourceGroup = groupForPanel(projection, panelId);
   if (sourceGroup === undefined) return [];
@@ -172,28 +175,40 @@ export function createPanelDropCandidates<TCommand = unknown>(
         ratio: 1,
       });
       if (request === undefined) continue;
-      const plan = planPanelDrop(
-        planDrop,
-        request,
-        rect,
-        layout,
-        splitterSize,
-        targetSurfaceBounds,
-      );
-      if (plan === undefined) continue;
-      candidates.push({
+      const geometry = {
         id: `center:${node.id}`,
         label: labels.movedPanelTo({
           title: request.panel.title,
           group: groupLabel(group),
         }),
         hitRect: acquisitionRect,
-        previewRect: plan.previewRect,
         request,
-        plan,
         acquisitionPriority: 1,
         occlusionRects,
-      });
+      };
+      if (deferredPlans === undefined) {
+        const plan = planPanelDrop(
+          planDrop,
+          request,
+          rect,
+          layout,
+          splitterSize,
+          targetSurfaceBounds,
+        );
+        if (plan === undefined) continue;
+        candidates.push({ ...geometry, previewRect: plan.previewRect, plan });
+      } else {
+        deferredPlans.centers.push(
+          deferCenterPanelDropCandidate(
+            geometry,
+            deferredPlans.planner,
+            rect,
+            layout,
+            splitterSize,
+            targetSurfaceBounds,
+          ),
+        );
+      }
       continue;
     }
 
@@ -205,29 +220,41 @@ export function createPanelDropCandidates<TCommand = unknown>(
           ratio: 1,
         });
         if (request === undefined) continue;
-        const plan = planPanelDrop(
-          planDrop,
-          request,
-          rect,
-          layout,
-          splitterSize,
-          targetSurfaceBounds,
-        );
-        if (plan === undefined) continue;
-        candidates.push({
+        const geometry = {
           id: `center:${node.id}`,
           label: labels.movedPanelTo({
             title: request.panel.title,
             group: groupLabel(group),
           }),
           hitRect: target.rect,
-          previewRect: plan.previewRect,
           request,
-          plan,
           acquisitionPriority: 0,
           dropArea,
           occlusionRects,
-        });
+        };
+        if (deferredPlans === undefined) {
+          const plan = planPanelDrop(
+            planDrop,
+            request,
+            rect,
+            layout,
+            splitterSize,
+            targetSurfaceBounds,
+          );
+          if (plan === undefined) continue;
+          candidates.push({ ...geometry, previewRect: plan.previewRect, plan });
+        } else {
+          deferredPlans.centers.push(
+            deferCenterPanelDropCandidate(
+              geometry,
+              deferredPlans.planner,
+              rect,
+              layout,
+              splitterSize,
+              targetSurfaceBounds,
+            ),
+          );
+        }
         continue;
       }
 
@@ -266,14 +293,14 @@ export function createPanelDropCandidates<TCommand = unknown>(
           plan,
         };
       };
-      if (deferredEdges === undefined) {
+      if (deferredPlans === undefined) {
         const candidate = resolve(planDrop);
         if (candidate !== undefined) candidates.push(candidate);
       } else {
-        const planner = deferredEdges.planner;
+        const planner = deferredPlans.planner;
         // null records a rejected plan; never retry it during the same gesture.
         let resolved: PanelDropCandidate<TCommand> | null | undefined;
-        deferredEdges.candidates.push({
+        deferredPlans.edges.push({
           ...geometry,
           resolve: () => {
             if (resolved === undefined) resolved = resolve(planner) ?? null;
@@ -285,6 +312,34 @@ export function createPanelDropCandidates<TCommand = unknown>(
   }
 
   return candidates;
+}
+
+function deferCenterPanelDropCandidate<TCommand>(
+  geometry: Omit<PanelDropCandidate<TCommand>, "plan" | "previewRect">,
+  planner: NonNullable<Parameters<typeof planPanelDrop<TCommand>>[0]>,
+  targetRect: LogicalRect,
+  layout: ResolvedLayout,
+  splitterSize: number,
+  targetSurfaceBounds: LogicalRect,
+): DeferredPanelDropCandidate<TCommand> {
+  let resolved: PanelDropCandidate<TCommand> | null | undefined;
+  return {
+    ...geometry,
+    resolve: () => {
+      if (resolved === undefined) {
+        const plan = planPanelDrop(
+          planner,
+          geometry.request,
+          targetRect,
+          layout,
+          splitterSize,
+          targetSurfaceBounds,
+        );
+        resolved = plan === undefined ? null : { ...geometry, previewRect: plan.previewRect, plan };
+      }
+      return resolved ?? undefined;
+    },
+  };
 }
 
 export function planPanelDrop<TCommand>(

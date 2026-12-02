@@ -18,6 +18,7 @@ function smallPaneConstraints(group: GroupRecord, snapshot: WorkspaceSnapshot): 
   };
 }
 
+/** Pure, deterministic layout policy for a captured snapshot and bounds. */
 export function solveDemoLayout(
   snapshot: WorkspaceSnapshot,
   rootNodeId: NodeId,
