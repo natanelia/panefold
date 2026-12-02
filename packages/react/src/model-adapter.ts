@@ -41,7 +41,7 @@ export interface ModelWorkspaceOptions {
   readonly solveLayout?: typeof solveLayout;
   /**
    * Defer built-in panel drop planning for a snapshot-pure custom solver.
-   * Captured custom-solver plans are prepared when dragging starts, before the first target preview.
+   * Center and edge plans are prepared when dragging starts; insertion slots remain lazy until hit.
    * Only opt in when the configured solver is deterministic and side-effect-free.
    * Custom command planner overrides remain eager.
    */

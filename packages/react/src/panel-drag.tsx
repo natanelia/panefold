@@ -1753,12 +1753,9 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 }
 
 function prepareDeferredDropPlans<TCommand>(session: DragSession<TCommand>): void {
+  // Resolve center and edge candidates before the first destination preview.
+  // Insertion slots stay lazy until the pointer actually hits their tab strip.
   for (const candidate of session.candidates) {
     if ("resolve" in candidate) candidate.resolve();
-  }
-  for (const strip of session.insertionStrips) {
-    for (const slot of strip.slots) {
-      if ("resolve" in slot) slot.resolve();
-    }
   }
 }

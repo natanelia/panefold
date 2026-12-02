@@ -8,6 +8,7 @@ on:
       - "packages/react/src/tab-insertion.ts"
       - "scripts/benchmarks/panel-drop-browser.mts"
       - "scripts/benchmarks/panel-drop-drag-browser.mts"
+      - "scripts/benchmarks/panel-drop-insertion-browser.mts"
       - ".github/workflows/panel-drop-browser-benchmark.yml"
 
 permissions:
@@ -79,12 +80,18 @@ jobs:
           PANEFOLD_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/benchmarks/panel-drop-browser.mts http://127.0.0.1:4174 http://127.0.0.1:4175
-      - name: Run paired real-drag measurements
+      - name: Run paired real edge-drag measurements
         env:
           PANEFOLD_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PANEFOLD_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           node scripts/benchmarks/panel-drop-drag-browser.mts http://127.0.0.1:4174 http://127.0.0.1:4175
+      - name: Run paired real tab-insertion measurements
+        env:
+          PANEFOLD_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PANEFOLD_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/benchmarks/panel-drop-insertion-browser.mts http://127.0.0.1:4174 http://127.0.0.1:4175
       - name: Upload raw paired measurements
         if: always()
         uses: actions/upload-artifact@v7
@@ -93,6 +100,7 @@ jobs:
           path: |
             artifacts/panel-drop-browser.json
             artifacts/panel-drop-drag-browser.json
+            artifacts/panel-drop-insertion-browser.json
             ${{ runner.temp }}/baseline-preview.log
             ${{ runner.temp }}/candidate-preview.log
           if-no-files-found: warn
