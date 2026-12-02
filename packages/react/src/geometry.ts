@@ -57,7 +57,7 @@ export function solveWorkspaceProjectionLayout(
       });
       return;
     }
-    const node = projection.nodes[nodeId];
+    const node = Object.hasOwn(projection.nodes, nodeId) ? projection.nodes[nodeId] : undefined;
     if (node === undefined) {
       diagnostics.push({
         code: "MISSING_NODE",
@@ -68,13 +68,13 @@ export function solveWorkspaceProjectionLayout(
     }
 
     visited.add(nodeId);
-    nodeRects[nodeId] = rect;
+    setOwnRecordEntry(nodeRects, nodeId, rect);
     if (node.kind === "group") {
-      groupRects[node.groupId] = rect;
+      setOwnRecordEntry(groupRects, node.groupId, rect);
       return;
     }
 
-    const override = splitOverrides[node.id];
+    const override = Object.hasOwn(splitOverrides, node.id) ? splitOverrides[node.id] : undefined;
     const weights = validWeights(override?.weights, node.childIds.length)
       ? override.weights
       : node.weights;
@@ -105,7 +105,7 @@ export function solveWorkspaceProjectionLayout(
       const activePosition = activePositionByIndex.get(childIndex);
       const childSize = allocation.sizes[childIndex] ?? 0;
       if (activePosition === undefined) {
-        nodeRects[childId] = rectAlongAxis(rect, node.axis, cursor, 0);
+        setOwnRecordEntry(nodeRects, childId, rectAlongAxis(rect, node.axis, cursor, 0));
         collapsedNodeIds.push(childId);
         return;
       }
@@ -184,4 +184,17 @@ function finiteOrigin(value: number): number {
 
 function finiteSize(value: number): number {
   return Number.isFinite(value) && value >= 0 ? Math.round(value) : 0;
+}
+
+function setOwnRecordEntry<T>(record: Record<string, T>, key: string, value: T): void {
+  if (key === "__proto__") {
+    Object.defineProperty(record, key, {
+      value,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
+    return;
+  }
+  record[key] = value;
 }

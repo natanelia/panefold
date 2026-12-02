@@ -73,9 +73,13 @@ export function createGroupDropRequest(
   targetNodeId: string,
   target: WorkspaceGroupDropRequest["target"],
 ): WorkspaceGroupDropRequest | undefined {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = Object.hasOwn(projection.groups, sourceGroupId)
+    ? projection.groups[sourceGroupId]
+    : undefined;
   const sourceNodeId = nodeForGroup(projection, sourceGroupId);
-  const targetGroup = projection.groups[targetGroupId];
+  const targetGroup = Object.hasOwn(projection.groups, targetGroupId)
+    ? projection.groups[targetGroupId]
+    : undefined;
   if (
     sourceGroup === undefined ||
     sourceNodeId === undefined ||
@@ -112,7 +116,9 @@ export function createGroupDropCandidates<TCommand = unknown>(
   measuredGroups: Readonly<Record<string, MeasuredDropGroup>> = {},
   behavior?: WorkspaceDropBehavior,
 ): readonly GroupDropCandidate<TCommand>[] {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = Object.hasOwn(projection.groups, sourceGroupId)
+    ? projection.groups[sourceGroupId]
+    : undefined;
   if (sourceGroup === undefined || sourceGroup.panelIds.length === 0) return [];
   const fallbackBounds = layout.nodeRects[layout.rootNodeId];
   if (fallbackBounds === undefined) return [];
@@ -120,8 +126,12 @@ export function createGroupDropCandidates<TCommand = unknown>(
 
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group" || node.groupId === sourceGroup.id) continue;
-    const targetGroup = projection.groups[node.groupId];
-    const targetRect = layout.groupRects[node.groupId];
+    const targetGroup = Object.hasOwn(projection.groups, node.groupId)
+      ? projection.groups[node.groupId]
+      : undefined;
+    const targetRect = Object.hasOwn(layout.groupRects, node.groupId)
+      ? layout.groupRects[node.groupId]
+      : undefined;
     if (targetGroup === undefined || targetRect === undefined) continue;
     const bounds = surfaceLayoutBoundsForNode(projection, layout, node.id) ?? fallbackBounds;
     const surfacePriority = groupDropSurfacePriority(projection, node.id);
