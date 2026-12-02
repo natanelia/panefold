@@ -80,6 +80,34 @@ describe("drop geometry capture", () => {
     expect(measureDropGroups(null, rootRect, bounds, layout, "ltr")).toEqual({});
   });
 
+  it.each(["__proto__", "constructor", "toString"])("measures group ID %s as an own key", (id) => {
+    const { root, group } = fixture();
+    group.dataset.workspaceGroup = id;
+    const groups = measureDropGroups(
+      root,
+      rootRect,
+      bounds,
+      { ...layout, groupRects: { [id]: bounds } },
+      "ltr",
+    );
+    expect(Object.keys(groups)).toEqual([id]);
+    expect(groups[id]?.contentRect).toEqual({
+      inlineStart: 10,
+      blockStart: 60,
+      inlineSize: 400,
+      blockSize: 560,
+    });
+  });
+
+  it("does not return inherited values for unmeasured group IDs", () => {
+    const { root, slot } = fixture();
+    setRect(slot, 0, 0, 0, 0);
+    const groups = measureDropGroups(root, rootRect, bounds, layout, "ltr");
+    for (const id of ["__proto__", "constructor", "toString"]) {
+      expect(groups[id]).toBeUndefined();
+    }
+  });
+
   it("excludes nested workspaces", () => {
     const { root } = fixture();
     const nested = fixture();
@@ -90,32 +118,42 @@ describe("drop geometry capture", () => {
     expect(measureDropGroups(root, rootRect, bounds, layout, "ltr").target).toBeDefined();
   });
 
-  it("invalidates target content geometry and disposes its observer", () => {
-    let callback: ResizeObserverCallback | undefined;
-    const observe = vi.fn();
-    const disconnect = vi.fn();
-    class Observer {
-      constructor(listener: ResizeObserverCallback) {
-        callback = listener;
+  it.each(["target", "__proto__"])(
+    "invalidates target content geometry for %s and disposes its observer",
+    (id) => {
+      let callback: ResizeObserverCallback | undefined;
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      class Observer {
+        constructor(listener: ResizeObserverCallback) {
+          callback = listener;
+        }
+        observe = observe;
+        disconnect = disconnect;
+        unobserve() {}
       }
-      observe = observe;
-      disconnect = disconnect;
-      unobserve() {}
-    }
-    vi.stubGlobal("ResizeObserver", Observer);
-    const { root, slot } = fixture();
-    const geometry = captureDropGeometry(root, rootRect, bounds, layout, "ltr");
-    const changed = vi.fn();
-    geometry.watch(changed);
-    expect(observe).toHaveBeenCalledWith(slot);
-    expect(geometry.isCurrent()).toBe(true);
-    setRect(slot, 100, 320, 800, 1080);
-    expect(geometry.isCurrent()).toBe(false);
-    callback?.([], {} as ResizeObserver);
-    expect(changed).toHaveBeenCalledOnce();
-    geometry.dispose();
-    expect(disconnect).toHaveBeenCalledOnce();
-  });
+      vi.stubGlobal("ResizeObserver", Observer);
+      const { root, group, slot } = fixture();
+      group.dataset.workspaceGroup = id;
+      const geometry = captureDropGeometry(
+        root,
+        rootRect,
+        bounds,
+        { ...layout, groupRects: { [id]: bounds } },
+        "ltr",
+      );
+      const changed = vi.fn();
+      geometry.watch(changed);
+      expect(observe).toHaveBeenCalledWith(slot);
+      expect(geometry.isCurrent()).toBe(true);
+      setRect(slot, 100, 320, 800, 1080);
+      expect(geometry.isCurrent()).toBe(false);
+      callback?.([], {} as ResizeObserver);
+      expect(changed).toHaveBeenCalledOnce();
+      geometry.dispose();
+      expect(disconnect).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 describe("drop overlay presentation", () => {
