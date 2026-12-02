@@ -54,7 +54,7 @@ export interface PanelDropCandidate<TCommand = unknown> {
 /** Geometry captured at pointer-down; resolve a pure center or edge plan only on its first hit. */
 export interface DeferredPanelDropCandidate<TCommand> extends Omit<
   PanelDropCandidate<TCommand>,
-  "plan" | "previewRect"
+  "label" | "plan" | "previewRect"
 > {
   /** Center candidates expose their label before their plan is resolved. */
   readonly label?: string;
