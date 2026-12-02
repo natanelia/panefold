@@ -2483,7 +2483,7 @@ describe("WorkspaceSurface", () => {
     expect(view.container.querySelector("[data-workspace-panel-drag]")).toBeNull();
   });
 
-  it("defers built-in center planning until a drag first hits its destination", async () => {
+  it("defers captured center planning until a drag first hits its destination", async () => {
     const runtime = new FixtureRuntime(initialProjection);
     const frames = createManualFrameScheduler();
     const originalPlanner = directManipulationCommands.planPanelDrop;
