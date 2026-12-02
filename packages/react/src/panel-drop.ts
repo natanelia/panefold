@@ -18,6 +18,7 @@ import type {
   WorkspaceProjection,
 } from "./types";
 import type { WorkspacePhysicalEdge } from "./messages";
+import { getOwnRecordValue } from "./record";
 import {
   createEditorDropArea,
   hitTestEditorDropArea,
@@ -100,9 +101,9 @@ export function createPanelDropRequest(
   targetNodeId: string,
   target: WorkspacePanelDropRequest["target"],
 ): WorkspacePanelDropRequest | undefined {
-  const panel = projection.panels[panelId];
+  const panel = getOwnRecordValue(projection.panels, panelId);
   const sourceGroup = groupForPanel(projection, panelId);
-  const targetGroup = projection.groups[targetGroupId];
+  const targetGroup = getOwnRecordValue(projection.groups, targetGroupId);
   if (panel === undefined || sourceGroup === undefined || targetGroup === undefined) {
     return undefined;
   }
@@ -138,14 +139,14 @@ export function createPanelDropCandidates<TCommand = unknown>(
 ): readonly PanelDropCandidate<TCommand>[] {
   const sourceGroup = groupForPanel(projection, panelId);
   if (sourceGroup === undefined) return [];
-  const bounds = layout.nodeRects[layout.rootNodeId];
+  const bounds = getOwnRecordValue(layout.nodeRects, layout.rootNodeId);
   if (bounds === undefined) return [];
   const candidates: PanelDropCandidate<TCommand>[] = [];
 
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group") continue;
-    const group = projection.groups[node.groupId];
-    const rect = layout.groupRects[node.groupId];
+    const group = getOwnRecordValue(projection.groups, node.groupId);
+    const rect = getOwnRecordValue(layout.groupRects, node.groupId);
     if (group === undefined || rect === undefined) {
       continue;
     }
@@ -153,7 +154,7 @@ export function createPanelDropCandidates<TCommand = unknown>(
     const targetSurfaceBounds = surfaceLayoutBoundsForNode(projection, layout, node.id) ?? bounds;
     const dropArea = createEditorDropArea(
       rect,
-      measuredGroups[group.id],
+      getOwnRecordValue(measuredGroups, group.id),
       edgeRatio,
       false,
       behavior,
@@ -300,7 +301,7 @@ export function planPanelDrop<TCommand>(
   targetSurfaceBounds?: LogicalRect,
 ): WorkspacePanelDropPlan<TCommand> | undefined {
   if (planner === undefined) return undefined;
-  const bounds = targetSurfaceBounds ?? layout.nodeRects[layout.rootNodeId];
+  const bounds = targetSurfaceBounds ?? getOwnRecordValue(layout.nodeRects, layout.rootNodeId);
   if (bounds === undefined) return undefined;
   const context = Object.freeze({
     bounds: Object.freeze({ ...bounds }),
@@ -410,7 +411,7 @@ export function dropSurfaceOcclusions(
     subtreeContainsNode(projection, surface.rootNodeId, nodeId),
   );
   return surfaces.slice(ownIndex + 1).flatMap((surface) => {
-    const rect = layout.nodeRects[surface.rootNodeId];
+    const rect = getOwnRecordValue(layout.nodeRects, surface.rootNodeId);
     const headers = Object.entries(measuredGroups).flatMap(([groupId, measured]) => {
       const groupNodeId = nodeForGroup(projection, groupId);
       return groupNodeId !== undefined &&
@@ -430,10 +431,10 @@ export function surfaceLayoutBoundsForNode(
 ): LogicalRect | undefined {
   for (const surface of projection.floatingSurfaces ?? []) {
     if (subtreeContainsNode(projection, surface.rootNodeId, nodeId)) {
-      return layout.nodeRects[surface.rootNodeId];
+      return getOwnRecordValue(layout.nodeRects, surface.rootNodeId);
     }
   }
-  return layout.nodeRects[layout.rootNodeId];
+  return getOwnRecordValue(layout.nodeRects, layout.rootNodeId);
 }
 
 export function panelsForGroup(
@@ -441,7 +442,7 @@ export function panelsForGroup(
   group: WorkspaceGroupView,
 ): readonly WorkspacePanelView[] {
   return group.panelIds
-    .map((panelId) => projection.panels[panelId])
+    .map((panelId) => getOwnRecordValue(projection.panels, panelId))
     .filter((panel): panel is WorkspacePanelView => panel !== undefined);
 }
 
@@ -517,7 +518,7 @@ export function subtreeContainsNode(
   if (rootNodeId === targetNodeId) return true;
   if (visited.has(rootNodeId)) return false;
   visited.add(rootNodeId);
-  const root = projection.nodes[rootNodeId];
+  const root = getOwnRecordValue(projection.nodes, rootNodeId);
   return (
     root?.kind === "split" &&
     root.childIds.some((childId) => subtreeContainsNode(projection, childId, targetNodeId, visited))

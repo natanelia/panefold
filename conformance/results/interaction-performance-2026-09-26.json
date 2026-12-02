@@ -17,31 +17,31 @@
   },
   "sampleCount": 179,
   "summary": {
-    "minimum": 16.6,
+    "minimum": 16.5,
     "maximum": 33.4,
-    "mean": 16.759,
+    "mean": 16.852,
     "median": 16.7,
-    "p95": 16.7,
-    "p99": 16.8
+    "p95": 16.8,
+    "p99": 20.43
   },
   "rawFrameDeltasMs": [
-    16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.7, 16.6, 16.6,
-    16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7,
-    16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7,
-    16.7, 16.6, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7,
-    16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6,
-    16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7,
-    16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 33.4, 16.7, 16.6, 16.7, 16.7,
-    16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7,
-    16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.7,
-    16.6, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7,
-    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.6,
-    16.7, 16.7, 16.7
+    16.7, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.6, 16.7, 16.8, 16.6, 16.6, 16.7, 16.7,
+    16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6,
+    16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7,
+    16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 33.4, 16.6,
+    16.7, 16.7, 16.6, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.7,
+    16.6, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8, 16.6, 16.7, 16.7, 16.6,
+    16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.7, 33.3, 16.7, 16.6, 16.7, 16.6, 16.8,
+    16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.6, 16.6, 16.7, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7,
+    16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.7, 16.7, 16.6, 16.6, 16.8,
+    16.6, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.7, 16.7, 16.5, 16.8, 16.6, 16.7, 16.6, 16.7,
+    16.7, 16.7, 16.7, 16.5, 16.7, 16.7, 16.7, 16.6, 16.7, 16.6, 16.8, 16.6, 16.7, 16.6, 16.7, 16.6,
+    16.7, 16.7, 16.6
   ],
   "longTasks": [
     {
-      "startTime": 177.70000000001164,
-      "duration": 70
+      "startTime": 146.10000000003492,
+      "duration": 55
     }
   ],
   "baseline": {
@@ -53,7 +53,7 @@
     "longTaskMaximumCount": 12,
     "minimumSamples": 120
   },
-  "producedAt": "2026-12-02T02:11:37.100Z",
+  "producedAt": "2026-12-02T06:19:31.650Z",
   "nodeSmoke": {
     "schemaVersion": 1,
     "environment": {
@@ -61,24 +61,24 @@
       "v8": "13.6.233.17-node.63",
       "platform": "linux",
       "architecture": "x64",
-      "cpu": "AMD EPYC 7763 64-Core Processor"
+      "cpu": "AMD EPYC 9V74 80-Core Processor"
     },
     "kernel": {
       "iterations": 10000,
-      "elapsedMs": 2346.63
+      "elapsedMs": 1603.74
     },
     "geometry": {
       "iterations": 100000,
-      "elapsedMs": 322.67
+      "elapsedMs": 260.84
     },
     "reorderProfiles": [
       {
         "panelCount": 50,
         "warmupCount": 250,
         "sampleCount": 2000,
-        "medianMs": 0.3467,
-        "p95Ms": 0.508,
-        "p99Ms": 0.6696,
+        "medianMs": 0.2413,
+        "p95Ms": 0.3736,
+        "p99Ms": 0.4616,
         "designTargetMs": 1,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -87,9 +87,9 @@
         "panelCount": 500,
         "warmupCount": 100,
         "sampleCount": 1000,
-        "medianMs": 3.0188,
-        "p95Ms": 3.3006,
-        "p99Ms": 3.8836,
+        "medianMs": 2.2909,
+        "p95Ms": 2.5337,
+        "p99Ms": 3.0982,
         "designTargetMs": 5,
         "withinDesignTargetOnThisMachine": true,
         "invariantViolations": 0
@@ -99,30 +99,30 @@
       {
         "nodeCount": 100,
         "sampleCount": 10000,
-        "elapsedMs": 49.57,
-        "meanMicroseconds": 4.957
+        "elapsedMs": 39.27,
+        "meanMicroseconds": 3.927
       },
       {
         "nodeCount": 500,
         "sampleCount": 10000,
-        "elapsedMs": 257.32,
-        "meanMicroseconds": 25.732
+        "elapsedMs": 201.91,
+        "meanMicroseconds": 20.191
       },
       {
         "nodeCount": 1000,
         "sampleCount": 10000,
-        "elapsedMs": 534.27,
-        "meanMicroseconds": 53.427
+        "elapsedMs": 427.7,
+        "meanMicroseconds": 42.77
       }
     ],
-    "totalElapsedMs": 7795.81,
+    "totalElapsedMs": 5749.37,
     "finalRevision": "10000",
     "invariantViolations": 0
   },
   "rawReport": {
     "path": "artifacts/preview-browser.json",
-    "sha256": "cfdcb1cdb72f9f87e47469afece2087bf85ac73588582bd4f73be6b561c35a04",
-    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46792459259",
+    "sha256": "2c9b2a75d638b9f86de3a49483e96d0b078e91814ef56d56038f296e86ec41a3",
+    "runUrl": "https://github.com/natanelia/panefold/actions/runs/46823137601",
     "artifact": "preview-executed-evidence"
   },
   "sourceDigests": {
@@ -167,7 +167,7 @@
     "packages/geometry/src/index.ts": "6d365e111dc67dd1f2beae95d27985cf4c2aa43dc0023d2bef8a198747ecc87f",
     "packages/geometry/src/invalidation.ts": "9d42bd81ccfc82cecac5d0a200bd889ae49c164acf5db44eaebdb445acff7906",
     "packages/geometry/src/resize-axis.ts": "7a1b1281eea8d5ce61fd77169614589775e914860a57031f05864bb0d0ad2feb",
-    "packages/geometry/src/solve-layout.ts": "0114df31e8d6059e9a06bf6a7d212c64731d4f8b314f3fa308154a90941bb7e6",
+    "packages/geometry/src/solve-layout.ts": "92cdfb7fc0e421a04e74f6b646f525907ef75610f1d9d6f0713cb513aec37b21",
     "packages/geometry/src/types.ts": "b4e8f5116d33cd7875a7605bb5c38150f1f7d594fa212ff5eb335a502567f74a",
     "packages/geometry/test/bounded-rounding.test.ts": "9a259f2fd6f3b5671c2d62a70c752422712a86cada16f0137aa3636ea5bc62a0",
     "packages/geometry/test/bounded-waterfill.test.ts": "59daf31fccd47add659db0d962d3789b2bafb9ed5d79c0c645bf81e66ec88cfd",
@@ -183,26 +183,27 @@
     "packages/model/test/panel-input.test.ts": "0e38253ddd6e5ccf349c6a7be69bdad4d325f8b6114a74135d50d0e753aa37ea",
     "packages/motion/src/coordinator.ts": "95a9eeba7cfb4c1288c5a4ac5d9ec7738ab2e82938ee5ed89223b62b6ef8164c",
     "packages/react/package.json": "168eb6699e244aea4ac6b86eb1f309be4fa5bd429f4735c79655043f3deca843",
-    "packages/react/src/WorkspaceSurface.tsx": "41c08dba8fd4ccc9f8bcc612aa2b544b61c48473a7921671219c4e58a81ca87e",
+    "packages/react/src/WorkspaceSurface.tsx": "639a551299f0313169c93fa9007ac942b8d370a1b35c14474f63af1340a0cb49",
     "packages/react/src/adapter.ts": "06ac67797c26fc7981ed3d770465eb97bb45edfe5d28a4d787322e75e84a1143",
     "packages/react/src/client-coordinates.ts": "a384a2a0a4728a0846673f9500a2f6068e7436b0acdfcd9060531d0165a3923f",
     "packages/react/src/deferred-tab-drop.ts": "c68b067de053165661a37a29fafa06b2f6f15e4b9f7322a680d77206e55a45e7",
     "packages/react/src/drop-modifiers.ts": "542583898dfa7d121b0d91f51171df8a3db47a8e749422437da903372a60c6ee",
-    "packages/react/src/drop-preview.ts": "7c84edb3ba5ee124e207ca6fc5fb3f2a8b8e07178d90f11b96a68504b4402de7",
+    "packages/react/src/drop-preview.ts": "e902e6f3ac41b96bb2c64a59df2263aec9fc531035eca101ebf8e0b7000678ab",
     "packages/react/src/drop-target.ts": "6626985475da22f7a7938e2c7dd59cd6ce83f07902561a1cf6b77fec3ed361ff",
     "packages/react/src/floating-surface.tsx": "63601d22436875ed6510c0a0d95ff377bd1a31436647a8b58f31c95195cfc13f",
     "packages/react/src/group-drag.tsx": "9ee0a6f777db23c614b1e2bd47706e428d8969759560cd62aca39955dcd8fc77",
-    "packages/react/src/group-drop.ts": "85a436f15d973eacf1a7d556b467a75e56ed484fb1add90e95d2b3e1c4c137dd",
+    "packages/react/src/group-drop.ts": "372a4d3ac08005a24d45bc4bce6686448de9dcb6983049b2145299d1270997f4",
     "packages/react/src/index.ts": "e49451b8aacaea16e482c6ed2a2b2def70a04fbfb330f11caab4fa5ee9cbd08e",
     "packages/react/src/keyboard-policy.ts": "332dbe63edf46b9ca35fcc48c45225b70988300c319579ca259f6ab19a9df9c1",
     "packages/react/src/messages.ts": "e8c7fc7fee4eef6130651a81e08e9b3d1834d86a27a3ad14762f9e05dfff62f4",
-    "packages/react/src/model-adapter.ts": "c5b77190388cd86ee579071e3d5159e23137067eb54a879a0b2e524b13cdefa1",
+    "packages/react/src/model-adapter.ts": "895442f3c25e1f1e08c1d3a45abf5425036f50ccb3796fffa193b1a874c907c1",
     "packages/react/src/model.tsx": "b26c686b42828af561d49160d190568541dbf4cef73fb0d8bb427e282313ad37",
     "packages/react/src/move-destination-controls.tsx": "c72fd93fc63ecefa7f732dde93291f04f1f3d075b9bee3e0b1b4d52ed18bd19d",
-    "packages/react/src/node-motion.ts": "5f7efe09d09573ea1c2baa44744627d34fabe60cc6978f287da83e6b02ed52bb",
+    "packages/react/src/node-motion.ts": "0333202064bfb000fae78735c710e52879f934981c03236c7cb0d25e5a2c4c0d",
     "packages/react/src/panel-context.ts": "1eff71c604f23b75320210271e895c864cccf617584380e398bf72132eddb2d7",
-    "packages/react/src/panel-drag.tsx": "f488b2779b0e0dbbc3730db998044b91a1914c179a713d4f91ec3914d786f6b2",
+    "packages/react/src/panel-drag.tsx": "846f11cefaa84a99d72cfff7a97a2d5f84d46f188eff151df00c900edc4917b2",
     "packages/react/src/pointer-interruption.ts": "67c3f53cc2b4d6b62414e540fc352365f406002ef0b3bc1c88efcd2d1c545b39",
+    "packages/react/src/record.ts": "1ac721cf4642419a5a772e8fc87a587c0847fe1b21b61b16d2131dbf13bb5d9e",
     "packages/react/src/resize-preview.ts": "ec6d7eac3d639828b2630592fe5090d9da59f842dae6a88596aad9b8c91d1938",
     "packages/react/src/runtime-context.tsx": "fbaedd4c60373bec05349a6f60e76bfa453409cc7cb6dd638d16b6d1d0d257c5",
     "packages/react/src/styles.css": "9f188b1a7b506887b3291b179a03611100d9eccdb783d01cc7df48c9204decd5",
@@ -211,7 +212,7 @@
     "packages/react/test/client-coordinates.test.ts": "71c0b6798cafc8ffee375e023652ad9dc9a6ef298587910edc2677fd9f5d9e99",
     "packages/react/test/constrained-resize.test.tsx": "9a261e6135f34510627296e9545ae3bbecab5e7c8ca4805d1b6dec0b426df446",
     "packages/react/test/drag-parity.test.ts": "1f0bca650b8647cf7473639a0afa59839bdd60327892e428f30a98642cd67443",
-    "packages/react/test/drop-preview.test.ts": "bdc1de685dce3a9bc5c073cf9fb7f2325de07251a8f71d4b318f09990c22211c",
+    "packages/react/test/drop-preview.test.ts": "cf9beeeb9ee8ee2eb62314860a0293ae68b66e323760a7ed4b914077d0c75ac6",
     "packages/react/test/drop-target.test.ts": "2f28dc5a482cb6cc12fdbafb4e29ca3fba2a424dd1a5e9f822e9d95f4e9fc0a6",
     "packages/react/test/floating-input.test.tsx": "86b232301fe85ab6f00a755197026e310ddc00e9b950fab299db818d6e2c6bfa",
     "packages/react/test/floating-interruption.test.tsx": "5d82e59712d1c91559f0927fbe3059f4cacf3092e58a6eddd59c54604bbdfd24",
@@ -221,6 +222,7 @@
     "packages/react/test/model-hooks.test.tsx": "22cf7def1c3b15f28e3daa393fd6dbc40df716d65da22cd80e3bd65238207d53",
     "packages/react/test/model-surface.test.tsx": "b8e7c81df840378560618b039cfbfc486ae387bc1e364a077b2053e4ca6b5007",
     "packages/react/test/panel-context.test.tsx": "abf4141ff6dec4ee77e1bf6f3e215b141d4ddfa4d8d4340035be3b7d21ac4a63",
+    "packages/react/test/record.test.ts": "25c4c780afc65e5254c1494b815b07b80eae929e14381de8ab1f7b16e41d53ae",
     "packages/react/test/resize-policy.test.tsx": "f5a57b9914dc6e2b74fcb75bdbf83c4ea4dd71394b4b115c1ef6f850b7c42701",
     "packages/react/test/runtime-context.test.tsx": "3c159d45023564205deb47f61101ef3e031c0b7f78bd6d8484e5ab5e143e13ff",
     "packages/react/test/splitter-disabled.test.tsx": "6f8366d747f5b633c021bb551272b568656fa2d38b66fe1e046f1d231f8d7b46",
@@ -237,7 +239,7 @@
     "packages/runtime/test/plans-review.test.ts": "696e589f03fa3265959e0ace4f90cf93a956880a7b76855d0b78d8646dc982fe",
     "pnpm-lock.yaml": "7aa4712b20fb23098717b3cbed834201796aba67d6d513804cb6c0ec1f9d8ddf",
     "scripts/performance-smoke.mts": "348690a845a68d88f4eaf14fef0b59cb644b36a70e31b82e69bba2e62569afe2",
-    "scripts/record-preview-evidence.mts": "2a36ad41ca77cc68936fcb318264000a53c386fd6cb1659ddd4920c869d94d55",
+    "scripts/record-preview-evidence.mts": "9efa688a05724beb7c1af298ae4bc18e74b5e2f966b06ba569df2e6aa402f5c0",
     "site-e2e/developer-docs.spec.ts": "55230a7d0cc509d700254697cec3d4a74ec3b04cedec0a06987be7fc2354e153",
     "vitest.config.ts": "6f743b2639e8e091bdc454a4aaa6336a538b889e70af8814ee7d1f27c7a8769e"
   },

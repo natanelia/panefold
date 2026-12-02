@@ -3,7 +3,12 @@ import type { ResolvedLayout } from "@panefold/geometry";
 
 import {
   createPanelDropCandidates,
+  createPanelDropRequest,
   hitTestPanelDropCandidates,
+  panelsForGroup,
+  planPanelDrop,
+  subtreeContainsNode,
+  surfaceLayoutBoundsForNode,
   type DeferredPanelDropCandidate,
 } from "../src/panel-drop";
 import type {
@@ -67,6 +72,92 @@ const layout: ResolvedLayout = {
 };
 
 describe("panel drop geometry", () => {
+  it("ignores inherited panels, nodes, and root geometry", () => {
+    const missingPanelGroup = {
+      id: "left",
+      panelIds: ["constructor"],
+      selectedPanelId: "constructor",
+    };
+    const missingPanel: WorkspaceProjection = {
+      ...projection,
+      groups: { ...projection.groups, left: missingPanelGroup },
+      panels: {},
+    };
+    expect(
+      createPanelDropRequest(missingPanel, "constructor", "right", "right-node", {
+        kind: "center",
+        ratio: 1,
+      }),
+    ).toBeUndefined();
+    expect(panelsForGroup(missingPanel, missingPanelGroup)).toEqual([]);
+
+    const missingRootLayout: ResolvedLayout = {
+      ...layout,
+      rootNodeId: "constructor",
+      nodeRects: {},
+    };
+    expect(
+      createPanelDropCandidates(
+        projection,
+        missingRootLayout,
+        "alpha",
+        "ltr",
+        0.25,
+        0.5,
+        6,
+        undefined,
+        exactFixturePlanner,
+      ),
+    ).toEqual([]);
+    const request = createPanelDropRequest(projection, "alpha", "right", "right-node", {
+      kind: "center",
+      ratio: 1,
+    });
+    expect(
+      request === undefined
+        ? undefined
+        : planPanelDrop(exactFixturePlanner, request, targetRect, missingRootLayout, 6),
+    ).toBeUndefined();
+    expect(subtreeContainsNode({ ...projection, nodes: {} }, "constructor", "missing")).toBe(false);
+    expect(surfaceLayoutBoundsForNode(projection, missingRootLayout, "missing")).toBeUndefined();
+  });
+
+  it("rejects inherited target groups in direct requests and candidate planning", () => {
+    expect(
+      createPanelDropRequest(projection, "alpha", "constructor", "right-node", {
+        kind: "center",
+        ratio: 1,
+      }),
+    ).toBeUndefined();
+
+    const missingTarget: WorkspaceProjection = {
+      ...projection,
+      nodes: {
+        ...projection.nodes,
+        "right-node": { kind: "group", id: "right-node", groupId: "constructor" },
+      },
+    };
+    const missingTargetLayout: ResolvedLayout = {
+      ...layout,
+      groupRects: { ...layout.groupRects, constructor: targetRect },
+    };
+
+    const candidates = createPanelDropCandidates(
+      missingTarget,
+      missingTargetLayout,
+      "alpha",
+      "ltr",
+      0.25,
+      0.5,
+      6,
+      undefined,
+      exactFixturePlanner,
+    );
+    expect(
+      candidates.every((candidate) => candidate.request.targetGroup.id !== "constructor"),
+    ).toBe(true);
+  });
+
   it("uses a compact center hit zone but previews the complete destination group", () => {
     const candidates = createPanelDropCandidates(
       projection,

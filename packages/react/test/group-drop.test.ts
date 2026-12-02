@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ResolvedLayout } from "@panefold/geometry";
 
-import { createGroupDropCandidates, hitTestGroupDropCandidates } from "../src/group-drop";
+import {
+  createGroupDropCandidates,
+  createGroupDropRequest,
+  hitTestGroupDropCandidates,
+} from "../src/group-drop";
 import type {
   WorkspaceGroupDropPlanContext,
   WorkspaceGroupDropRequest,
@@ -67,6 +71,91 @@ const layout: ResolvedLayout = {
 };
 
 describe("group drop geometry", () => {
+  it("rejects inherited root geometry before planning group drops", () => {
+    const missingRootLayout: ResolvedLayout = {
+      ...layout,
+      rootNodeId: "constructor",
+      nodeRects: {},
+    };
+    expect(
+      createGroupDropCandidates(
+        projection,
+        missingRootLayout,
+        "left",
+        "ltr",
+        0.3,
+        0.5,
+        6,
+        undefined,
+        (_request, context) => ({ command: "group-drop", previewRect: context.targetRect }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects inherited source and target groups in requests and candidate planning", () => {
+    const missingSource: WorkspaceProjection = {
+      ...projection,
+      nodes: {
+        ...projection.nodes,
+        "constructor-node": {
+          kind: "group",
+          id: "constructor-node",
+          groupId: "constructor",
+        },
+      },
+    };
+
+    expect(
+      createGroupDropRequest(missingSource, "constructor", "right", "right-node", {
+        kind: "swap",
+      }),
+    ).toBeUndefined();
+    expect(
+      createGroupDropCandidates(
+        missingSource,
+        layout,
+        "constructor",
+        "ltr",
+        0.3,
+        0.5,
+        6,
+        undefined,
+        (_request, context) => ({ command: "group-drop", previewRect: context.targetRect }),
+      ),
+    ).toEqual([]);
+
+    const missingTarget: WorkspaceProjection = {
+      ...projection,
+      nodes: {
+        ...projection.nodes,
+        "right-node": { kind: "group", id: "right-node", groupId: "constructor" },
+      },
+    };
+    const missingTargetLayout: ResolvedLayout = {
+      ...layout,
+      groupRects: { ...layout.groupRects, constructor: rightRect },
+    };
+
+    expect(
+      createGroupDropRequest(projection, "left", "constructor", "right-node", {
+        kind: "swap",
+      }),
+    ).toBeUndefined();
+    expect(
+      createGroupDropCandidates(
+        missingTarget,
+        missingTargetLayout,
+        "left",
+        "ltr",
+        0.3,
+        0.5,
+        6,
+        undefined,
+        (_request, context) => ({ command: "group-drop", previewRect: context.targetRect }),
+      ),
+    ).toEqual([]);
+  });
+
   it("offers a planned center merge only when explicitly configured", () => {
     const candidates = createGroupDropCandidates(
       projection,

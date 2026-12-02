@@ -98,6 +98,49 @@ describe("solveLayout", () => {
     expect(result.diagnostics).toEqual([]);
   });
 
+  it.each(["__proto__", "constructor", "toString"])(
+    "retains own group geometry for prototype-sensitive ID %s",
+    (id) => {
+      const snapshot = createWorkspaceSnapshot({
+        panels: [panel("panel")],
+        groups: [group(id, ["panel"])],
+        nodes: [groupNode("root", id)],
+      });
+      const bounds = {
+        inlineStart: 10,
+        blockStart: 20,
+        inlineSize: 800,
+        blockSize: 600,
+      };
+
+      const result = solveLayout(snapshot, nodeId("root"), bounds);
+
+      expect(Object.getPrototypeOf(result.groupRects)).toBe(Object.prototype);
+      expect(Object.hasOwn(result.groupRects, id)).toBe(true);
+      expect(result.groupRects[id]).toEqual(bounds);
+    },
+  );
+
+  it("retains own node geometry for a __proto__ node ID", () => {
+    const snapshot = createWorkspaceSnapshot({
+      panels: [panel("panel")],
+      groups: [group("group", ["panel"])],
+      nodes: [groupNode("__proto__", "group")],
+    });
+    const bounds = {
+      inlineStart: 10,
+      blockStart: 20,
+      inlineSize: 800,
+      blockSize: 600,
+    };
+
+    const result = solveLayout(snapshot, nodeId("__proto__"), bounds);
+
+    expect(Object.getPrototypeOf(result.nodeRects)).toBe(Object.prototype);
+    expect(Object.hasOwn(result.nodeRects, "__proto__")).toBe(true);
+    expect(result.nodeRects["__proto__"]).toEqual(bounds);
+  });
+
   it.each(["inline", "block"] as const)(
     "replays a %s model resize with the exact preview geometry after canonicalization",
     (axis) => {

@@ -61,7 +61,7 @@ export function measureDropGroups(
   layout: ResolvedLayout,
   direction: WorkspaceDirection,
 ): Readonly<Record<string, MeasuredDropGroup>> {
-  const groups: Record<string, MeasuredDropGroup> = {};
+  const groups = Object.create(null) as Record<string, MeasuredDropGroup>;
   if (root === null || rootRect.width <= 0 || rootRect.height <= 0) return groups;
   const strips = Array.from(root.querySelectorAll<HTMLElement>("[role=tablist]"));
   let stripsByLabel: Map<string, HTMLElement[]> | undefined;
@@ -69,7 +69,10 @@ export function measureDropGroups(
   for (const group of root.querySelectorAll<HTMLElement>("[data-workspace-group]")) {
     if (group.closest(".pf-workspace") !== root) continue;
     const groupId = group.dataset.workspaceGroup;
-    const groupRect = groupId === undefined ? undefined : layout.groupRects[groupId];
+    const groupRect =
+      groupId === undefined || !Object.hasOwn(layout.groupRects, groupId)
+        ? undefined
+        : layout.groupRects[groupId];
     const slot = group.querySelector<HTMLElement>("[data-workspace-panel-slot]");
     if (groupId === undefined || groupRect === undefined || slot === null) continue;
     const measured = slot.getBoundingClientRect();

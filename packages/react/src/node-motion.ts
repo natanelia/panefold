@@ -2,6 +2,7 @@ import type { LogicalRect, ResolvedLayout } from "@panefold/geometry";
 import type { Rect } from "@panefold/model";
 
 import type { WorkspaceDirection, WorkspaceProjection } from "./types";
+import { getOwnRecordValue } from "./record";
 
 interface FloatingNodeMotionContext {
   readonly surfaceId: string;
@@ -37,7 +38,7 @@ export function createWorkspaceNodeMotionSnapshot(
       if (nodeId === undefined || visited.has(nodeId)) continue;
       visited.add(nodeId);
       floatingContextByNodeId.set(nodeId, context);
-      const node = projection.nodes[nodeId];
+      const node = getOwnRecordValue(projection.nodes, nodeId);
       if (node?.kind === "split") pending.push(...node.childIds);
     }
   }
@@ -51,8 +52,8 @@ export function resolveWorkspaceNodeMotionTransition(
   workspaceBounds: LogicalRect,
   direction: WorkspaceDirection,
 ): WorkspaceNodeMotionTransition | undefined {
-  const beforeRect = previous.layout.nodeRects[nodeId];
-  const afterRect = current.layout.nodeRects[nodeId];
+  const beforeRect = getOwnRecordValue(previous.layout.nodeRects, nodeId);
+  const afterRect = getOwnRecordValue(current.layout.nodeRects, nodeId);
   if (beforeRect === undefined || afterRect === undefined) return undefined;
 
   const previousContext = previous.floatingContextByNodeId.get(nodeId);
@@ -65,8 +66,8 @@ export function resolveWorkspaceNodeMotionTransition(
     currentContext !== undefined &&
     previousContext.surfaceId === currentContext.surfaceId
   ) {
-    const beforeRoot = previous.layout.nodeRects[previousContext.rootNodeId];
-    const afterRoot = current.layout.nodeRects[currentContext.rootNodeId];
+    const beforeRoot = getOwnRecordValue(previous.layout.nodeRects, previousContext.rootNodeId);
+    const afterRoot = getOwnRecordValue(current.layout.nodeRects, currentContext.rootNodeId);
     if (beforeRoot !== undefined && afterRoot !== undefined) {
       before = localPhysicalRect(beforeRect, beforeRoot, direction);
       after = localPhysicalRect(afterRect, afterRoot, direction);

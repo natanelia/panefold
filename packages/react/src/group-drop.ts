@@ -17,6 +17,7 @@ import {
   surfaceLayoutBoundsForNode,
 } from "./panel-drop";
 import type { WorkspacePhysicalEdge } from "./messages";
+import { getOwnRecordValue } from "./record";
 import {
   createEditorDropArea,
   hitTestEditorDropArea,
@@ -73,9 +74,9 @@ export function createGroupDropRequest(
   targetNodeId: string,
   target: WorkspaceGroupDropRequest["target"],
 ): WorkspaceGroupDropRequest | undefined {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = getOwnRecordValue(projection.groups, sourceGroupId);
   const sourceNodeId = nodeForGroup(projection, sourceGroupId);
-  const targetGroup = projection.groups[targetGroupId];
+  const targetGroup = getOwnRecordValue(projection.groups, targetGroupId);
   if (
     sourceGroup === undefined ||
     sourceNodeId === undefined ||
@@ -112,23 +113,23 @@ export function createGroupDropCandidates<TCommand = unknown>(
   measuredGroups: Readonly<Record<string, MeasuredDropGroup>> = {},
   behavior?: WorkspaceDropBehavior,
 ): readonly GroupDropCandidate<TCommand>[] {
-  const sourceGroup = projection.groups[sourceGroupId];
+  const sourceGroup = getOwnRecordValue(projection.groups, sourceGroupId);
   if (sourceGroup === undefined || sourceGroup.panelIds.length === 0) return [];
-  const fallbackBounds = layout.nodeRects[layout.rootNodeId];
+  const fallbackBounds = getOwnRecordValue(layout.nodeRects, layout.rootNodeId);
   if (fallbackBounds === undefined) return [];
   const candidates: GroupDropCandidate<TCommand>[] = [];
 
   for (const node of Object.values(projection.nodes)) {
     if (node.kind !== "group" || node.groupId === sourceGroup.id) continue;
-    const targetGroup = projection.groups[node.groupId];
-    const targetRect = layout.groupRects[node.groupId];
+    const targetGroup = getOwnRecordValue(projection.groups, node.groupId);
+    const targetRect = getOwnRecordValue(layout.groupRects, node.groupId);
     if (targetGroup === undefined || targetRect === undefined) continue;
     const bounds = surfaceLayoutBoundsForNode(projection, layout, node.id) ?? fallbackBounds;
     const surfacePriority = groupDropSurfacePriority(projection, node.id);
     const acquisitionRect = emptyGroupAcquisitionRect(targetGroup, targetRect, bounds);
     const dropArea = createEditorDropArea(
       targetRect,
-      measuredGroups[targetGroup.id],
+      getOwnRecordValue(measuredGroups, targetGroup.id),
       edgeRatio,
       true,
       behavior,
