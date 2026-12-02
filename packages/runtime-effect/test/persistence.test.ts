@@ -155,18 +155,23 @@ describe("Effect journal and IndexedDB adapter", () => {
 });
 
 describe("IndexedDB connection lifecycle", () => {
-  it("waits for a blocked upgrade until the other connection closes", async () => {
+  it("retries a blocked upgrade and closes its late connection", async () => {
     const indexedDB = new IDBFactory();
     const databaseName = "panefold-blocked-upgrade";
     const blocker = await openDatabase(indexedDB, databaseName, 1);
-    let unblock: (() => void) | undefined;
+    let resolveBlocked!: () => void;
+    let resolveLateSuccess!: () => void;
     const blocked = new Promise<void>((resolve) => {
-      unblock = resolve;
+      resolveBlocked = resolve;
+    });
+    const lateSuccess = new Promise<void>((resolve) => {
+      resolveLateSuccess = resolve;
     });
     const observingFactory = {
       open(name: string, version?: number) {
         const request = indexedDB.open(name, version);
-        request.addEventListener("blocked", () => unblock?.(), { once: true });
+        request.addEventListener("blocked", resolveBlocked, { once: true });
+        request.addEventListener("success", resolveLateSuccess, { once: true });
         return request;
       },
     } as IDBFactory;
@@ -178,10 +183,20 @@ describe("IndexedDB connection lifecycle", () => {
 
     const read = port.read("workspace");
     await blocked;
-    blocker.close();
+    await expect(read).rejects.toThrow("IndexedDB upgrade is blocked");
 
-    await expect(read).resolves.toBeUndefined();
+    blocker.close();
+    await lateSuccess;
+    await expect(port.read("workspace")).resolves.toBeUndefined();
     await port.close();
+
+    const upgraded = new IndexedDbWorkspaceJournalPort({
+      indexedDB,
+      databaseName,
+      version: 3,
+    });
+    await expect(upgraded.read("workspace")).resolves.toBeUndefined();
+    await upgraded.close();
   });
 
   it("closes an old connection when another context upgrades the database", async () => {
