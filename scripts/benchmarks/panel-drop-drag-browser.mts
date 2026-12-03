@@ -141,9 +141,10 @@ async function performDrag(
     await targetGroup.waitFor({ state: "visible" });
 
     const sourceRect = await sourceTab.boundingBox();
+    const sourcePanelKey = await sourceTab.getAttribute("data-workspace-panel-tab");
     const targetRect = await targetGroup.boundingBox();
-    if (sourceRect === null || targetRect === null) {
-      throw new Error("The Code workbench drag fixture is missing its source tab or target group");
+    if (sourceRect === null || sourcePanelKey === null || targetRect === null) {
+      throw new Error("The Code workbench drag fixture is missing its source tab identity or target group");
     }
     const initialGroupCount = await page.locator("[data-workspace-group]").count();
 
@@ -331,15 +332,16 @@ async function performDrag(
 
     await page.mouse.up();
     await page.waitForFunction(
-      (groupCount) => {
+      ({ groupCount, panelKey }) => {
         const groups = document.querySelectorAll("[data-workspace-group]");
-        const tab = document.querySelector('[data-workspace-panel-tab="workspace.ts"]');
+        const tab = Array.from(document.querySelectorAll<HTMLElement>("[data-workspace-panel-tab]"))
+          .find((candidate) => candidate.dataset.workspacePanelTab === panelKey);
         const group = tab?.closest<HTMLElement>("[data-workspace-group]");
         return (
           groups.length > groupCount && group?.getAttribute("data-workspace-group") !== "primary"
         );
       },
-      initialGroupCount,
+      { groupCount: initialGroupCount, panelKey: sourcePanelKey },
       { timeout: 5_000 },
     );
 
