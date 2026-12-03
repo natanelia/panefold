@@ -46,8 +46,7 @@ export function summarizePairedRounds(
       baselineMedianMs === 0
         ? null
         : ((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100;
-    const rawSpeedup =
-      candidateMedianMs === 0 ? null : baselineMedianMs / candidateMedianMs;
+    const rawSpeedup = candidateMedianMs === 0 ? null : baselineMedianMs / candidateMedianMs;
 
     return {
       round,
