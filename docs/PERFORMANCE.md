@@ -389,7 +389,6 @@ node scripts/update-performance-report.mts --check
 
 The direct table-order and lookup-map-to-cursor experiments were not merged. Their complete-workload gains were not repeatable. The invalidation and header-index changes retain their small-workload controls; a large-layout gain is not a claim that every call is faster.
 
-
 <!-- Maintained performance evidence appendices -->
 
 ## React workbench interaction results merged 2026-12-02
@@ -406,24 +405,24 @@ Chromium 151 at 1280×720 with 4× CPU throttling. Tab switching used six warmup
 
 ### Code workbench tab switching
 
-| Metric (p50) | Baseline | Candidate | Paired change |
-| --- | ---: | ---: | ---: |
-| Pointer-down handler | 35.05 ms | 3.20 ms | −90.88% |
-| Pointer-down → first RAF | 79.45 ms | 46.00 ms | −41.94% |
-| Pointer-down → second RAF | 87.30 ms | 53.25 ms | −38.84% |
-| Click → first RAF | 37.25 ms | 37.10 ms | +0.13% (effectively neutral) |
-| Click → second RAF | 44.70 ms | 44.20 ms | −0.56% |
+| Metric (p50)              | Baseline | Candidate |                Paired change |
+| ------------------------- | -------: | --------: | ---------------------------: |
+| Pointer-down handler      | 35.05 ms |   3.20 ms |                      −90.88% |
+| Pointer-down → first RAF  | 79.45 ms |  46.00 ms |                      −41.94% |
+| Pointer-down → second RAF | 87.30 ms |  53.25 ms |                      −38.84% |
+| Click → first RAF         | 37.25 ms |  37.10 ms | +0.13% (effectively neutral) |
+| Click → second RAF        | 44.70 ms |  44.20 ms |                       −0.56% |
 
 ### Real drag interactions
 
-| Metric (p50) | Baseline | Candidate | Paired change |
-| --- | ---: | ---: | ---: |
-| Edge drag: pointer-down handler | 96.7 ms | 25.1 ms | −73.63% |
-| Edge drag: pointer-down → first drag frame | 145.9 ms | 119.5 ms | −8.43% |
-| Edge drag: target move → first preview | 4.9 ms | 4.8 ms | 0% |
-| Tab insertion: pointer-down handler | 96.9 ms | 24.5 ms | −74.64% |
-| Tab insertion: pointer-down → first drag frame | 146.6 ms | 118.8 ms | −17.96% |
-| Tab insertion: target move → first indicator | 5.2 ms | 6.9 ms | +1.7 ms; paired +37.5% |
+| Metric (p50)                                   | Baseline | Candidate |          Paired change |
+| ---------------------------------------------- | -------: | --------: | ---------------------: |
+| Edge drag: pointer-down handler                |  96.7 ms |   25.1 ms |                −73.63% |
+| Edge drag: pointer-down → first drag frame     | 145.9 ms |  119.5 ms |                 −8.43% |
+| Edge drag: target move → first preview         |   4.9 ms |    4.8 ms |                     0% |
+| Tab insertion: pointer-down handler            |  96.9 ms |   24.5 ms |                −74.64% |
+| Tab insertion: pointer-down → first drag frame | 146.6 ms |  118.8 ms |                −17.96% |
+| Tab insertion: target move → first indicator   |   5.2 ms |    6.9 ms | +1.7 ms; paired +37.5% |
 
 The first insertion hit costs about 1.7 ms more at p50 (2.8 ms at p95, where candidate p95 is 9.04 ms) under this throttled workload. Total pointer-down-to-indicator improves about 31 ms. This is a deliberate trade: less work on ordinary pointer-down, with a small deferred cost when an insertion target is first entered. The Starter fixture showed a small 0.6–1.1 ms click-frame increase; the larger Code workbench was effectively neutral for click-to-frame.
 
