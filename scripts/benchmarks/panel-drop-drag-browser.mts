@@ -149,9 +149,9 @@ async function performDrag(
         "The Code workbench drag fixture is missing its source tab identity or target group",
       );
     }
-    const initialGroupIds = await page.locator("[data-workspace-group]").evaluateAll((groups) =>
-      groups.map((group) => group.getAttribute("data-workspace-group")),
-    );
+    const initialGroupIds = await page
+      .locator("[data-workspace-group]")
+      .evaluateAll((groups) => groups.map((group) => group.getAttribute("data-workspace-group")));
 
     if (collect) {
       await page.evaluate(() => {
