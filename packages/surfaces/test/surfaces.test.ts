@@ -29,6 +29,7 @@ const sourceSurfaceId = surfaceId("surface:main");
 const destinationSurfaceId = surfaceId("surface:external");
 const recoverySurfaceId = surfaceId("surface:recovery");
 const mapPanelId = panelId("panel:map");
+const secondDestinationSurfaceId = surfaceId("surface:external-two");
 
 const externalCapabilities: SurfaceCapabilities = Object.freeze({
   nestedLayout: true,
@@ -180,6 +181,114 @@ describe("surface capabilities and geometry", () => {
         { x: 0, y: 0, width: 800, height: 600, safeInsetLeft: -1 },
       ),
     ).toThrow("non-negative");
+  });
+});
+
+describe("surface ownership registry", () => {
+  const createToken = (overrides: Partial<OwnershipToken> = {}): OwnershipToken =>
+    Object.freeze({
+      token: "transfer:ownership",
+      panelId: mapPanelId,
+      sourceSurfaceId,
+      destinationSurfaceId,
+      coordinatorEpoch: 3,
+      sessionNonce: "session:test",
+      baseRevision: revision(7),
+      ...overrides,
+    });
+
+  it("binds every transition to the full immutable ownership token", () => {
+    const token = createToken();
+    const mismatches = [
+      createToken({ token: "transfer:other" }),
+      createToken({ panelId: panelId("panel:other") }),
+      createToken({ sourceSurfaceId: recoverySurfaceId }),
+      createToken({ destinationSurfaceId: secondDestinationSurfaceId }),
+      createToken({ coordinatorEpoch: 4 }),
+      createToken({ sessionNonce: "session:other" }),
+      createToken({ baseRevision: revision(8) }),
+    ];
+
+    for (const mismatch of mismatches) {
+      const ownership = new SurfaceOwnershipRegistry();
+      ownership.register(mapPanelId, sourceSurfaceId, 3);
+      expect(ownership.begin(token)).toBe(true);
+
+      expect(ownership.commit(mismatch)).toBe(false);
+      expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+        surfaceId: sourceSurfaceId,
+        state: "transferring",
+        coordinatorEpoch: 3,
+      });
+
+      expect(ownership.commit(token)).toBe(true);
+      expect(ownership.ready(mismatch)).toBe(false);
+      expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+        surfaceId: destinationSurfaceId,
+        state: "destination-pending-ready",
+        coordinatorEpoch: 3,
+      });
+
+      expect(ownership.ready(token)).toBe(true);
+      expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+        surfaceId: destinationSurfaceId,
+        state: "owned",
+        coordinatorEpoch: 3,
+      });
+    }
+  });
+
+  it("snapshots mutable token input before beginning a transfer", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const original = createToken();
+    const mutableToken = { ...original };
+    ownership.register(mapPanelId, sourceSurfaceId, 3);
+    expect(ownership.begin(mutableToken)).toBe(true);
+
+    mutableToken.destinationSurfaceId = secondDestinationSurfaceId;
+    expect(ownership.commit(mutableToken)).toBe(false);
+    expect(ownership.commit(original)).toBe(true);
+    expect(ownership.ready(original)).toBe(true);
+  });
+
+  it("does not let a mismatched token roll back an active transfer", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const token = createToken();
+    ownership.register(mapPanelId, sourceSurfaceId, 3);
+    expect(ownership.begin(token)).toBe(true);
+
+    expect(ownership.rollback(createToken({ sessionNonce: "session:other" }))).toBeUndefined();
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: sourceSurfaceId,
+      state: "transferring",
+    });
+    expect(ownership.rollback(token)).toBe(sourceSurfaceId);
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: sourceSurfaceId,
+      state: "owned",
+    });
+  });
+
+  it("releases the active token when recovering a lost surface", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const token = createToken();
+    ownership.register(mapPanelId, sourceSurfaceId, 3);
+    expect(ownership.begin(token)).toBe(true);
+
+    expect(ownership.recoverSurface(sourceSurfaceId, recoverySurfaceId, 4)).toEqual([mapPanelId]);
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: recoverySurfaceId,
+      state: "owned",
+      coordinatorEpoch: 4,
+    });
+
+    const recoveryToken = createToken({
+      token: "transfer:recovery",
+      sourceSurfaceId: recoverySurfaceId,
+      destinationSurfaceId: secondDestinationSurfaceId,
+      coordinatorEpoch: 4,
+    });
+    expect(ownership.begin(recoveryToken)).toBe(true);
   });
 });
 
@@ -1042,6 +1151,48 @@ describe("prepared external surface transfer", () => {
         .snapshot()
         .every((owner) => owner.surfaceId === recoverySurfaceId && owner.coordinatorEpoch === 5),
     ).toBe(true);
+  });
+
+  it("rejects stale recovery epochs before moving any owners", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const notesPanelId = panelId("panel:notes");
+    ownership.register(mapPanelId, destinationSurfaceId, 5);
+    ownership.register(notesPanelId, destinationSurfaceId, 3);
+
+    expect(() => ownership.recoverSurface(destinationSurfaceId, recoverySurfaceId, 4)).toThrow(
+      "stale coordinator epoch",
+    );
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 5,
+      state: "owned",
+    });
+    expect(ownership.ownerOf(notesPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 3,
+      state: "owned",
+    });
+  });
+
+  it("requires a newer recovery epoch than every affected owner", () => {
+    const ownership = new SurfaceOwnershipRegistry();
+    const notesPanelId = panelId("panel:notes");
+    ownership.register(mapPanelId, destinationSurfaceId, 5);
+    ownership.register(notesPanelId, destinationSurfaceId, 3);
+
+    expect(() => ownership.recoverSurface(destinationSurfaceId, recoverySurfaceId, 5)).toThrow(
+      "stale coordinator epoch",
+    );
+    expect(ownership.ownerOf(mapPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 5,
+      state: "owned",
+    });
+    expect(ownership.ownerOf(notesPanelId)).toMatchObject({
+      surfaceId: destinationSurfaceId,
+      coordinatorEpoch: 3,
+      state: "owned",
+    });
   });
 
   it("preserves exclusive ownership under reordered and duplicated transfer messages", () => {
