@@ -388,3 +388,45 @@ node scripts/update-performance-report.mts --check
 ## Audit decisions retained
 
 The direct table-order and lookup-map-to-cursor experiments were not merged. Their complete-workload gains were not repeatable. The invalidation and header-index changes retain their small-workload controls; a large-layout gain is not a claim that every call is faster.
+
+
+## React workbench interaction results merged 2026-12-02
+
+The original audit above covers the 2026-09-28 merged-code run. The following later result is a separate paired browser experiment for the deferred React model drop planner; it does not replace or retroactively update the September measurements.
+
+Implementation: [PR #82](https://github.com/natanelia/panefold/pull/82), merged as `6204c6dbbdf324247dc5bec710f631d91091278f`. Exact measured implementation: `0fc0a03a23c67633466f2925052630ce1609eaab`; paired baseline: `ed961677ee50a82a11b32c0bf939cc5d477e40f3`.
+
+[Paired browser workflow](https://github.com/natanelia/panefold/actions/runs/46953585282) · [raw artifact](https://github.com/natanelia/panefold/actions/runs/46953585282/artifacts/15644758250) · SHA-256: `d1cde6a4307a2988a95897cfdfef69382e9065c42088e3a9be0dc27addfd9d2d`.
+
+### Workload and controls
+
+Chromium 151 at 1280×720 with 4× CPU throttling. Tab switching used six warmups and 30 measured switches per fixture across five alternating paired rounds. Edge and insertion drags used one warmup and five measured drags per variant per round (25 samples per variant). The experiment exercised the real Code and Starter workbenches. It retained browser timing samples and raw artifacts. Animation-frame values below are frame-opportunity proxies, not physical input-to-photon latency.
+
+### Code workbench tab switching
+
+| Metric (p50) | Baseline | Candidate | Paired change |
+| --- | ---: | ---: | ---: |
+| Pointer-down handler | 35.05 ms | 3.20 ms | −90.88% |
+| Pointer-down → first RAF | 79.45 ms | 46.00 ms | −41.94% |
+| Pointer-down → second RAF | 87.30 ms | 53.25 ms | −38.84% |
+| Click → first RAF | 37.25 ms | 37.10 ms | +0.13% (effectively neutral) |
+| Click → second RAF | 44.70 ms | 44.20 ms | −0.56% |
+
+### Real drag interactions
+
+| Metric (p50) | Baseline | Candidate | Paired change |
+| --- | ---: | ---: | ---: |
+| Edge drag: pointer-down handler | 96.7 ms | 25.1 ms | −73.63% |
+| Edge drag: pointer-down → first drag frame | 145.9 ms | 119.5 ms | −8.43% |
+| Edge drag: target move → first preview | 4.9 ms | 4.8 ms | 0% |
+| Tab insertion: pointer-down handler | 96.9 ms | 24.5 ms | −74.64% |
+| Tab insertion: pointer-down → first drag frame | 146.6 ms | 118.8 ms | −17.96% |
+| Tab insertion: target move → first indicator | 5.2 ms | 6.9 ms | +1.7 ms; paired +37.5% |
+
+The first insertion hit costs about 1.7 ms more at p50 (2.8 ms at p95, where candidate p95 is 9.04 ms) under this throttled workload. Total pointer-down-to-indicator improves about 31 ms. This is a deliberate trade: less work on ordinary pointer-down, with a small deferred cost when an insertion target is first entered. The Starter fixture showed a small 0.6–1.1 ms click-frame increase; the larger Code workbench was effectively neutral for click-to-frame.
+
+### Scope and interpretation
+
+The opt-in model binding captures the immutable snapshot and tab-strip geometry at pointer-down, prepares center/edge plans when a drag activates, and calculates tab-insertion plans only when the pointer first enters a tab strip. Exact accepted and rejected slot results are cached for the gesture. Custom planners and solvers retain eager behavior unless explicitly opted in; public behavior remains eager by default.
+
+These measurements support the interaction improvement in the tested workbench workload. They do not establish physical display latency, broad device coverage, startup improvement, memory-retention improvement, or universal benefit for every adapter and layout. The raw artifact and PR contain the complete controls and reproduction context.
