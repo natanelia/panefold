@@ -57,12 +57,16 @@ await test("rejects summaries that do not agree with the raw batches", () => {
 
 await test("preserves maintained evidence appendices when regenerating the report", () => {
   const generated = "# Generated report\n";
-  const existing = "# Old report\n\n<!-- Maintained performance evidence appendices -->\n\n## React interaction evidence\n";
+  const existing =
+    "# Old report\n\n<!-- Maintained performance evidence appendices -->\n\n## React interaction evidence\n";
   assert.equal(
     preserveAppendices(generated, existing),
     `# Generated report\n\n<!-- Maintained performance evidence appendices -->\n\n## React interaction evidence\n`,
   );
 });
 await test("does not preserve text without the appendix marker", () => {
-  assert.equal(preserveAppendices("# Generated report\n", "# Old report\n"), "# Generated report\n");
+  assert.equal(
+    preserveAppendices("# Generated report\n", "# Old report\n"),
+    "# Generated report\n",
+  );
 });
