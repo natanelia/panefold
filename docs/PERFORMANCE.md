@@ -390,6 +390,8 @@ node scripts/update-performance-report.mts --check
 The direct table-order and lookup-map-to-cursor experiments were not merged. Their complete-workload gains were not repeatable. The invalidation and header-index changes retain their small-workload controls; a large-layout gain is not a claim that every call is faster.
 
 
+<!-- Maintained performance evidence appendices -->
+
 ## React workbench interaction results merged 2026-12-02
 
 The original audit above covers the 2026-09-28 merged-code run. The following later result is a separate paired browser experiment for the deferred React model drop planner; it does not replace or retroactively update the September measurements.
