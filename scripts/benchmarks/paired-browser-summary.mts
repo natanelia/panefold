@@ -40,8 +40,8 @@ export function summarizePairedRounds(
       throw new Error("Invalid paired samples for round " + round);
     }
 
-    const baselineMedianMs = median(baseline);
-    const candidateMedianMs = median(candidate);
+    const baselineMedianMs = medianRaw(baseline);
+    const candidateMedianMs = medianRaw(candidate);
     return {
       round,
       baselineMedianMs: roundTo(baselineMedianMs),
@@ -69,11 +69,15 @@ export function summarizePairedRounds(
 }
 
 function median(values: readonly number[]): number {
+  return roundTo(medianRaw(values));
+}
+
+function medianRaw(values: readonly number[]): number {
   const sorted = [...values].sort((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   const lower = sorted[middle - (sorted.length % 2 === 0 ? 1 : 0)] ?? 0;
   const upper = sorted[middle] ?? lower;
-  return roundTo((lower + upper) / 2);
+  return (lower + upper) / 2;
 }
 
 function roundTo(value: number): number {
