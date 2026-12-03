@@ -380,7 +380,11 @@ const appendixMarker = "<!-- Maintained performance evidence appendices -->";
 export function preserveAppendices(generated: string, existing: string) {
   const markerIndex = existing.indexOf(appendixMarker);
   if (markerIndex < 0) return generated;
-  assert.equal(existing.indexOf(appendixMarker, markerIndex + appendixMarker.length), -1, "Duplicate appendix marker");
+  assert.equal(
+    existing.indexOf(appendixMarker, markerIndex + appendixMarker.length),
+    -1,
+    "Duplicate appendix marker",
+  );
   return `${generated.trimEnd()}\n\n${existing.slice(markerIndex).trim()}\n`;
 }
 const normalizeMarkdown = (text: string) => text.replace(/^\|[-:| ]+\|$/gm, "").replace(/\s+/g, "");
