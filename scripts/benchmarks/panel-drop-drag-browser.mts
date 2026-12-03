@@ -15,7 +15,6 @@ const metrics = [
   "pointerDownHandlerMs",
   "pointerDownToFirstDragFrameMs",
   "pointerMoveToPreviewMs",
-  "pointerDownToPreviewMs",
 ] as const;
 type Metric = (typeof metrics)[number];
 type Variant = "baseline" | "candidate";
@@ -32,7 +31,6 @@ interface Timings {
   readonly pointerDownHandlerMs: number;
   readonly pointerDownToFirstDragFrameMs: number;
   readonly pointerMoveToPreviewMs: number;
-  readonly pointerDownToPreviewMs: number;
 }
 
 interface Run {
@@ -71,7 +69,6 @@ try {
           pointerDownHandlerMs: result.timings.pointerDownHandlerMs,
           pointerDownToFirstDragFrameMs: result.timings.pointerDownToFirstDragFrameMs,
           pointerMoveToPreviewMs: result.timings.pointerMoveToPreviewMs,
-          pointerDownToPreviewMs: result.timings.pointerDownToPreviewMs,
         });
       }
     }
@@ -94,8 +91,7 @@ try {
         pointerDownToFirstDragFrameMs:
           "pointerdown capture to the first animation frame after drag activation and any plan preparation",
         pointerMoveToPreviewMs:
-          "first pointermove over the target to the first edge preview mutation",
-        pointerDownToPreviewMs: "pointerdown capture to the first edge preview mutation",
+          "first trusted pointermove over the target to the first edge preview mutation; excludes Playwright time before that event",
       },
       pairedRounds,
       order: "baseline/candidate, candidate/baseline, alternating",
@@ -252,11 +248,6 @@ async function performDrag(
             "pf-drag-target-move-start",
             "pf-drag-first-edge-preview",
           );
-          performance.measure(
-            "pf-drag-pointerdown-to-preview",
-            "pf-drag-pointerdown-start",
-            "pf-drag-first-edge-preview",
-          );
           observer.disconnect();
         });
         observer.observe(overlay, {
@@ -282,7 +273,6 @@ async function performDrag(
       pointerDownHandlerMs: 0,
       pointerDownToFirstDragFrameMs: 0,
       pointerMoveToPreviewMs: 0,
-      pointerDownToPreviewMs: 0,
     };
     let environment: Environment = {
       userAgent: "",
@@ -319,21 +309,15 @@ async function performDrag(
             "pf-drag-move-to-preview",
             "measure",
           )[0]?.duration,
-          pointerDownToPreviewMs: performance.getEntriesByName(
-            "pf-drag-pointerdown-to-preview",
-            "measure",
-          )[0]?.duration,
         },
       }));
       if (
         captured.timings.pointerDownHandlerMs === undefined ||
         captured.timings.pointerDownToFirstDragFrameMs === undefined ||
         captured.timings.pointerMoveToPreviewMs === undefined ||
-        captured.timings.pointerDownToPreviewMs === undefined ||
         !Number.isFinite(captured.timings.pointerDownHandlerMs) ||
         !Number.isFinite(captured.timings.pointerDownToFirstDragFrameMs) ||
-        !Number.isFinite(captured.timings.pointerMoveToPreviewMs) ||
-        !Number.isFinite(captured.timings.pointerDownToPreviewMs)
+        !Number.isFinite(captured.timings.pointerMoveToPreviewMs)
       ) {
         throw new Error("The drag benchmark did not capture finite pointer and preview timings");
       }
@@ -342,7 +326,6 @@ async function performDrag(
         pointerDownHandlerMs: captured.timings.pointerDownHandlerMs,
         pointerDownToFirstDragFrameMs: captured.timings.pointerDownToFirstDragFrameMs,
         pointerMoveToPreviewMs: captured.timings.pointerMoveToPreviewMs,
-        pointerDownToPreviewMs: captured.timings.pointerDownToPreviewMs,
       };
     }
 
@@ -350,7 +333,7 @@ async function performDrag(
     await page.waitForFunction(
       (groupCount) => {
         const groups = document.querySelectorAll("[data-workspace-group]");
-        const tab = document.querySelector('[data-workspace-panel-tab="notes"]');
+        const tab = document.querySelector('[data-workspace-panel-tab="workspace.ts"]');
         const group = tab?.closest<HTMLElement>("[data-workspace-group]");
         return (
           groups.length > groupCount && group?.getAttribute("data-workspace-group") !== "primary"
@@ -398,19 +381,23 @@ function pairedSummary(runs: readonly Run[], metric: Metric) {
     if (baseline.length !== samplesPerRound || candidate.length !== samplesPerRound) {
       throw new Error("Missing paired drag samples for round " + round);
     }
-    const baselineMedianMs = summarize(baseline).median;
-    const candidateMedianMs = summarize(candidate).median;
-    return {
-      round,
-      baselineMedianMs,
-      candidateMedianMs,
-      changePercent: roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100),
-      speedup: roundTo(baselineMedianMs / candidateMedianMs),
-    };
+    const baselineMedianMs = percentileRaw(baseline, 0.5);
+    const candidateMedianMs = percentileRaw(candidate, 0.5);
+    const changePercent = baselineMedianMs === 0
+      ? null
+      : roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100);
+    const speedup = candidateMedianMs === 0
+      ? null
+      : roundTo(baselineMedianMs / candidateMedianMs);
+    return { round, baselineMedianMs: roundTo(baselineMedianMs), candidateMedianMs: roundTo(candidateMedianMs), changePercent, speedup };
   });
+  const changes = rounds.flatMap((round) => round.changePercent === null ? [] : [round.changePercent]);
+  const speedups = rounds.flatMap((round) => round.speedup === null ? [] : [round.speedup]);
   return {
-    medianChangePercent: summarize(rounds.map((round) => round.changePercent)).median,
-    medianSpeedup: summarize(rounds.map((round) => round.speedup)).median,
+    medianChangePercent: changes.length === 0 ? null : summarize(changes).median,
+    medianSpeedup: speedups.length === 0 ? null : summarize(speedups).median,
+    validChangeRounds: changes.length,
+    validSpeedupRounds: speedups.length,
     rounds,
   };
 }
@@ -427,6 +414,16 @@ function summarize(values: readonly number[]) {
     p95: percentile(sorted, 0.95),
     p99: percentile(sorted, 0.99),
   };
+}
+
+function percentileRaw(values: readonly number[], quantile: number): number {
+  if (values.length === 0) return 0;
+  const position = (values.length - 1) * quantile;
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.ceil(position);
+  const lower = values[lowerIndex] ?? 0;
+  const upper = values[upperIndex] ?? lower;
+  return lower + (upper - lower) * (position - lowerIndex);
 }
 
 function percentile(values: readonly number[], quantile: number): number {
