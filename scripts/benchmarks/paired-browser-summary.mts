@@ -42,15 +42,22 @@ export function summarizePairedRounds(
 
     const baselineMedianMs = medianRaw(baseline);
     const candidateMedianMs = medianRaw(candidate);
+    const rawChangePercent =
+      baselineMedianMs === 0
+        ? null
+        : ((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100;
+    const rawSpeedup =
+      candidateMedianMs === 0 ? null : baselineMedianMs / candidateMedianMs;
+
     return {
       round,
       baselineMedianMs: roundTo(baselineMedianMs),
       candidateMedianMs: roundTo(candidateMedianMs),
       changePercent:
-        baselineMedianMs === 0
+        rawChangePercent === null || !Number.isFinite(rawChangePercent)
           ? null
-          : roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100),
-      speedup: candidateMedianMs === 0 ? null : roundTo(baselineMedianMs / candidateMedianMs),
+          : roundTo(rawChangePercent),
+      speedup: rawSpeedup === null || !Number.isFinite(rawSpeedup) ? null : roundTo(rawSpeedup),
     };
   });
 
