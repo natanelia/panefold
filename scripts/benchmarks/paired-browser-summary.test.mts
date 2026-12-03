@@ -61,9 +61,9 @@ describe("summarizePairedRounds", () => {
     expect(() =>
       summarizePairedRounds([{ round: 1, baseline: [1], candidate: [1, 2] }], 2),
     ).toThrow("Invalid paired samples");
-    expect(() =>
-      summarizePairedRounds([{ round: 1, baseline: [-1], candidate: [1] }], 1),
-    ).toThrow("Invalid paired samples");
+    expect(() => summarizePairedRounds([{ round: 1, baseline: [-1], candidate: [1] }], 1)).toThrow(
+      "Invalid paired samples",
+    );
     expect(() =>
       summarizePairedRounds([{ round: 1, baseline: [Number.NaN], candidate: [1] }], 1),
     ).toThrow("Invalid paired samples");
