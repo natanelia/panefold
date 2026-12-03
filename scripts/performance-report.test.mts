@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summarizeReports } from "./update-performance-report.mts";
+import { preserveAppendices, summarizeReports } from "./update-performance-report.mts";
 function fixture(speedup = 2) {
   return {
     schemaVersion: 1,
@@ -53,4 +53,16 @@ await test("rejects summaries that do not agree with the raw batches", () => {
   assert.ok(alteredRow);
   alteredRow.baselineMedianUs = 12;
   assert.throws(() => summarizeReports([fixture(), altered, fixture()]));
+});
+
+await test("preserves maintained evidence appendices when regenerating the report", () => {
+  const generated = "# Generated report\n";
+  const existing = "# Old report\n\n<!-- Maintained performance evidence appendices -->\n\n## React interaction evidence\n";
+  assert.equal(
+    preserveAppendices(generated, existing),
+    `# Generated report\n\n<!-- Maintained performance evidence appendices -->\n\n## React interaction evidence\n`,
+  );
+});
+await test("does not preserve text without the appendix marker", () => {
+  assert.equal(preserveAppendices("# Generated report\n", "# Old report\n"), "# Generated report\n");
 });
