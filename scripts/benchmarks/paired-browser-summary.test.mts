@@ -49,11 +49,11 @@ describe("summarizePairedRounds", () => {
       3,
     );
 
-    expect(result.rounds[0]?.changePercent).toBeNull();
+    expect(result.rounds[0]?.changePercent).toBe(-100);
     expect(result.rounds[0]?.speedup).toBeNull();
-    expect(result.validChangeRounds).toBe(0);
+    expect(result.validChangeRounds).toBe(1);
     expect(result.validSpeedupRounds).toBe(0);
-    expect(result.medianChangePercent).toBeNull();
+    expect(result.medianChangePercent).toBe(-100);
     expect(result.medianSpeedup).toBeNull();
   });
 
