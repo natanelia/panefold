@@ -376,18 +376,27 @@ export async function generateReport(directory: string) {
   );
   return lines.join("\n");
 }
+const appendixMarker = "<!-- Maintained performance evidence appendices -->";
+export function preserveAppendices(generated: string, existing: string) {
+  const markerIndex = existing.indexOf(appendixMarker);
+  if (markerIndex < 0) return generated;
+  assert.equal(existing.indexOf(appendixMarker, markerIndex + appendixMarker.length), -1, "Duplicate appendix marker");
+  return `${generated.trimEnd()}\n\n${existing.slice(markerIndex).trim()}\n`;
+}
 const normalizeMarkdown = (text: string) => text.replace(/^\|[-:| ]+\|$/gm, "").replace(/\s+/g, "");
 export async function writeReport(root = resolve(import.meta.dirname, ".."), check = false) {
   const directory = resolve(root, "docs/benchmarks/2026-09-28");
   const report = await generateReport(directory);
   const target = resolve(root, "docs/PERFORMANCE.md");
+  const existing = await readFile(target, "utf8");
+  const output = preserveAppendices(report, existing);
   if (check)
     assert.equal(
-      normalizeMarkdown(await readFile(target, "utf8")),
-      normalizeMarkdown(report),
+      normalizeMarkdown(existing),
+      normalizeMarkdown(output),
       "Performance report is stale",
     );
-  else await writeFile(target, report);
+  else await writeFile(target, output);
   const entries = [];
   for (const version of [22, 24]) {
     for (const file of (await readdir(resolve(directory, `node-${version}`))).sort()) {
