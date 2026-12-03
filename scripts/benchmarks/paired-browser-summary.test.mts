@@ -37,6 +37,26 @@ describe("summarizePairedRounds", () => {
     expect(result.validSpeedupRounds).toBe(1);
   });
 
+  it("marks ratios unavailable when finite inputs overflow during division", () => {
+    const result = summarizePairedRounds(
+      [
+        {
+          round: 1,
+          baseline: [Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE],
+          candidate: [Number.MIN_VALUE, Number.MIN_VALUE, Number.MIN_VALUE],
+        },
+      ],
+      3,
+    );
+
+    expect(result.rounds[0]?.changePercent).toBeNull();
+    expect(result.rounds[0]?.speedup).toBeNull();
+    expect(result.validChangeRounds).toBe(0);
+    expect(result.validSpeedupRounds).toBe(0);
+    expect(result.medianChangePercent).toBeNull();
+    expect(result.medianSpeedup).toBeNull();
+  });
+
   it("rejects incomplete, negative, and non-finite paired samples", () => {
     expect(() =>
       summarizePairedRounds([{ round: 1, baseline: [1], candidate: [1, 2] }], 2),
