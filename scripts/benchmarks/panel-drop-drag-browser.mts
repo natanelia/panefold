@@ -149,7 +149,9 @@ async function performDrag(
         "The Code workbench drag fixture is missing its source tab identity or target group",
       );
     }
-    const initialGroupCount = await page.locator("[data-workspace-group]").count();
+    const initialGroupIds = await page.locator("[data-workspace-group]").evaluateAll((groups) =>
+      groups.map((group) => group.getAttribute("data-workspace-group")),
+    );
 
     if (collect) {
       await page.evaluate(() => {
@@ -335,17 +337,21 @@ async function performDrag(
 
     await page.mouse.up();
     await page.waitForFunction(
-      ({ groupCount, panelKey }) => {
+      ({ groupIds, panelKey }) => {
         const groups = document.querySelectorAll("[data-workspace-group]");
         const tab = Array.from(
           document.querySelectorAll<HTMLElement>("[data-workspace-panel-tab]"),
         ).find((candidate) => candidate.dataset.workspacePanelTab === panelKey);
         const group = tab?.closest<HTMLElement>("[data-workspace-group]");
+        const groupId = group?.getAttribute("data-workspace-group");
         return (
-          groups.length > groupCount && group?.getAttribute("data-workspace-group") !== "primary"
+          groups.length > groupIds.length &&
+          groupId !== null &&
+          groupId !== undefined &&
+          !groupIds.includes(groupId)
         );
       },
-      { groupCount: initialGroupCount, panelKey: sourcePanelKey },
+      { groupIds: initialGroupIds, panelKey: sourcePanelKey },
       { timeout: 5_000 },
     );
 
