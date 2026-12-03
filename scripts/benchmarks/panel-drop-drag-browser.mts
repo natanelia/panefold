@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { summarizePairedRounds } from "./paired-browser-summary.mts";
 
 const [baselineUrl, candidateUrl] = process.argv.slice(2);
 if (baselineUrl === undefined || candidateUrl === undefined) {
@@ -374,45 +375,17 @@ function summarizeRuns(values: readonly Run[]) {
 function pairedSummary(runs: readonly Run[], metric: Metric) {
   const rounds = Array.from({ length: pairedRounds }, (_, index) => {
     const round = index + 1;
-    const baseline = runs
-      .filter((run) => run.variant === "baseline" && run.round === round)
-      .map((run) => run.timings[metric]);
-    const candidate = runs
-      .filter((run) => run.variant === "candidate" && run.round === round)
-      .map((run) => run.timings[metric]);
-    if (baseline.length !== samplesPerRound || candidate.length !== samplesPerRound) {
-      throw new Error("Missing paired drag samples for round " + round);
-    }
-
-    const baselineMedianMs = percentileRaw(baseline, 0.5);
-    const candidateMedianMs = percentileRaw(candidate, 0.5);
-    const changePercent =
-      baselineMedianMs === 0
-        ? null
-        : roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100);
-    const speedup =
-      candidateMedianMs === 0 ? null : roundTo(baselineMedianMs / candidateMedianMs);
-
     return {
       round,
-      baselineMedianMs: roundTo(baselineMedianMs),
-      candidateMedianMs: roundTo(candidateMedianMs),
-      changePercent,
-      speedup,
+      baseline: runs
+        .filter((run) => run.variant === "baseline" && run.round === round)
+        .map((run) => run.timings[metric]),
+      candidate: runs
+        .filter((run) => run.variant === "candidate" && run.round === round)
+        .map((run) => run.timings[metric]),
     };
   });
-  const changes = rounds.flatMap((round) =>
-    round.changePercent === null ? [] : [round.changePercent],
-  );
-  const speedups = rounds.flatMap((round) => (round.speedup === null ? [] : [round.speedup]));
-
-  return {
-    medianChangePercent: changes.length === 0 ? null : summarize(changes).median,
-    medianSpeedup: speedups.length === 0 ? null : summarize(speedups).median,
-    validChangeRounds: changes.length,
-    validSpeedupRounds: speedups.length,
-    rounds,
-  };
+  return summarizePairedRounds(rounds, samplesPerRound);
 }
 
 function summarize(values: readonly number[]) {
@@ -427,16 +400,6 @@ function summarize(values: readonly number[]) {
     p95: percentile(sorted, 0.95),
     p99: percentile(sorted, 0.99),
   };
-}
-
-function percentileRaw(values: readonly number[], quantile: number): number {
-  if (values.length === 0) return 0;
-  const position = (values.length - 1) * quantile;
-  const lowerIndex = Math.floor(position);
-  const upperIndex = Math.ceil(position);
-  const lower = values[lowerIndex] ?? 0;
-  const upper = values[upperIndex] ?? lower;
-  return lower + (upper - lower) * (position - lowerIndex);
 }
 
 function percentile(values: readonly number[], quantile: number): number {
