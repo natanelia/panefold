@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { summarizePairedRounds } from "./paired-browser-summary.mts";
 
 const [baselineUrl, candidateUrl] = process.argv.slice(2);
 if (baselineUrl === undefined || candidateUrl === undefined) {
@@ -15,7 +16,6 @@ const metrics = [
   "pointerDownHandlerMs",
   "pointerDownToFirstDragFrameMs",
   "pointerMoveToPreviewMs",
-  "pointerDownToPreviewMs",
 ] as const;
 type Metric = (typeof metrics)[number];
 type Variant = "baseline" | "candidate";
@@ -32,7 +32,6 @@ interface Timings {
   readonly pointerDownHandlerMs: number;
   readonly pointerDownToFirstDragFrameMs: number;
   readonly pointerMoveToPreviewMs: number;
-  readonly pointerDownToPreviewMs: number;
 }
 
 interface Run {
@@ -71,7 +70,6 @@ try {
           pointerDownHandlerMs: result.timings.pointerDownHandlerMs,
           pointerDownToFirstDragFrameMs: result.timings.pointerDownToFirstDragFrameMs,
           pointerMoveToPreviewMs: result.timings.pointerMoveToPreviewMs,
-          pointerDownToPreviewMs: result.timings.pointerDownToPreviewMs,
         });
       }
     }
@@ -94,8 +92,7 @@ try {
         pointerDownToFirstDragFrameMs:
           "pointerdown capture to the first animation frame after drag activation and any plan preparation",
         pointerMoveToPreviewMs:
-          "first pointermove over the target to the first edge preview mutation",
-        pointerDownToPreviewMs: "pointerdown capture to the first edge preview mutation",
+          "first trusted pointermove over the target to the first edge preview mutation; excludes Playwright time before that event",
       },
       pairedRounds,
       order: "baseline/candidate, candidate/baseline, alternating",
@@ -145,11 +142,16 @@ async function performDrag(
     await targetGroup.waitFor({ state: "visible" });
 
     const sourceRect = await sourceTab.boundingBox();
+    const sourcePanelKey = await sourceTab.getAttribute("data-workspace-panel-tab");
     const targetRect = await targetGroup.boundingBox();
-    if (sourceRect === null || targetRect === null) {
-      throw new Error("The Code workbench drag fixture is missing its source tab or target group");
+    if (sourceRect === null || sourcePanelKey === null || targetRect === null) {
+      throw new Error(
+        "The Code workbench drag fixture is missing its source tab identity or target group",
+      );
     }
-    const initialGroupCount = await page.locator("[data-workspace-group]").count();
+    const initialGroupIds = await page
+      .locator("[data-workspace-group]")
+      .evaluateAll((groups) => groups.map((group) => group.getAttribute("data-workspace-group")));
 
     if (collect) {
       await page.evaluate(() => {
@@ -252,11 +254,6 @@ async function performDrag(
             "pf-drag-target-move-start",
             "pf-drag-first-edge-preview",
           );
-          performance.measure(
-            "pf-drag-pointerdown-to-preview",
-            "pf-drag-pointerdown-start",
-            "pf-drag-first-edge-preview",
-          );
           observer.disconnect();
         });
         observer.observe(overlay, {
@@ -282,7 +279,6 @@ async function performDrag(
       pointerDownHandlerMs: 0,
       pointerDownToFirstDragFrameMs: 0,
       pointerMoveToPreviewMs: 0,
-      pointerDownToPreviewMs: 0,
     };
     let environment: Environment = {
       userAgent: "",
@@ -319,21 +315,15 @@ async function performDrag(
             "pf-drag-move-to-preview",
             "measure",
           )[0]?.duration,
-          pointerDownToPreviewMs: performance.getEntriesByName(
-            "pf-drag-pointerdown-to-preview",
-            "measure",
-          )[0]?.duration,
         },
       }));
       if (
         captured.timings.pointerDownHandlerMs === undefined ||
         captured.timings.pointerDownToFirstDragFrameMs === undefined ||
         captured.timings.pointerMoveToPreviewMs === undefined ||
-        captured.timings.pointerDownToPreviewMs === undefined ||
         !Number.isFinite(captured.timings.pointerDownHandlerMs) ||
         !Number.isFinite(captured.timings.pointerDownToFirstDragFrameMs) ||
-        !Number.isFinite(captured.timings.pointerMoveToPreviewMs) ||
-        !Number.isFinite(captured.timings.pointerDownToPreviewMs)
+        !Number.isFinite(captured.timings.pointerMoveToPreviewMs)
       ) {
         throw new Error("The drag benchmark did not capture finite pointer and preview timings");
       }
@@ -342,21 +332,26 @@ async function performDrag(
         pointerDownHandlerMs: captured.timings.pointerDownHandlerMs,
         pointerDownToFirstDragFrameMs: captured.timings.pointerDownToFirstDragFrameMs,
         pointerMoveToPreviewMs: captured.timings.pointerMoveToPreviewMs,
-        pointerDownToPreviewMs: captured.timings.pointerDownToPreviewMs,
       };
     }
 
     await page.mouse.up();
     await page.waitForFunction(
-      (groupCount) => {
+      ({ groupIds, panelKey }) => {
         const groups = document.querySelectorAll("[data-workspace-group]");
-        const tab = document.querySelector('[data-workspace-panel-tab="notes"]');
+        const tab = Array.from(
+          document.querySelectorAll<HTMLElement>("[data-workspace-panel-tab]"),
+        ).find((candidate) => candidate.dataset.workspacePanelTab === panelKey);
         const group = tab?.closest<HTMLElement>("[data-workspace-group]");
+        const groupId = group?.getAttribute("data-workspace-group");
         return (
-          groups.length > groupCount && group?.getAttribute("data-workspace-group") !== "primary"
+          groups.length > groupIds.length &&
+          groupId !== null &&
+          groupId !== undefined &&
+          !groupIds.includes(groupId)
         );
       },
-      initialGroupCount,
+      { groupIds: initialGroupIds, panelKey: sourcePanelKey },
       { timeout: 5_000 },
     );
 
@@ -389,30 +384,17 @@ function summarizeRuns(values: readonly Run[]) {
 function pairedSummary(runs: readonly Run[], metric: Metric) {
   const rounds = Array.from({ length: pairedRounds }, (_, index) => {
     const round = index + 1;
-    const baseline = runs
-      .filter((run) => run.variant === "baseline" && run.round === round)
-      .map((run) => run.timings[metric]);
-    const candidate = runs
-      .filter((run) => run.variant === "candidate" && run.round === round)
-      .map((run) => run.timings[metric]);
-    if (baseline.length !== samplesPerRound || candidate.length !== samplesPerRound) {
-      throw new Error("Missing paired drag samples for round " + round);
-    }
-    const baselineMedianMs = summarize(baseline).median;
-    const candidateMedianMs = summarize(candidate).median;
     return {
       round,
-      baselineMedianMs,
-      candidateMedianMs,
-      changePercent: roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100),
-      speedup: roundTo(baselineMedianMs / candidateMedianMs),
+      baseline: runs
+        .filter((run) => run.variant === "baseline" && run.round === round)
+        .map((run) => run.timings[metric]),
+      candidate: runs
+        .filter((run) => run.variant === "candidate" && run.round === round)
+        .map((run) => run.timings[metric]),
     };
   });
-  return {
-    medianChangePercent: summarize(rounds.map((round) => round.changePercent)).median,
-    medianSpeedup: summarize(rounds.map((round) => round.speedup)).median,
-    rounds,
-  };
+  return summarizePairedRounds(rounds, samplesPerRound);
 }
 
 function summarize(values: readonly number[]) {

@@ -1,5 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { summarizePairedRounds } from "./paired-browser-summary.mts";
 
 const [baselineUrl, candidateUrl] = process.argv.slice(2);
 if (baselineUrl === undefined || candidateUrl === undefined) {
@@ -15,7 +16,6 @@ const metrics = [
   "pointerDownHandlerMs",
   "pointerDownToFirstDragFrameMs",
   "pointerMoveToInsertionPreviewMs",
-  "pointerDownToInsertionPreviewMs",
 ] as const;
 type Metric = (typeof metrics)[number];
 type Variant = "baseline" | "candidate";
@@ -32,7 +32,6 @@ interface Timings {
   readonly pointerDownHandlerMs: number;
   readonly pointerDownToFirstDragFrameMs: number;
   readonly pointerMoveToInsertionPreviewMs: number;
-  readonly pointerDownToInsertionPreviewMs: number;
 }
 
 interface Run {
@@ -81,9 +80,7 @@ try {
         pointerDownToFirstDragFrameMs:
           "pointerdown capture to the first animation frame after drag activation and center/edge plan preparation",
         pointerMoveToInsertionPreviewMs:
-          "first pointermove over the selected tab slot to the first visible insertion indicator",
-        pointerDownToInsertionPreviewMs:
-          "pointerdown capture to the first visible insertion indicator",
+          "first trusted pointermove over the selected tab slot to the first visible insertion indicator; excludes Playwright time before that event",
       },
       frameMeasurements:
         "Animation-frame opportunities are proxies, not physical input-to-photon latency.",
@@ -276,11 +273,6 @@ async function performInsertionDrag(
             "pf-insertion-target-move-start",
             "pf-insertion-first-preview",
           );
-          performance.measure(
-            "pf-insertion-pointerdown-to-preview",
-            "pf-insertion-pointerdown-start",
-            "pf-insertion-first-preview",
-          );
           observer.disconnect();
         });
         observer.observe(indicator, { attributes: true, attributeFilter: ["hidden", "style"] });
@@ -319,7 +311,6 @@ async function performInsertionDrag(
       pointerDownHandlerMs: 0,
       pointerDownToFirstDragFrameMs: 0,
       pointerMoveToInsertionPreviewMs: 0,
-      pointerDownToInsertionPreviewMs: 0,
     };
 
     if (collect) {
@@ -349,17 +340,12 @@ async function performInsertionDrag(
             "pf-insertion-move-to-preview",
             "measure",
           )[0]?.duration,
-          pointerDownToInsertionPreviewMs: performance.getEntriesByName(
-            "pf-insertion-pointerdown-to-preview",
-            "measure",
-          )[0]?.duration,
         },
       }));
       if (
         captured.timings.pointerDownHandlerMs === undefined ||
         captured.timings.pointerDownToFirstDragFrameMs === undefined ||
         captured.timings.pointerMoveToInsertionPreviewMs === undefined ||
-        captured.timings.pointerDownToInsertionPreviewMs === undefined ||
         !Object.values(captured.timings).every(Number.isFinite)
       ) {
         throw new Error(
@@ -371,7 +357,6 @@ async function performInsertionDrag(
         pointerDownHandlerMs: captured.timings.pointerDownHandlerMs,
         pointerDownToFirstDragFrameMs: captured.timings.pointerDownToFirstDragFrameMs,
         pointerMoveToInsertionPreviewMs: captured.timings.pointerMoveToInsertionPreviewMs,
-        pointerDownToInsertionPreviewMs: captured.timings.pointerDownToInsertionPreviewMs,
       };
     }
 
@@ -417,30 +402,17 @@ function summarizeRuns(values: readonly Run[]) {
 function pairedSummary(runs: readonly Run[], metric: Metric) {
   const rounds = Array.from({ length: pairedRounds }, (_, index) => {
     const round = index + 1;
-    const baseline = runs
-      .filter((run) => run.variant === "baseline" && run.round === round)
-      .map((run) => run.timings[metric]);
-    const candidate = runs
-      .filter((run) => run.variant === "candidate" && run.round === round)
-      .map((run) => run.timings[metric]);
-    if (baseline.length !== samplesPerRound || candidate.length !== samplesPerRound) {
-      throw new Error("Missing paired insertion samples for round " + round);
-    }
-    const baselineMedianMs = summarize(baseline).median;
-    const candidateMedianMs = summarize(candidate).median;
     return {
       round,
-      baselineMedianMs,
-      candidateMedianMs,
-      changePercent: roundTo(((candidateMedianMs - baselineMedianMs) / baselineMedianMs) * 100),
-      speedup: roundTo(baselineMedianMs / candidateMedianMs),
+      baseline: runs
+        .filter((run) => run.variant === "baseline" && run.round === round)
+        .map((run) => run.timings[metric]),
+      candidate: runs
+        .filter((run) => run.variant === "candidate" && run.round === round)
+        .map((run) => run.timings[metric]),
     };
   });
-  return {
-    medianChangePercent: summarize(rounds.map((round) => round.changePercent)).median,
-    medianSpeedup: summarize(rounds.map((round) => round.speedup)).median,
-    rounds,
-  };
+  return summarizePairedRounds(rounds, samplesPerRound);
 }
 
 function summarize(values: readonly number[]) {
