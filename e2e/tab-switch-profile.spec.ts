@@ -164,7 +164,7 @@ for (const fixture of ["starter", "code"] as const) {
         for (let index = 0; index < profiledSwitches; index += 1) {
           const tab = index % 2 === 0 ? workspace : app;
           const bounds = profileTargets[index % 2];
-          if (bounds === null) throw new Error("A profiled tab has no visible bounds");
+          if (bounds == null) throw new Error("A profiled tab has no visible bounds");
           const x = bounds.x + bounds.width / 2;
           const y = bounds.y + bounds.height / 2;
           await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
@@ -186,7 +186,7 @@ for (const fixture of ["starter", "code"] as const) {
           await page.evaluate(
             () =>
               new Promise<void>((resolve) => {
-                requestAnimationFrame(() => requestAnimationFrame(resolve));
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
               }),
           );
         }
