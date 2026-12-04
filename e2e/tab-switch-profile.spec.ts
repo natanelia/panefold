@@ -147,8 +147,12 @@ for (const fixture of ["starter", "code"] as const) {
       contentType: "application/json",
     });
 
-    // Sample JavaScript separately: profiling overhead must not contaminate the
-    // preceding frame measurements. Retain raw call frames for source mapping.
+    // Profile only renderer work around trusted CDP input. Playwright locator
+    // clicks and assertion polling add driver round trips between switches; keep
+    // those outside the CPU profile so the sample is easier to attribute.
+    const profileTargets = await Promise.all([workspace.boundingBox(), app.boundingBox()]);
+    expect(profileTargets[0]).not.toBeNull();
+    expect(profileTargets[1]).not.toBeNull();
     const client = await page.context().newCDPSession(page);
     try {
       await client.send("Profiler.enable");
@@ -156,7 +160,30 @@ for (const fixture of ["starter", "code"] as const) {
       await client.send("Profiler.start");
       try {
         for (let index = 0; index < profiledSwitches; index += 1) {
-          await switchTab(index);
+          const tab = index % 2 === 0 ? workspace : app;
+          const bounds = profileTargets[index % 2];
+          if (bounds === null) throw new Error("A profiled tab has no visible bounds");
+          const x = bounds.x + bounds.width / 2;
+          const y = bounds.y + bounds.height / 2;
+          await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+          await client.send("Input.dispatchMouseEvent", {
+            type: "mousePressed",
+            x,
+            y,
+            button: "left",
+            clickCount: 1,
+          });
+          await client.send("Input.dispatchMouseEvent", {
+            type: "mouseReleased",
+            x,
+            y,
+            button: "left",
+            clickCount: 1,
+          });
+          await expect(tab).toHaveAttribute("aria-selected", "true");
+          await page.evaluate(
+            () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+          );
         }
       } finally {
         const { profile } = await client.send("Profiler.stop");
