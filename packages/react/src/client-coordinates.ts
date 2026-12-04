@@ -47,7 +47,10 @@ export function revealInScrollport(
   const horizontal = orientation === "horizontal";
   const viewportSize = horizontal ? scrollport.clientWidth : scrollport.clientHeight;
   if ((horizontal ? scrollport.scrollWidth : scrollport.scrollHeight) <= viewportSize) return true;
-  const scale = measureClientScale(scrollport)[horizontal ? "x" : "y"];
+  const scale = clientScale(
+    horizontal ? portRect.width : portRect.height,
+    horizontal ? scrollport.offsetWidth : scrollport.offsetHeight,
+  );
   const start =
     (horizontal ? portRect.left : portRect.top) +
     (horizontal ? scrollport.clientLeft : scrollport.clientTop) * scale;
