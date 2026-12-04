@@ -139,6 +139,7 @@ describe("selected element visibility", () => {
     ancestor.scrollLeft = 31;
     ancestor.scrollTop = 47;
     expect(revealInScrollport(element, scrollport, "horizontal")).toBe(true);
+    expect(scrollport.getBoundingClientRect).toHaveBeenCalledTimes(1);
     expect(scrollport.scrollLeft).toBe(initial + 60);
     expect(scrollport.scrollTop).toBe(23);
     expect(scroll).toHaveBeenCalledWith({ left: 60, behavior: "instant" });
