@@ -150,9 +150,11 @@ for (const fixture of ["starter", "code"] as const) {
     // Profile only renderer work around trusted CDP input. Playwright locator
     // clicks and assertion polling add driver round trips between switches; keep
     // those outside the CPU profile so the sample is easier to attribute.
-    const profileTargets = await Promise.all([workspace.boundingBox(), app.boundingBox()]);
-    expect(profileTargets[0]).not.toBeNull();
-    expect(profileTargets[1]).not.toBeNull();
+    const workspaceBounds = await workspace.boundingBox();
+    const appBounds = await app.boundingBox();
+    expect(workspaceBounds).not.toBeNull();
+    expect(appBounds).not.toBeNull();
+    const profileTargets = [workspaceBounds, appBounds] as const;
     const client = await page.context().newCDPSession(page);
     try {
       await client.send("Profiler.enable");
@@ -182,7 +184,10 @@ for (const fixture of ["starter", "code"] as const) {
           });
           await expect(tab).toHaveAttribute("aria-selected", "true");
           await page.evaluate(
-            () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+            () =>
+              new Promise<void>((resolve) => {
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+              }),
           );
         }
       } finally {
